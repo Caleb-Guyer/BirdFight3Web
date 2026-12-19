@@ -20,7 +20,16 @@ async function open(options) {
   await page.evaluate(()=>document.fonts.ready);
   return page;
 }
+async function checkPreviews(page){
+  const count=await page.evaluate(async()=>{
+    const previews=[...document.querySelectorAll('#pick[open] #cards img')];
+    await Promise.all(previews.map(img=>img.decode()));
+    return previews.filter(img=>img.naturalWidth>0&&img.naturalHeight>0).length;
+  });
+  assert.equal(count,await page.locator('#cards button').count()-1);
+}
 async function capture(page,name) {
+  if(name.includes('roster')||name.includes('stages'))await checkPreviews(page);
   await page.screenshot({path:'captures/'+name+'.png',animations:'disabled'});
 }
 try {
@@ -89,6 +98,7 @@ try {
   for(const [i,n] of [2,7,17].entries()){
     await page.locator('#tabs button').nth(i+1).click();
     assert.equal(await page.locator('#cards button').count(),n+1);
+    await checkPreviews(page);
   }
   await page.locator('#tabs button').first().click();
   await page.click('[data-choice="main-ashfall-cathedral"]');

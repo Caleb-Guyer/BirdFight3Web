@@ -155,6 +155,8 @@ td:first-child{width:46%;color:#bbd1ec}
 #pick.roster #cards{--cols:6}
 #cards button{position:relative;isolation:isolate;display:flex;flex-direction:column;overflow:hidden;border:2px solid #506687;border-radius:10px;gap:0;padding:0;box-shadow:0 3px 0 #070f20;background:radial-gradient(ellipse at 50% 85%,#5582b2,#243e65);min-height:clamp(83px,16.6dvh,165px)}
 #cards button img{display:block;width:100%;height:100%;inset:0;position:absolute;object-fit:cover;transition:transform .15s;z-index:-1}
+#cards button[aria-busy=true]::before{content:'';position:absolute;top:40%;left:50%;width:1.1em;height:1.1em;margin:-.7em;border:3px solid #ffffff4a;border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
 #cards button span{margin-top:auto;width:100%;min-height:2.4em;display:grid;place-items:center;padding:1em .18em .4em;background:linear-gradient(transparent,#04132ad9 37%,#050f23f5);text-shadow:1px 1px 2px #000;color:white;font:italic 900 clamp(12px,1.8dvh,21px)/1 Barlow,sans-serif;text-wrap:balance}
 .roster #cards button{min-height:clamp(83px,14.35dvh,154px)}
 .roster #cards img{inset:0 0 auto;height:81%;object-fit:contain;filter:drop-shadow(0 3px 0 #07152c61)}

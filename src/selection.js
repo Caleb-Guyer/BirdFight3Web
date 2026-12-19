@@ -105,6 +105,8 @@ export function setupPicker(onChange,click){
       if(item){
         const icon=new Image();
         icon.alt='';icon.draggable=false;
+        card.setAttribute('aria-busy','true');
+        icon.onload=icon.onerror=()=>card.removeAttribute('aria-busy');
         icon.src='assets/'+(fighter?'icons/':'thumbs/')+item.key+'.png';
         card.append(icon);
       }else{
