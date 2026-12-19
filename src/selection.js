@@ -1,0 +1,163 @@
+import { birds, stages } from './catalog.js';
+
+const $=id=>document.getElementById(id);
+const pick=$('pick'), cards=$('cards'), tabs=$('tabs');
+const categories=[...new Set(stages.map(s=>s.category))];
+const shortNames=['Main','Story','Boss Rush','Classic'];
+const tips={
+  pigeon:'Hold Long Peck to extend its reach.',
+  eagle:'Charge eggs or Talon Rush by holding Special. Steer Sky Sovereign and release to dive.',
+  falcon:'Hold Special to scatter more eggs or charge a longer rush.',
+  phoenix:'Charge Cinder Halo to heal damage. Use Faultfire in the air to dive.',
+  hummingbird:'Place a Nectar Trap, then dash through your rival with Flash Sip.',
+  turkey:'Hold the side special to keep stampeding.',
+  rooster:'Call chicks to strengthen your toss or give Coop Boost extra lift.',
+  roadrunner:'Build momentum by running, then spend it on a blitz or ricochet.',
+  penguin:'Hold Special to charge Belly Slide. Use Iceberg near a Snow Fort to launch it.',
+  shoebill:'Face your rival for Death Stare. Time Statue Counter just before a hit.',
+  mockingbird:'Place Forest Lounge near your rival to copy their neutral special.',
+  razorbill:'Charge Razor Storm for more blades. Land to reset your aerial slash.',
+  grinchhawk:'Set a Fake Present in your rival’s path.',
+  vulture:'Summon crows to strengthen Carrion Glide.',
+  opiumbird:'Use Lotus Patch to refill your meter and power up your specials.',
+  titmouse:'Mark your rival with Scold Chorus. Use Seed Stash twice to detonate it.',
+  bat:'Use Silent Descent just below a platform to hang, then launch an ambush.',
+  pelican:'Fill your pouch with Pouch Snare, then spend cargo on Breakwater Run or Bilge Dump.',
+  heisenbird:'Build up crystals with Glass Cook to power up your other specials.',
+  raven:'Place a return point with Nevermore. Shadow Warp or Murder Lift brings you back.',
+  goose:'Hold Threatening Honk to extend its reach and knockback.',
+  kiwi:'Use Earth Stomp in midair to dive. Burrow Charge protects you briefly on the ground.',
+  pterodactyl:'Use Sky Snatch to pick up your rival. Extinction Dive starts with a flying grab.'
+};
+export const selection={
+  pair:['eagle','penguin'].map(key=>birds.find(b=>b.key===key)),
+  stage:stages.find(s=>s.key==='main-battlefield')
+};
+
+export function updateMenu(){
+  const {pair,stage}=selection;
+  const versus=pair.map(b=>b.name).join(' versus ');
+  $('splash').setAttribute('aria-label',versus);
+  $('battle').setAttribute('aria-label',versus+' on '+stage.name);
+  const portraits=document.querySelectorAll('.portrait img');
+  for(const [i,b] of pair.entries()){
+    const seat=$('player'+(i+1));
+    seat.querySelector('.name span').textContent=b.name;
+    seat.style.setProperty('--fit',Math.min(1,9/(b.name.length+.5)));
+    const hero='assets/'+b.key+'-hero.png';
+    if(portraits[i].getAttribute('src')!==hero)portraits[i].src=hero;
+    document.querySelector('.skills thead tr').cells[i+1].textContent=b.name;
+    const rows=document.querySelector('.skills tbody').rows;
+    b.moves.forEach((m,j)=>rows[j].cells[i+1].textContent=m);
+  }
+  $('tips').textContent=[...new Set(pair)].map(b=>b.name+' — '+tips[b.key]).join(' ');
+  $('stage').querySelector('strong').textContent=stage.name;
+  $('stage').querySelector('img').src='assets/thumbs/'+stage.key+'.png';
+}
+
+function button(text,action){
+  const btn=document.createElement('button');
+  btn.textContent=text;btn.onclick=action;
+  return btn;
+}
+export function setupPicker(onChange,click){
+  let fighter,slot,draft,category;
+  const player=i=>i?$('rival').textContent:'P1';
+  function mark(){
+    if(fighter){
+      const bird=draft[slot];
+      $('fighterTitle').textContent=bird.name;
+      $('role').textContent=bird.role;
+      $('finisher').textContent='★ '+bird.moves[4];
+      draft.forEach((b,i)=>{
+        const tab=tabs.children[i];
+        tab.textContent=player(i)+'  /  '+b.name;
+        tab.setAttribute('aria-pressed',i===slot);
+      });
+    }else{
+      [...tabs.children].forEach((tab,i)=>tab.setAttribute('aria-pressed',categories[i]===category));
+    }
+    for(const card of cards.children){
+      const key=card.dataset.choice;
+      card.setAttribute('aria-pressed',key===(fighter?draft[slot]:selection.stage).key);
+      if(fighter){
+        const ids=draft.flatMap((b,i)=>b.key===key?[player(i)]:[]);
+        card.dataset.badge=ids.join(' + ');
+      }
+    }
+  }
+  function commit(stage=selection.stage){
+    const changed=selection.stage!==stage||selection.pair.some((b,i)=>b!==draft[i]);
+    selection.pair=draft;selection.stage=stage;
+    pick.close();click();
+    if(changed){updateMenu();onChange();}
+  }
+  function fill(){
+    const list=fighter?birds:stages.filter(s=>s.category===category);
+    cards.replaceChildren();
+    for(const item of [...list,null]){
+      const card=button('',()=>{
+        const value=item||list[Math.floor(Math.random()*list.length)];
+        if(fighter){draft[slot]=value;mark();click();}
+        else commit(value);
+      });
+      card.dataset.choice=item?.key||'random';
+      if(item){
+        const icon=new Image();
+        icon.alt='';icon.draggable=false;
+        icon.src='assets/'+(fighter?'icons/':'thumbs/')+item.key+'.png';
+        card.append(icon);
+      }else{
+        const icon=document.createElement('i');icon.textContent='?';icon.setAttribute('aria-hidden','true');card.append(icon);
+      }
+      const name=document.createElement('span');
+      name.textContent=item?.name||'Random';card.append(name);
+      cards.append(card);
+    }
+    mark();cards.scrollTop=0;
+  }
+  function open(index){
+    click();
+    fighter=index!==null;slot=index;draft=[...selection.pair];category=selection.stage.category;
+    pick.classList.toggle('roster',fighter);
+    $('pickTitle').textContent=fighter?'Choose fighters':'Choose stage';
+    $('summary').hidden=!fighter;
+    tabs.setAttribute('aria-label',fighter?'Choose player':'Stage categories');
+    tabs.replaceChildren();
+    if(fighter){
+      draft.forEach((_,i)=>tabs.append(button('',()=>{slot=i;mark();click();})));
+    }else{
+      categories.forEach((cat,i)=>{
+        const count=stages.filter(s=>s.category===cat).length;
+        const tab=button(shortNames[i],()=>{category=cat;fill();click();});
+        const number=document.createElement('span');number.textContent=count;tab.append(number);tabs.append(tab);
+      });
+    }
+    fill();pick.showModal();
+    const current=cards.querySelector('[aria-pressed=true]');
+    current.focus({preventScroll:true});
+    current.scrollIntoView({block:'nearest'});
+  }
+  $('player1').onclick=()=>open(0);
+  $('player2').onclick=()=>open(1);
+  $('stage').onclick=()=>open(null);
+  $('cancelPick').onclick=()=>pick.close();
+  $('done').onclick=()=>commit();
+  pick.onclose=()=>{if(!$('fight').disabled)$('fight').focus({preventScroll:true});};
+  pick.addEventListener('click',e=>{
+    if(e.target!==pick)return;
+    const r=pick.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)pick.close();
+  });
+  pick.addEventListener('keydown',e=>{
+    const row=e.target.parentElement;
+    if(row!==cards && row!==tabs)return;
+    const columns=row===cards?getComputedStyle(cards).gridTemplateColumns.split(' ').length:row.childElementCount;
+    const offset={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[e.key];
+    if(!offset)return;
+    e.preventDefault();
+    const buttons=[...row.children],i=buttons.indexOf(e.target);
+    buttons[(i+offset+buttons.length)%buttons.length].focus();
+  });
+  updateMenu();
+}

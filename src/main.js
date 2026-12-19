@@ -1,5 +1,7 @@
 import { Match, HZ, LEFT, RIGHT, UP, DOWN, GRAB, ATTACK, SPECIAL } from './match.js';
 import { Renderer, splash } from './graphics.js';
+import { selection, setupPicker } from './selection.js';
+import { battlefield } from './arena.js';
 
 const $ = id=>document.getElementById(id);
 const labels={easy:'CPU Easy',normal:'CPU Normal',hard:'CPU Hard',local:'Player 2'};
@@ -32,7 +34,8 @@ function sound(kind) {
 }
 function audioState() {
   if(state==='play' && !muted) {
-    if(!music.hasAttribute('src'))music.src='assets/audio/music-battlefield.mp3';
+    const track='assets/audio/'+selection.stage.song;
+    if(music.getAttribute('src')!==track)music.src=track;
     music.play().catch(()=>{});
   } else music.pause();
   if(muted)for(const a of audioCache.values()) a.pause();
@@ -91,11 +94,11 @@ function frame(now) {
   frameHandle=requestAnimationFrame(frame);
 }
 function start() {
-  if(!renderer)return;
+  if(!renderer||$('pick').open)return;
   if(guide.open)guide.close();
   document.activeElement?.blur();
   clearInput();
-  game=new Match(mode,Math.floor(Math.random()*4294967296));
+  game=new Match(mode,Math.floor(Math.random()*4294967296),selection.pair.map(b=>b.key),selection.stage.key);
   $('battle').hidden=false; $('home').hidden=true; $('overlay').hidden=true;
   $('tools').hidden=false; $('touch').hidden=false;
   renderer.resize();renderer.reset();
@@ -116,9 +119,10 @@ function panel(next) {
   state=next;clearInput();audioState();
   $('overlay').hidden=false; $('tools').hidden=true; $('touch').hidden=true;
   const over=next==='over';
-  $('result').textContent=over?(game.winner?'Penguin wins!':'Eagle wins!'):'Paused';
-  $('outcome').textContent=over?'Match over':'Battlefield';
-  $('stats').textContent=over?('Eagle '+game.birds[0].stocks+'  •  '+game.birds[1].stocks+' Penguin'):'';
+  const [a,b]=game.birds;
+  $('result').textContent=over?game.birds[game.winner].profile.name+' wins!':'Paused';
+  $('outcome').textContent=over?'Match over':game.arena.data.name;
+  $('stats').textContent=a.profile.name+' '+a.stocks+'  •  '+b.stocks+' '+b.profile.name;
   $('resume').textContent=over?'Rematch':'Resume';
   $('retry').hidden=over;
   $('resume').focus({preventScroll:true});
@@ -175,7 +179,7 @@ document.addEventListener('fullscreenchange',()=>{
   icon('.zoom',full?'small':'full',full?'Exit full screen':'Full screen');resize();
 });
 window.addEventListener('keydown',event=>{
-  if(guide.open||event.altKey||event.metaKey||event.ctrlKey)return;
+  if(guide.open||$('pick').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
   if(state==='home'){
     if(event.repeat)return;
@@ -224,22 +228,39 @@ window.addEventListener('blur',blurred);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)blurred();});
 window.addEventListener('resize',resize);
 window.addEventListener('pageshow',resize);
-audioState();resize();
+// Only the active pair and stage need full-resolution art. An older download
+// can finish after a second selection without replacing the new match.
+let generation=0;
 async function load(){
-  const images={};
-  const sources={0:'eagle',1:'penguin','0hero':'eagle-hero','1hero':'penguin-hero',island:'island'};
-  await Promise.all([document.fonts.ready,...Object.entries(sources).map(async([key,name])=>{
-    const img=new Image();
-    img.src='assets/'+name+'.png';
-    await img.decode();
-    images[key]=img;
-  })]);
-  renderer=new Renderer($('arena'),images);
-  $('fight').disabled=false;
+  const ticket=++generation;
+  const {pair,stage}=selection;
+  const fight=$('fight'),title=fight.querySelector('span');
+  fight.disabled=true;title.textContent='Loading…';renderer=null;
+  const pending=new Map();
+  function image(path){
+    if(!pending.has(path)){
+      const img=new Image();
+      img.src='assets/'+path;
+      pending.set(path,img.decode().then(()=>img));
+    }
+    return pending.get(path);
+  }
+  try{
+    const [left,right,lHero,rHero,island]=await Promise.all([
+      ...pair.map(b=>image(b.key+'.png')),
+      ...pair.map(b=>image(b.key+'-hero.png')),
+      image(stage.key===battlefield?'island.png':'stages/'+stage.key+'.jpg'),
+      document.fonts.ready
+    ]);
+    if(ticket!==generation)return;
+    renderer=new Renderer($('arena'),{0:left,1:right,'0hero':lHero,'1hero':rHero,island,names:pair.map(b=>b.name)});
+    title.textContent='Fight!';fight.onclick=start;
+  }catch{
+    if(ticket!==generation)return;
+    title.textContent='Retry';fight.onclick=load;
+    message('Could not load the fighters or stage. Try again.');
+  }
+  fight.disabled=false;
 }
-load().catch(()=>{
-  $('fight').disabled=false;
-  $('fight').querySelector('span').textContent='Reload';
-  $('fight').onclick=()=>location.reload();
-  message('Could not load the arena. Please reload to try again.');
-});
+setupPicker(load,()=>sound('click'));
+audioState();resize();load();

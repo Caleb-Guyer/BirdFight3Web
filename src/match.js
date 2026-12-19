@@ -1,25 +1,25 @@
-// Bird Fight 3. Match coordinates are relative to the center of Battlefield's floor.
+import { Arena, battlefield } from './arena.js';
+import { birds } from './catalog.js';
+import { useMove, advanceMove, skillContact, effects, deflect, onDamage, onLand } from './moves.js';
 // A fighter's position is the midpoint between their feet. All times are ticks.
 export const HZ = 60, LIMIT = 150 * HZ, STOCKS = 3;
 export const LEFT = 1, RIGHT = 2, UP = 4, ATTACK = 8, SPECIAL = 16, DOWN = 32, GRAB = 256;
-export const platforms = [
-  {left:-600, right:600, y:0}, {left:-480, right:-120, y:-260},
-  {left:120, right:480, y:-260}, {left:-210, right:210, y:-420}
-];
-export const profiles = [
-  {name:'Eagle', speed:4.2, power:9, jump:19, lift:.6, dealt:1.05, taken:.95, rate:1.05, ult:1},
-  {name:'Penguin', speed:3.15, power:8, jump:9, lift:0, dealt:1.1, taken:.9, rate:1.1, ult:1.05}
-];
+export const platforms=new Arena().floors;
+export const profiles=Object.fromEntries(birds.map(b=>[b.key,b]));
 export const clamp = (v, lo, hi) => Math.min(hi,Math.max(lo,v));
 const direction = mask => Number(!!(mask & RIGHT)) - Number(!!(mask & LEFT));
-const covers = (p,x) => x >= p.left - 20 && x <= p.right + 20;
-const surface = (x,y) => platforms.findLast(p=>covers(p,x) && p.y>=y-2);
 const actions = ATTACK | SPECIAL | GRAB;
 const heavy = ['rush','slide','fall','flop','sovereign','throw'];
-function fighter(id) {
+function fighter(id,key,arena) {
+  const profile=profiles[key];
+  if(!profile)throw Error('Unknown fighter '+key);
   const sign = id ? -1 : 1;
   return {
-    id, facing:sign, x:-134.4*sign, y:0, vx:0, vy:0, floor:platforms[0],
+    id,key,profile,...arena.starts[id],facing:sign, vx:0, vy:0,
+    flying:key==='bat'||key==='pterodactyl',ice:key==='penguin',
+    resource:key==='opiumbird'?60:0, cargo:0, followers:key==='rooster'?1:0,
+    mark:0,slow:0,brittle:0,momentum:0,anchor:null,copy:null,haste:0,hang:0,
+    portal:0,wind:0,shock:0,plate:0,plateWait:0,ledgeSide:0,skip:null,
     stocks:STOCKS, percent:0, ult:0, shield:60, guarding:false, parry:0, regen:0,
     stun:0, invuln:0, lag:0, dash:0, double:true, canRise:true, jump:0, coyote:0,
     move:null, last:0, tap:0, tapTime:0, shieldTap:0, buffer:0, bufferTime:0,
@@ -27,7 +27,7 @@ function fighter(id) {
     reaction:0, held:0, aim:0, ledge:0, ledgeLock:0
   };
 }
-function start(b, type, duration, attributes={}) {
+export function start(b, type, duration, attributes={}) {
   b.guarding=false;
   b.parry=b.jump=b.dash=0;
   b.move={type, duration, t:0, hit:false, ...attributes};
@@ -40,20 +40,22 @@ function resetAir(b) {
 function canAct(b) {
   return !b.stun && !b.lag && !b.held && !b.move && !b.respawn && !b.ledge;
 }
-function release(b, lag=0) {
+export function release(b, lag=0) {
   b.move=null;
   b.lag=lag;
 }
-function meter(b,amount) {
-  b.ult=Math.min(100,b.ult+amount*profiles[b.id].ult);
+export function meter(b,amount) {
+  b.ult=Math.min(100,b.ult+amount*b.profile.ult);
 }
 export class Match {
-  constructor(mode='normal', seed=0x5b1d3) {
+  constructor(mode='normal', seed=0x5b1d3, keys=['eagle','penguin'], stage=battlefield) {
+    this.keys=[...keys];
+    this.arena=new Arena(stage);
+    this.forts=[null,null];this.objects=[];
     this.mode=mode;
     this.seed=seed>>>0;
-    this.birds=[fighter(0),fighter(1)];
+    this.birds=this.keys.map((key,i)=>fighter(i,key,this.arena));
     this.shots=[];
-    this.fort=null;
     this.events=[];
     this.time=LIMIT;
     this.ticks=0;
@@ -61,6 +63,7 @@ export class Match {
     this.winner=null;
     this.overtime=false;
   }
+  get fort(){return this.forts[1]||this.forts[0];}
   random() {
     this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;
     return this.seed/4294967296;
@@ -75,19 +78,22 @@ export class Match {
     const toward=dx>0?RIGHT:LEFT, home=b.x>0?LEFT:RIGHT;
     const level=this.mode==='easy'?0:this.mode==='hard'?2:1;
     const away=toward===LEFT?RIGHT:LEFT;
-    const nearEdge=Math.abs(b.x)>495;
-    const offstage=Math.abs(b.x)>595 || b.y>30;
+    const a=this.arena, support=b.floor||a.surface(b.x,b.y);
+    const nearEdge=support && !a.surface(b.x+Math.sign(b.x-a.center)*110,support.y);
+    const offstage=!support || (support.y-b.y>470 && b.vy>0);
     if(b.held) return this.ticks%2?ATTACK:UP;
-    if(b.ledge) return home|UP;
+    if(b.ledge) return (b.ledgeSide>0?LEFT:RIGHT)|UP;
     if(offstage && !b.stun) {
-      if (b.canRise && b.vy>=0 && b.y>-90) return home|UP|SPECIAL;
-      if (b.double && b.vy>0) return home|UP;
-      return home;
+      const target=a.recovery(b);
+      const drift=target.x>b.x?RIGHT:LEFT;
+      if(b.canRise && b.vy>=0 && b.y>target.y-90) return drift|UP|SPECIAL;
+      if(b.double && b.vy>0) return drift|UP;
+      return drift|(b.flying?UP:0);
     }
     if(b.move?.type==='aim') return b.move.t<28?SPECIAL:0;
-    if(b.move?.type==='charge') return b.move.t < b.aim ? SPECIAL : 0;
+    if(b.move?.type==='charge'||b.move?.type==='focus') return b.move.t < b.aim ? SPECIAL : 0;
     if(b.move?.type==='windup') return b.move.t < b.aim ? ATTACK : 0;
-    if(b.move?.type==='hold') return toward|ATTACK;
+    if(b.move?.type==='hold'||b.move?.type==='carry') return toward|ATTACK;
     if(b.stun) {
       b.reaction=[26,11,3][level];
       return home;
@@ -114,10 +120,12 @@ export class Match {
       b.ai=nearEdge?home:0;
       return b.ai;
     }
-    if (b.ult>=100 && (!b.id || d<320)) mask=SPECIAL;
+    if (b.ult>=100 && (b.key==='eagle'||d<330)) mask=SPECIAL;
+    else if(!a.classic && b.floor && d>140 && !a.surface(b.x+Math.sign(dx)*110,b.y))mask=toward|UP;
+    else if(b.floor && a.vents.some(v=>Math.abs(v.x-b.x)<v.w/2&&Math.abs(v.y-b.y)<80) && dy<-80)mask=toward|UP;
     else if(o.invuln>18 && d<225) mask=nearEdge?DOWN:away;
     else if(o.move && d<160 && !b.move && b.floor && roll<.07+.105*level) mask=DOWN;
-    else if(nearEdge && Math.abs(o.x)>595 && Math.sign(dx)===Math.sign(b.x)) mask=d<125?toward|ATTACK:home;
+    else if(nearEdge && !a.surface(o.x,o.y) && Math.sign(dx)===Math.sign(b.x)) mask=d<125?toward|ATTACK:home;
     else if(d<106 && Math.abs(dy)<94) {
       if (o.guarding || roll<.16) mask=GRAB|toward;
       else if (roll<.27 && !nearEdge) mask=away;
@@ -126,11 +134,11 @@ export class Match {
       else mask=(roll>.7?toward:0)|ATTACK;
     } else if(dy<-122 && d<230) {
       mask=toward|UP;
-      if(b.canRise && (d<120 || b.id)) mask|=SPECIAL;
-    } else if (dy>110 && b.floor && b.floor.y<0) mask=DOWN|UP;
+      if(b.canRise && (d<120 || b.ice || dy<-230)) mask|=SPECIAL;
+    } else if (dy>110 && b.floor && this.arena.surface(b.x,b.y+1)) mask=DOWN|UP;
     else if (d>170 && d<570 && Math.abs(dy)<86 && !nearEdge) {
-      if (b.id && !this.fort && !b.cooldown.down && roll<.12 && b.floor) mask=DOWN|SPECIAL;
-      else if(!b.cooldown.side && (this.fort || roll<.38)) mask=toward|SPECIAL;
+      if(!this.forts[b.id] && !b.cooldown.down && roll<.16 && b.floor && !['eagle','falcon'].includes(b.key)) mask=DOWN|SPECIAL;
+      else if(!b.cooldown.side && (this.forts[b.id] || roll<.38)) mask=toward|SPECIAL;
       else if(!b.cooldown.neutral && roll<.57 && b.facing===Math.sign(dx)) mask=SPECIAL;
       else if(roll>.94 && b.floor) mask|=UP;
     } else if(d<145 && Math.abs(dy)<115) mask=toward|ATTACK;
@@ -145,6 +153,8 @@ export class Match {
     if(this.freeze>0) { this.freeze--; return; }
     this.ticks++;
     this.time--;
+    this.arena.tick(this);
+    effects(this);
     const [a,b]=this.birds;
     if(this.mode!=='local') p2=this.cpu(b,a);
     this.input(a,b,p1);
@@ -170,9 +180,9 @@ export class Match {
     for(const f of this.birds) this.strike(f,this.birds[1-f.id],strikes);
     for(const hit of strikes) this.hit(...hit);
     this.projectiles();
-    if(this.fort && (--this.fort.life<=0||this.fort.hp<=0)) this.breakFort();
+    for(const fort of this.forts)if(fort && (--fort.life<=0||fort.hp<=0))this.breakFort(fort.id);
     for(const f of this.birds) {
-      if (!f.respawn && (Math.abs(f.x)>1040 || f.y>510 || f.y<-1430)) this.ko(f);
+      if (!f.respawn && this.arena.outside(f)) this.ko(f);
     }
     if(a.stocks===0 || b.stocks===0 || this.time<=0) {
       const diff=a.stocks-b.stocks || Math.round(b.percent)-Math.round(a.percent);
@@ -182,21 +192,21 @@ export class Match {
       } else {
         this.overtime=true;
         this.time=30*HZ;
-        this.shots=[]; this.fort=null;
-        this.birds=[fighter(0),fighter(1)];
+        this.shots=[]; this.forts=[null,null]; this.objects=[];
+        this.birds=this.keys.map((key,i)=>fighter(i,key,this.arena));
         for(const f of this.birds) { f.stocks=1; f.percent=150; }
         this.emit('call',this.birds[0],'SUDDEN DEATH',0,-300);
       }
     }
   }
   input(b,o,mask) {
-    const p=profiles[b.id], dir=direction(mask), pressed=mask & ~b.last;
+    const p=b.profile, dir=direction(mask), pressed=mask & ~b.last;
     const down=!!(mask&DOWN), up=!!(mask&UP);
     b.last=mask;
     if(b.respawn) {
       if(--b.respawn===0) {
         const stocks=b.stocks, ult=b.ult;
-        Object.assign(b,fighter(b.id),{stocks,ult,y:-590,floor:null,invuln:120});
+        Object.assign(b,fighter(b.id,b.key,this.arena),{stocks,ult,y:this.arena.starts[b.id].y-590,floor:null,invuln:120});
         this.emit('spawn',b);
       }
       return;
@@ -207,21 +217,25 @@ export class Match {
     if(pressed&actions) { b.buffer=pressed&actions; b.bufferTime=6; }
     if(b.held) {
       b.held-=1+(pressed?4:0);
-      if(b.held<=0 || o.move?.type!=='hold') {
+      if(b.held<=0 || !['hold','carry'].includes(o.move?.type)) {
         b.held=0; b.invuln=12; b.vy=-7; b.vx=-o.facing*3;
-        if(o.move?.type==='hold') release(o,12);
+        if(['hold','carry'].includes(o.move?.type))release(o,12);
       }
       return;
     }
     if(b.ledge) {
-      if((pressed & (UP|ATTACK|DOWN)) || dir===-Math.sign(b.x) || --b.ledge<=0) {
-        b.ledge=0; b.ledgeLock=38; b.vx=-Math.sign(b.x)*5;
+      if((pressed & (UP|ATTACK|DOWN)) || dir===-b.ledgeSide || --b.ledge<=0) {
+        b.ledge=0; b.ledgeLock=38; b.vx=-b.ledgeSide*5;
         b.vy=down?2:up?-19:-11;
         if(down) b.vx=0;
       }
       return;
     }
     if(b.stun) {b.vx+=dir*.14; return;}
+    if(b.hang && !(pressed&SPECIAL)){
+      if(pressed&(DOWN|UP|ATTACK|GRAB)||--b.hang===0)b.hang=0;
+      else {b.vx=b.vy=0;return;}
+    }
     if(!b.guarding && !b.regen) b.shield=Math.min(60,b.shield+.32);
     if(b.move) {
       this.advance(b,o,mask,pressed);
@@ -249,8 +263,8 @@ export class Match {
         return;
       }
     }
-    if(down && b.floor && b.floor.y<0 && ((pressed&UP) || ((pressed&DOWN) && b.shieldTap))) {
-      b.drop=12; b.guarding=false; b.floor=null; b.vy=3; b.y+=4;
+    if(down && b.floor && this.arena.surface(b.x,b.y+1) && ((pressed&UP) || ((pressed&DOWN) && b.shieldTap))) {
+      b.drop=12; b.skip=b.floor; b.guarding=false; b.floor=null; b.vy=3; b.y+=4;
       return;
     }
     if(pressed&DOWN) b.shieldTap=16;
@@ -271,24 +285,28 @@ export class Match {
       if (b.tap===dir && b.tapTime && b.floor) { b.dash=12; this.emit('dash',b); }
       b.tap=dir; b.tapTime=12;
     }
-    const speed=p.speed*(b.id===0 && b.y<-720?1.2:1);
+    const speed=p.speed*(b.key==='eagle' && b.y<-720?1.2:1)*(b.slow?.64:1)*(b.haste?1.3:1)*
+      (b.key==='roadrunner'?1+b.momentum*.009:b.flying?(b.floor?.72:1.32):1);
     const target=b.guarding?0:dir*speed;
-    b.vx=b.vx*(b.floor?.75:.9)+target*(b.floor?.45:.2);
+    const ice=b.floor&&this.arena.ice&&!b.ice;
+    b.vx=b.vx*(ice?.91:b.floor?.75:.9)+target*(ice?.2:b.floor?.45:.2);
     if(b.dash && b.floor) b.vx=b.tap*speed*2.8;
-    if(!b.floor && up && b.flight<25 && p.lift) {b.vy-=p.lift; b.flight++;}
+    if(!b.floor && b.flying && up) b.vy=Math.max(-10,b.vy-p.lift*1.75);
+    else if(!b.floor && up && b.flight<25 && p.lift) {b.vy-=p.lift; b.flight++;}
     if(!b.floor && down && b.vy>=-.35) b.vy=Math.min(21.25,b.vy+1.6);
   }
   normal(b,way,charge) {
     const quick=way==='neutral';
-    const startup=(quick?4:6)+b.id;
+    const startup=(quick?4:6)+(b.ice?1:Math.round((b.profile.power-9)*.55));
     start(b,'attack',startup+(quick?15:21),{way,charge,startup});
     b.vx*=.72; this.emit('swing',b,charge);
   }
   special(b,o,way) {
+    if(!b.ice && b.key!=='eagle')return useMove(this,b,o,way);
     if(b.ult>=100) {
       b.ult=0;
       b.vx=b.vy=0;
-      if(b.id===0) {
+      if(!b.ice) {
         b.floor=null; b.invuln=118;
         start(b,'aim',90,{x:o.x,y:o.y});
         this.emit('call',b,'SKY SOVEREIGN');
@@ -301,31 +319,31 @@ export class Match {
     }
     if(b.cooldown[way] || (way==='up' && !b.canRise)) return false;
     if(way==='up') {
-      b.vx=b.facing*(b.id?3.9:3.1);
-      b.vy=b.id?-16.5:-14.4;
-      b.floor=null; b.canRise=false; b.double=!!b.id;
-      start(b,b.id?'rocket':'rise',b.id?24:16);
+      b.vx=b.facing*(b.ice?3.9:3.1);
+      b.vy=b.ice?-16.5:-14.4;
+      b.floor=null; b.canRise=false; b.double=b.ice;
+      start(b,b.ice?'rocket':'rise',b.ice?24:16);
       this.emit('lift',b);
-    } else if(!b.id && way==='down') {
+    } else if(!b.ice && way==='down') {
       if(b.floor) {b.vy=-8; b.floor=null; start(b,'dive',10);}
       else start(b,'fall',120);
       b.cooldown.down=120;
       b.vx*=.55;
-    } else if(!b.id || way==='neutral') {
-      start(b,'charge',b.id?72:way==='side'?42:48,{way});
+    } else if(!b.ice || way==='neutral') {
+      start(b,'charge',b.ice?72:way==='side'?42:48,{way});
       b.vx*=.45;
     } else if(way==='down' && b.floor) {
       const x=clamp(b.x+b.facing*92,b.floor.left+32,b.floor.right-32);
-      this.fort={x,y:b.y,hp:64,life:330};
+      this.forts[b.id]={id:b.id,x,y:b.y,hp:64,life:330};
       b.cooldown.down=62;
       start(b,'build',16);
       this.emit('ice',b,'',x,b.y-45);
     } else {
-      const fort=this.fort;
+      const fort=this.forts[b.id];
       const drop=way==='down';
       const roll=!drop && b.floor && fort && Math.abs(fort.y-b.y)<26 && (fort.x-b.x)*b.facing>0 && Math.abs(fort.x-b.x)<190;
       let x=b.x+b.facing*74;
-      if(roll) {x=fort.x;this.breakFort();}
+      if(roll) {x=fort.x;this.breakFort(b.id);}
       this.shots.push({kind:drop?'drop':roll?'ball':'ice',id:b.id,x:drop?b.x:x,y:b.y-45,
         vx:drop?0:b.facing*(roll?9.4:5.8),vy:drop?10:roll?-2.1:-.6,r:roll?43:31,life:156,
         damage:roll?22:drop?15:10,force:roll?14:9});
@@ -341,13 +359,14 @@ export class Match {
     m.t++;
     const type=m.type;
     const dir=direction(mask);
+    if(m.skill){advanceMove(this,b,o,m,mask,pressed,dir);return;}
     if(type==='windup' || type==='charge') {
       b.vx*=.76;
       if(dir) b.facing=dir;
       if(m.t>=m.duration || !(mask&(type==='charge'?SPECIAL:ATTACK))) {
         const q=m.t/m.duration;
         if(type==='windup') this.normal(b,m.way,q);
-        else if(b.id) {
+        else if(b.ice) {
           start(b,'slide',30,{charge:q}); b.cooldown.neutral=32+30;
           this.emit('dash',b);
         } else if(m.way==='side') {
@@ -357,7 +376,7 @@ export class Match {
           const n=1+Math.min(3,Math.floor(m.t/12));
           for (let i=0;i<n;i++) {
             const s=i-(n-1)*.5;
-            this.shots.push({id:0,kind:'egg',x:b.x+b.facing*(38.4-30*i),y:b.y-47+s*8,
+            this.shots.push({id:b.id,kind:'egg',x:b.x+b.facing*(38.4-30*i),y:b.y-47+s*8,
               vx:b.facing*(13.2*(1+q*.12)-i*.15),vy:s*.62-.35,life:84,r:13,damage:5+Math.round(2*q),force:5+q*2});
           }
           start(b,'cast',16); b.cooldown.neutral=52; this.emit('swing',b);
@@ -372,15 +391,15 @@ export class Match {
         if(dir) b.facing=dir;
         o.held=0;
         o.x=b.x+b.facing*60;
-        this.hit(b,o,b.id?10:12,12,(mask&UP)?-1.38:(mask&DOWN)?-.12:-.51,'throw');
+        this.hit(b,o,b.ice?10:12,12,(mask&UP)?-1.38:(mask&DOWN)?-.12:-.51,'throw');
         release(b,15);
       }
       return;
     }
     if(type==='aim') {
-      m.x=clamp(m.x+dir*12.5,-800,800);
-      m.y=clamp(m.y+((mask&DOWN?1:0)-(mask&UP?1:0))*10,-640,110);
-      b.y+=(-790-b.y)*.24;
+      m.x=clamp(m.x+dir*12.5,this.arena.left-200,this.arena.right+200);
+      m.y=clamp(m.y+((mask&DOWN?1:0)-(mask&UP?1:0))*10,this.arena.top-350,this.arena.bottom+110);
+      b.y+=(m.y-790-b.y)*.24;
       b.vx=b.vy=0;
       if(m.t>=90 || (m.t>=12 && !(mask&SPECIAL))) {
         start(b,'sovereign',28,{x:m.x,y:m.y,fromX:b.x,fromY:b.y});
@@ -426,19 +445,20 @@ export class Match {
     }
   }
   motion(b) {
-    if(b.ledge || ['aim','sovereign','fortress'].includes(b.move?.type)) return;
+    if(b.ledge || b.hang || b.move?.fixed || ['aim','sovereign','fortress'].includes(b.move?.type)) return;
     const from=b.y, wasOn=b.floor;
     if(b.stun) b.vx*=.975;
     b.x+=b.vx;
-    b.vy=Math.min(30,b.vy+.75);
+    b.vy=Math.min(30,b.vy+(b.flying?.495:.75));
     b.y+=b.vy;
     b.floor=null;
     if(b.vy>=0) {
-      const p=surface(b.x,from);
-      if(p && b.y>=p.y && from<=p.y+.01 && (!b.drop || p.y===0)) {
+      const p=this.arena.surface(b.x,from,b.drop?b.skip:null);
+      if(p && b.y>=p.y && from<=p.y+.01) {
         b.y=p.y; b.vy=0; b.floor=p;
         resetAir(b);
         if(!wasOn) {
+          onLand(this,b);
           if(['fall','flop'].includes(b.move?.type)) {
             start(b,'slam',18,{hit:b.move.hit}); this.emit('slam',b);
           } else if(from<p.y-4) this.emit('land',b);
@@ -448,22 +468,24 @@ export class Match {
     }
     if(wasOn && !b.floor && b.vy>=0) b.coyote=5;
     if(!b.floor && !b.stun && !b.ledgeLock && !b.move && b.vy>=0 &&
-       Math.abs(b.x)>600 && Math.abs(b.x)<661 && b.y>=0 && b.y<90) {
-      b.x=Math.sign(b.x)*635; b.y=58; b.vx=b.vy=0; b.ledge=36;
+       this.arena.catchLedge(b)) {
+      b.vx=b.vy=0; b.ledge=36;
       b.invuln=22; resetAir(b);
     }
-    if(this.fort && !b.id && Math.abs(b.x-this.fort.x)<70 &&
-       b.y>this.fort.y-84 && b.y<this.fort.y+70 && !b.stun) {
-      b.x=this.fort.x+70*(Math.sign(b.x-this.fort.x)||-b.facing);
+    const fort=this.forts[1-b.id];
+    if(fort && Math.abs(b.x-fort.x)<70 &&
+       b.y>fort.y-84 && b.y<fort.y+70 && !b.stun) {
+      b.x=fort.x+70*(Math.sign(b.x-fort.x)||-b.facing);
       b.vx=0;
     }
   }
   strike(b,o,hits) {
     const m=b.move;
     if(!m || m.hit || b.respawn || b.held) return;
+    if(m.skill){skillContact(this,b,o,m,hits);return;}
     const t=m.t, type=m.type;
     let reach=0,back=40,top=95,bottom=65,damage=0,force=0,angle=-.52;
-    const p=profiles[b.id];
+    const p=b.profile;
     if(type==='grab' && t>=5 && t<=9) {
       if(!o.held && !o.respawn && !o.invuln && o.move?.type!=='hold' &&
          Math.abs(o.y-b.y)<78 && (o.x-b.x)*b.facing>-20 && (o.x-b.x)*b.facing<98) {
@@ -481,16 +503,17 @@ export class Match {
       angle=up?-1.19:down?(b.floor?-.36:.95):-.51;
     } else if(type==='rush'||type==='slide') {
       reach=type==='slide'?103:118;
-      damage=(b.id?12:14)*(1+.55*m.charge);
+      damage=(b.ice?12:14)*(1+.55*m.charge);
       force=10.5+m.charge*6; angle=-.41;
     } else if(type==='rise'||type==='rocket') {
-      reach=back=96; top=138; damage=b.id?10:12; force=12; angle=-1.28;
+      reach=back=96; top=138; damage=b.ice?10:12; force=12; angle=-1.28;
     } else if(type==='fall'||type==='flop'||(type==='slam'&&t<4)) {
-      reach=back=type==='slam'?157:92; bottom=122; damage=b.id?15:18;
+      reach=back=type==='slam'?157:92; bottom=122; damage=b.ice?15:18;
       force=14; angle=type==='slam'||o.floor?-.85:1.12;
     } else return;
-    if(this.fort && !b.id && Math.abs(this.fort.x-b.x)<reach+30 && Math.abs(this.fort.y-b.y)<top) {
-      this.fort.hp-=damage*2.5; m.hit=true; this.emit('ice',b,'',this.fort.x,this.fort.y-42); return;
+    const fort=this.forts[1-b.id];
+    if(fort && Math.abs(fort.x-b.x)<reach+30 && Math.abs(fort.y-b.y)<top) {
+      fort.hp-=damage*2.5; m.hit=true; this.emit('ice',b,'',fort.x,fort.y-42); return;
     }
     const dx=(o.x-b.x)*b.facing,dy=o.y-b.y;
     if(!o.invuln && !o.respawn && dx>=-back && dx<=reach && dy>=-top && dy<=bottom) {
@@ -500,6 +523,7 @@ export class Match {
   }
   hit(b,o,damage,force,angle,type) {
     if(o.invuln || o.respawn) return;
+    if(deflect(this,b,o,type))return;
     const dir=Math.sign(o.x-b.x)||b.facing;
     if(o.guarding && type!=='throw') {
       if(o.parry) {
@@ -513,16 +537,18 @@ export class Match {
       }
       return;
     }
-    const passive=b.id?1:b.y<-720?1.3:b.y<-320?1.1:1;
-    const dealt=Math.max(1,Math.round(damage*profiles[b.id].dealt*profiles[o.id].taken*passive));
+    const passive=b.key!=='eagle'?1:b.y<-720?1.3:b.y<-320?1.1:1;
+    const dealt=Math.max(1,Math.round(damage*b.profile.dealt*o.profile.taken*passive));
     o.percent+=dealt;
+    o.hang=0;
+    onDamage(this,b,o,type);
     if(!['sovereign','comet'].includes(type)) meter(b,dealt*.83);
     meter(o,dealt*.52);
-    const speed=force*(.79+o.percent/104);
+    const speed=force*(.79+o.percent/104+Math.max(0,o.percent-100)/55);
     o.vx=dir*speed*Math.cos(angle); o.vy=speed*Math.sin(angle);
     o.stun=Math.min(52,Math.round(5+speed*1.04));
     o.flash=6; o.held=o.jump=o.dash=o.ledge=0;
-    if(o.move?.type==='hold') b.held=0;
+    if(['hold','carry'].includes(o.move?.type)) b.held=0;
     o.floor=null; release(o);
     this.freeze=Math.max(this.freeze,force>=13?6:force<8?2:4);
     this.emit('hit',o,{dealt,speed,dir,type});
@@ -531,9 +557,9 @@ export class Match {
     b.guarding=false; b.shield=0; b.stun=75; b.vy=-12; b.regen=40;
     this.emit('break',b);
   }
-  breakFort() {
-    this.emit('ice',this.birds[1],'',this.fort.x,this.fort.y-38);
-    this.fort=null;
+  breakFort(id) {
+    this.emit('ice',this.birds[id],'',this.forts[id].x,this.forts[id].y-38);
+    this.forts[id]=null;
   }
   projectiles() {
     this.shots=this.shots.filter(s=>{
@@ -542,8 +568,9 @@ export class Match {
       if(s.kind==='comet' && s.life>40) {s.life--;return true;}
       s.x+=s.vx; s.y+=s.vy;
       s.vy+=s.kind==='egg'?.075:s.kind==='comet'?1.4:.56;
-      if(this.fort && !s.id && Math.abs(s.x-this.fort.x)<s.r+40 && Math.abs(s.y-this.fort.y+42)<s.r+42) {
-        this.fort.hp-=s.damage*2; this.emit('ice',b,'',s.x,s.y); return false;
+      const fort=this.forts[1-s.id];
+      if(fort && Math.abs(s.x-fort.x)<s.r+40 && Math.abs(s.y-fort.y+42)<s.r+42) {
+        fort.hp-=s.damage*2; this.emit('ice',b,'',s.x,s.y); return false;
       }
       if(!o.respawn && !o.invuln && Math.hypot(s.x-o.x,s.y-o.y+40)<=s.r+40) {
         this.hit(b,o,s.damage,s.force,-.52,s.kind);
@@ -554,18 +581,19 @@ export class Match {
         this.emit('ice',b,'',s.x,s.goal); return false;
       }
       if(s.vy>=0 && s.kind!=='comet') {
-        const p=surface(s.x,prev+s.r);
+        const p=this.arena.surface(s.x,prev+s.r);
         if(p && s.y+s.r>=p.y && prev+s.r<=p.y+.01) {
           if(s.kind==='ice'||s.kind==='ball') {s.y=p.y-s.r;s.vy=0;}
           else { this.emit(s.id?'ice':'land',b,'',s.x,s.y);return false; }
         }
       }
-      return --s.life>0 && Math.abs(s.x)<1150 && s.y<620;
+      return --s.life>0 && s.x>this.arena.left-600 && s.x<this.arena.right+600 && s.y<this.arena.bottom+620;
     });
   }
   ko(b) {
     this.emit('ko',b);
-    if(b.id && this.fort) this.breakFort();
+    if(this.forts[b.id]) this.breakFort(b.id);
+    this.objects=this.objects.filter(e=>e.id!==b.id);
     this.shots=this.shots.filter(s=>s.id!==b.id);
     b.stocks--; b.respawn=72; b.held=0; b.guarding=false;
     b.percent=0; b.ult*=.5; release(b);

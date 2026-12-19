@@ -1,0 +1,75 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {statSync} from 'node:fs';
+import {birds,stages} from '../src/catalog.js';
+import {Match,LEFT,RIGHT,UP,DOWN,GRAB,SPECIAL,ATTACK} from '../src/match.js';
+const exists=path=>assert.ok(statSync('assets/'+path).size>100,path);
+const tick=(m,n,p=0,q=0)=>{for(let j=0;j<n;j++)m.step(p,q);};
+test('all 23 desktop entries have their own stats, moves, portraits and atlases',()=>{
+  assert.equal(new Set(birds.map(b=>b.key)).size,23);
+  assert.equal(new Set(birds.map(b=>b.moves[4])).size,23);
+  for(const b of birds){
+    for(const path of [b.key+'.png',b.key+'-hero.png','icons/'+b.key+'.png'])exists(path);
+    assert.equal(b.moves.length,5);
+    assert.ok(b.power*b.speed*b.jump*b.rate*b.taken*b.dealt>0);
+  }
+});
+test('every main stage and variant has floor-supported spawns, artwork, preview and music',()=>{
+  assert.equal(stages.filter(s=>s.category==='Main').length,21);
+  assert.equal(new Set(stages.map(s=>s.key)).size,47);
+  for(const s of stages){
+    exists('thumbs/'+s.key+'.png');exists('audio/'+s.song);
+    exists(s.key==='main-battlefield'?'island.png':'stages/'+s.key+'.jpg');
+    const m=new Match('local',1,['bat','kiwi'],s.key);
+    for(const b of m.birds){
+      assert.equal(b.floor,m.arena.surface(b.x,b.y),s.name);
+      assert.ok(!m.arena.outside(b));
+    }
+    tick(m,44);
+    assert.ok(m.birds.every(f=>f.stocks===3 && f.floor),s.name);
+  }
+});
+test('both slots can trigger all four specials and spend the ultimate meter for every bird',()=>{
+  for(const b of birds)for(const i of [0,1])for(const way of [0,UP,DOWN,RIGHT,100]){
+    const m=new Match('local',4,[b.key,b.key]),f=m.birds[i];
+    if(way===100)f.ult=100;
+    const mask=SPECIAL|(way===100?0:way===RIGHT&&i?LEFT:way);
+    tick(m,1,i?0:mask,i?mask:0);
+    assert.ok(f.move||f.anchor||f.hang||m.objects.length, [b.key,i,way].join(' '));
+    assert.equal(f.ult,0);
+    tick(m,16,i?0:mask,i?mask:0);tick(m,220);
+    for(const p of m.birds)assert.ok(Number.isFinite(p.x+p.y+p.vx+p.vy+p.ult+p.percent),b.name);
+  }
+});
+test('reversed and mirror matches preserve fighter and projectile ownership',()=>{
+  const m=new Match('local',4,['penguin','eagle']);
+  m.step(DOWN|SPECIAL,SPECIAL);m.step();
+  assert.equal(m.forts[0].id,0);assert.equal(m.shots[0].id,1);
+  const pair=new Match('local',4,['penguin','penguin']);
+  pair.step(SPECIAL|DOWN,SPECIAL|DOWN);
+  assert.ok(pair.forts[0] && pair.forts[1]);pair.breakFort(1);
+  assert.equal(pair.forts[0].hp,64);
+});
+test('Charles captures a neutral, Rooster tosses chicks, Raven returns to a route',()=>{
+  const m=new Match('local',5,['mockingbird','rooster']);
+  m.step(DOWN|SPECIAL,SPECIAL);tick(m,20);
+  assert.equal(m.birds[0].copy,'rooster');assert.equal(m.birds[1].followers,2);
+  m.step(SPECIAL,LEFT|SPECIAL);
+  assert.equal(m.birds[0].followers,1);assert.equal(m.birds[1].followers,1);
+  assert.equal(m.objects[0].kind,'chick');
+  const r=new Match('local',44,['raven','goose']);
+  const b=r.birds[0],x=b.x;
+  r.step(DOWN|SPECIAL);tick(r,40,LEFT);assert.ok(b.x<x-50);
+  r.step(RIGHT|SPECIAL);assert.equal(b.anchor,null);assert.ok(Math.abs(b.x-x)<10);
+});
+test('all arenas complete a CPU match without invalid physics',()=>{
+  const masks=[LEFT,RIGHT,UP,DOWN,GRAB,SPECIAL,ATTACK,LEFT|SPECIAL,UP|SPECIAL,RIGHT|ATTACK,DOWN|SPECIAL,0];
+  for(const [i,s] of stages.entries()){
+    const m=new Match('normal',i+100,[birds[i%23].key,birds[(i+7)%23].key],s.key);
+    for(let t=0;t<12600&&m.winner===null;t++){
+      m.step(masks[(Math.floor(t/11)*7+i)%masks.length]);
+      if(t%30===0) for(const f of m.birds)assert.ok(Number.isFinite(f.x+f.y+f.vx+f.vy+f.percent+f.ult),s.name);
+    }
+    assert.ok(m.winner===0||m.winner===1,s.name);
+  }
+});

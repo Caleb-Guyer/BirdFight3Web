@@ -71,9 +71,68 @@ try {
   await capture(page,'finish');
   await page.click('#resume');
   await page.waitForSelector('#overlay',{state:'hidden'});
+  await page.keyboard.press('Escape');
+  await page.click('#menu');
+  await page.click('#player1');
+  assert.equal(await page.locator('#cards button').count(),24);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  assert.match(await page.locator('#fighterTitle').textContent(),/Falcon/);
+  await page.click('[data-choice="phoenix"]');
+  await page.click('#tabs button:last-child');
+  await page.click('[data-choice="pterodactyl"]');
+  await capture(page,'roster');
+  await page.click('#done');
+  await page.click('#stage');
+  assert.equal(await page.locator('#cards button').count(),22);
+  await capture(page,'stages');
+  for(const [i,n] of [2,7,17].entries()){
+    await page.locator('#tabs button').nth(i+1).click();
+    assert.equal(await page.locator('#cards button').count(),n+1);
+  }
+  await page.locator('#tabs button').first().click();
+  await page.click('[data-choice="main-ashfall-cathedral"]');
+  await page.waitForSelector('#fight:enabled');
+  assert.equal(await page.locator('#player1 .name span').innerText().then(t=>t.toLowerCase()),'phoenix');
+  await capture(page,'custom');
+  await page.click('header .controls');
+  assert.match(await page.locator('.skills').textContent(),/Rebirth Supernova/);
+  assert.match(await page.locator('.skills').textContent(),/Extinction Dive/);
+  await page.keyboard.press('Escape');
+  await page.click('#fight');
+  await page.waitForTimeout(3100);
+  await capture(page,'ashfall');
+  await page.keyboard.down('Shift');
+  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.press('/');
+  await page.waitForTimeout(270);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('Shift');
+  await capture(page,'skills');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#outcome').textContent(),'Ashfall Cathedral');
+  assert.match(await page.locator('#stats').textContent(),/Phoenix.*Pterodactyl/);
+  await page.click('#retry');
+  await page.keyboard.press('Escape');
+  await page.click('#menu');
+  await page.click('#player2');
+  await page.click('[data-choice="phoenix"]');
+  assert.equal(await page.getAttribute('[data-choice="phoenix"]','data-badge'),'P1 + P2');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.textContent('#player2 .name span'),'Pterodactyl');
   await page.close();
   const mobile=await open({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await capture(mobile,'mobile');
+  await mobile.tap('#player2');
+  await mobile.tap('[data-choice="titmouse"]');
+  await capture(mobile,'mobile-roster');
+  await mobile.tap('#done');
+  await mobile.tap('#stage');
+  await mobile.locator('#tabs button').last().tap();
+  await capture(mobile,'mobile-stages');
+  await mobile.tap('[data-choice="variant-heartbloom-sanctuary"]');
+  await mobile.waitForSelector('#fight:enabled');
+  await capture(mobile,'mobile-versus');
   await mobile.tap('#fight');
   await mobile.waitForTimeout(3000);
   await mobile.tap('[data-key="4"]');
@@ -86,6 +145,49 @@ try {
   await mobile.tap('#pauseButton');
   await mobile.tap('#menu');
   await capture(mobile,'landscape-menu');
+  await mobile.tap('#player1');
+  await capture(mobile,'landscape-roster');
+  await mobile.tap('[data-choice="random"]');
+  await mobile.tap('#done');
+  await mobile.tap('#stage');
+  await capture(mobile,'landscape-stages');
+  await mobile.tap('[data-choice="random"]');
+  await mobile.waitForSelector('#fight:enabled');
+  await mobile.close();
+
+  // Render every spawn with the real assets at the same aspect ratio as play.
+  // Keep the full-size images short-lived and retain only the small review grids.
+  const gallery=await open({viewport:{width:1440,height:810}});
+  for(let batch=0;batch<4;batch++) {
+    await gallery.evaluate(async batch=>{
+      const {Renderer}=await import('./src/graphics.js');
+      const {Match}=await import('./src/match.js');
+      const {birds,stages}=await import('./src/catalog.js');
+      document.body.replaceChildren();
+      const load=async src=>{
+        const image=new Image();
+        image.src='assets/'+src;await image.decode();return image;
+      };
+      for(let i=batch*12;i<Math.min(batch*12+12,stages.length);i++){
+        const a=stages[i], pair=[birds[i%23],birds[(i+9)%23]];
+        const m=new Match('normal',27,pair.map(b=>b.key),a.key);
+        const [left,right,lHero,rHero,island]=await Promise.all([
+          ...pair.map(b=>load(b.key+'.png')),...pair.map(b=>load(b.key+'-hero.png')),
+          load(m.arena.classic?'island.png':'stages/'+a.key+'.jpg')
+        ]);
+        const frame=document.createElement('canvas');
+        frame.style.cssText='display:block;float:left;width:360px;height:202px';
+        document.body.append(frame);
+        const renderer=new Renderer(frame,{0:left,1:right,'0hero':lHero,'1hero':rHero,island});
+        renderer.draw(m,0,0);
+        const c=frame.getContext('2d');
+        c.fillStyle='#051122db';c.fillRect(0,0,141,18);
+        c.font='bold 12px Barlow';c.fillStyle='#fff';c.fillText(a.name,3,14);
+        for(const image of new Set([left,right,lHero,rHero,island]))image.removeAttribute('src');
+      }
+    },batch);
+    await capture(gallery,'arenas-'+batch);
+  }
   assert.deepEqual(errors,[]);
 } catch(error) {
   for(const context of browser.contexts()) for(const current of context.pages()) {

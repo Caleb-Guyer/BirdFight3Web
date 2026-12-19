@@ -16,9 +16,9 @@ test('Battlefield uses the desktop spawn centers and four top surfaces',()=>{
 test('rising through a perch, landing on it, and dropping through it',()=>{
   const m=pair(560), b=m.birds[0];
   run(m,80,UP);
-  assert.equal(b.floor,platforms[1]);assert.equal(b.y,-260);
+  assert.equal(b.floor,m.arena.floors[1]);assert.equal(b.y,-260);
   m.step(0);m.step(UP|DOWN);run(m,45);
-  assert.equal(b.floor,platforms[0]);
+  assert.equal(b.floor,m.arena.floors[0]);
 });
 test('Eagle can dash, double jump and spend recovery only once until landing',()=>{
   const m=pair(),b=m.birds[0];
