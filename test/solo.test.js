@@ -235,6 +235,80 @@ test('protect, survival, battle waves, timed failures and boss triggers resolve 
   phoenix.percent=phoenix.hp-30;ash.step();assert.equal(phoenix.hp-phoenix.percent,100);
   phoenix.percent=phoenix.hp-30;ash.step();assert.equal(phoenix.hp-phoenix.percent,30);
 });
+// Drive a simple attack-and-recover loop through the real input path.
+function playEncounter(m){
+  const player=m.birds[0];
+  for(let t=0;t<24000&&m.winner===null;t++){
+    const enemy=m.target(player),p=enemy===m.ghost&&m.targetPoint?m.targetPoint:enemy;
+    const dx=p.x-player.x,dir=dx>0?RIGHT:LEFT;
+    let mask=Math.abs(dx)>126?dir:t%3?dir|ATTACK|SPECIAL:0;
+    if(Math.abs(dx)>240&&t%99<3)mask|=SPECIAL;
+    if(player.floor&&p.y<player.y-98&&t%36===0)mask=dir|UP;
+    if(!player.floor&&player.y>70)mask=dir|UP|SPECIAL;
+    if(player.floor&&Math.abs(dx)>210&&t%3===0&&
+        Math.min(player.x-player.floor.left,player.floor.right-player.x)<80)mask=dir|UP;
+    m.step(mask);
+  }
+  assert.notEqual(m.winner,null);
+  return m;
+}
+test('the first 39 Story missions can be cleared on Easy with the initial lead for each',()=>{
+  for(const [index,mission] of missions.slice(0,-1).entries()){
+    let won=false;
+    const run={...spec('story',index,mission.choices[0]),level:'easy'};
+    for(let attempt=0;attempt<4&&!won;attempt++){
+      const m=playEncounter(new SoloMatch(run,8+attempt));
+      if(m.checkpoint)run.phase=m.phase;
+      won=m.winner===0;
+    }
+    assert.ok(won,mission.title);
+  }
+});
+test('a full Pigeon Boss Rush run reaches EX and saves the personal record',()=>{
+  const storage=memory();
+  new Journal(storage).start('rush',0,'pigeon');
+  for(let index=0;index<7;index++){
+    const j=new Journal(storage),run=j.data.rush.runs.pigeon;
+    assert.equal(run.index,index);
+    const m=playEncounter(new SoloMatch(run,8));
+    assert.equal(m.winner,0,m.plan.title);
+    j.resolve(run,m);
+  }
+  const progress=new Journal(storage).data.rush;
+  assert.ok(progress.records.pigeon.perfect);
+  assert.ok(progress.records.pigeon.best>0);
+  assert.equal(progress.runs.pigeon,undefined);
+});
+test('play through The Null Rock on Easy, reloading each checkpoint after defeat',()=>{
+  const storage=memory(),start=new Journal(storage);
+  start.data.story.cleared=missions.slice(0,-1).map(m=>m.id);
+  const initial=start.start('story',39,'eagle','easy');
+  start.setPart(initial,'fight');
+  const echoes=new Set();
+  for(let attempt=0;attempt<12;attempt++){
+    const j=new Journal(storage),run=j.data.story.runs.the_null_rock;
+    assert.equal(j.status,'saved');
+    const m=new SoloMatch(run,7+attempt),player=m.birds[0];
+    for(let i=0;i<35000&&m.winner===null;i++){
+      const marker=m.targetPoint,dx=(marker||m.target(player)).x-player.x;
+      const dir=dx>0?RIGHT:LEFT;
+      let input=marker?(Math.abs(dx)>66?dir:0):Math.abs(dx)>130?dir:i%3?dir|ATTACK:0;
+      if(!marker&&(Math.abs(dx)>245&&i%80<5||player.ult>=100))input=SPECIAL;
+      if(player.y>85)input=UP|SPECIAL;
+      const previous=m.checkpoint;
+      m.step(input);
+      if(m.phase===2)echoes.add(m.foes[0].key);
+      if(m.checkpoint!==previous){
+        run.phase=m.phase;run.echo=m.echo;j.save();
+      }
+    }
+    assert.notEqual(m.winner,null);
+    if(!m.duel)j.resolve(run,m);
+    if(run.part==='post')break;
+  }
+  assert.equal(echoes.size,23);
+  assert.equal(new Journal(storage).data.story.runs.the_null_rock.part,'post');
+});
 test('the reflection relay, duel, and playable escape run all reach their exits',()=>{
   const m=new SoloMatch(spec('story',39,'goose',2));
   for(let i=0;i<23;i++){assert.equal(m.foes[0].key,birds[i].key);m.ko(m.foes[0]);tick(m,9);}

@@ -202,7 +202,7 @@ export class SoloMatch extends Match {
   reflection(){
     const old=this.foes[0],i=old.id;
     const b=fighter(i,birds[this.count%birds.length].key,this.arena,1);
-    Object.assign(b,{hp:32,stocks:1,size:.91,title:'Echo '+(this.count+1),invuln:18,reflection:true,
+    Object.assign(b,{hp:32,stocks:1,size:.91,wave:this.wave,order:0,title:'Echo '+(this.count+1),invuln:18,reflection:true,
       profile:{...b.profile,dealt:b.profile.dealt*.45}});
     this.birds[i]=b;this.foes[0]=b;
   }
