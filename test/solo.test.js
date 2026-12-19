@@ -5,7 +5,7 @@ import {story,classic,rush,scenes,prologue,epilogue,swift,heavy} from '../src/ep
 import {birds,stages} from '../src/catalog.js';
 import {Journal,SAVE_KEY,missions,encounter,pages,levels,rankFor} from '../src/progress.js';
 import {SoloMatch,fightPlan} from '../src/solo-match.js';
-import {ATTACK,UP,RIGHT,LEFT,SPECIAL} from '../src/match.js';
+import {ATTACK,UP,RIGHT,LEFT,SPECIAL,DOWN} from '../src/match.js';
 const memory=()=>{
   const entries=new Map();
   return {getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v)};
@@ -161,6 +161,54 @@ test('all 184 Classic rounds, 7 bosses and Story phases accept gameplay with fin
       for(const b of m.birds)assert.ok(Number.isFinite(b.x+b.y+b.hp+b.vy+b.percent+b.profile.dealt),m.plan.title);
     }
   }
+});
+test('all 23 bonus courses can be cleared with player controls alone',()=>{
+  for(const {key} of birds){
+    const index=classic[key].rounds.findIndex(e=>e.bonus);
+    const m=new SoloMatch(spec('classic',index,key)),p=m.birds[0];
+    for(let i=0;i<7200&&m.winner===null;i++){
+      let mask=0;
+      const pt=m.targetPoint,pulse=m.ticks%3;
+      if(pt){
+        const dx=pt.x-p.x;
+        if(Math.abs(dx)>64)mask=dx>0?RIGHT:LEFT;
+        if(pt.y<p.y-60&&m.ticks%37===0)mask|=UP;
+        // Jump over the split deck on Worldseam.
+        if(p.floor&&key==='razorbill'&&Math.abs(dx)>180&&p.x*pt.x<0&&Math.abs(p.x)<350)mask|=UP;
+        if(Math.abs(dx)<85&&Math.abs(p.y-pt.y)<110){
+          switch(pt.action){
+            case 'hit':mask=pulse?ATTACK:0;break;
+            case 'command':mask=pulse?SPECIAL|[0,RIGHT,UP,DOWN][m.count]:0;break;
+            case 'fort':mask=pulse?SPECIAL|DOWN:0;break;
+            case 'slide':mask=pulse?SPECIAL:0;break;
+          }
+        }
+      }else{
+        const dx=m.target(p).x-p.x,dir=dx>0?RIGHT:LEFT;
+        mask=Math.abs(dx)>130?dir:pulse?dir|ATTACK|SPECIAL:0;
+      }
+      m.step(mask);
+    }
+    assert.equal(m.winner,0,key+' • '+m.goal);
+  }
+});
+test('a raider takes one bite and retires until the next scheduled pair',()=>{
+  const m=new SoloMatch(spec('classic',6,'turkey'));
+  const raider=m.foes[0];raider.x=m.arena.center;raider.y=0;
+  m.defend();m.defend();
+  assert.equal(m.feast,85);assert.equal(raider.stocks,0);
+  m.ko(m.foes[1]);m.ticks=719;m.defend();assert.equal(m.wave,0);
+  m.ticks=720;m.defend();assert.equal(m.wave,1);
+  assert.ok(m.foes[0].x<0&&m.foes[1].x>0);
+});
+test('Parliament summons scout crows and a single reinforcement wave at 60% HP',()=>{
+  const m=new SoloMatch(spec('rush',3,'eagle'));
+  assert.equal(m.objects.length,3);
+  for(const b of m.foes)b.percent=b.hp*.43;
+  m.challenge();m.challenge();
+  assert.equal(m.objects.length,7);
+  assert.ok(m.items.some(p=>p.kind==='heal'));
+  for(const b of m.foes)assert.equal(b.percent,b.hp*.43+10);
 });
 test('occupying vents advances the checkpoint, contested vents stall, and reaching the exit wins',()=>{
   const m=new SoloMatch(spec('story')),p=m.birds[0];

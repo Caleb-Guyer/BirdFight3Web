@@ -98,7 +98,7 @@ export function setupSolo(api){
   }
   function savedButton(saved){
     return btn(saved?'Continue':mode==='story'?'Begin mission':'Start run',()=>{
-      if(saved){run=saved;present();}
+      if(saved){run=saved;book.resume(run);present();}
       else start();
     },'primary','begin');
   }
@@ -166,7 +166,10 @@ export function setupSolo(api){
     const route=classic[hero],round=saved?.index||0;
     const temp=saved||{mode,index:0,hero};
     const e=encounter(temp);
-    const grid=roster(birds.map(b=>b.key),hero,key=>{hero=key;routeHub();},s);
+    const grid=roster(birds.map(b=>b.key),hero,key=>{
+      hero=key;routeHub();
+      root.querySelector('.routeDetail').scrollIntoView({block:'nearest'});
+    },s);
     const title=rushMode?'Boss Rush':'Classic Mode';
     const side=block('rosterSide',label(Object.keys(s.records).length+' / 23 cleared'),heading(title),grid);
     const photo=block('routePhoto',image(hero+'-hero.png'));
@@ -273,7 +276,8 @@ export function setupSolo(api){
     const failed=match.winner!==0;
     const bonus=!!match.job;
     const lost=run.part==='out';
-    const subtitle=match.duel?'Checkpoint saved':lost?'Run over':failed&&bonus?'Bonus ended':failed?'Try again':match.escape?'Escaped!':'Victory!';
+    if(book.status!=='saved')api.error(states[book.status]);
+    const subtitle=match.duel?'Duel unlocked':lost?'Run over':failed&&bonus?'Bonus ended':failed?'Try again':match.escape?'Escaped!':'Victory!';
     let info=match.reason;
     if(mode==='rush')info+='  •  '+(3-run.deaths)+' lives  •  '+clock(run.elapsed);
     else if(mode==='classic')info+=failed&&!bonus?'  •  −5,000 final score per continue':'  •  '+run.score.toLocaleString()+' points';

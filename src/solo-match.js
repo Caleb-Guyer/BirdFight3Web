@@ -66,7 +66,7 @@ export function fightPlan(run){
 export class SoloMatch extends Match {
   constructor(run,seed=31){
     const plan=fightPlan(run),e=encounter(run);
-    const level=run.mode==='classic'?clamp(e.cpuLevel+run.intensity-5,1,9):0;
+    const level=run.mode==='classic'?clamp(e.cpuLevel+run.intensity-5,1,9):run.mode==='rush'?e.cpuLevel:0;
     super(level?(level<4?'easy':level>6?'hard':'normal'):run.level,seed,[plan.hero],plan.stage);
     this.solo=true;this.run={...run};this.plan=plan;this.e=e;
     this.story=run.mode==='story';this.rush=run.mode==='rush';this.escape=run.part==='escape';
@@ -86,6 +86,12 @@ export class SoloMatch extends Match {
     if(this.story)this.openPhase();
     else if(this.job){
       this.total=this.job[0];this.feast=100;this.setMarker();
+      if(this.job[2]==='defend')this.positionRaiders();
+    }
+    if(this.rush){
+      if([0,1,6].includes(run.index))this.supply(run.index===0?'speed':'ult',this.arena.center);
+      if(run.index===3)this.flock(this.foes[0],3);
+      if(run.index>=5)for(const b of this.friends){b.haste=150;b.ult=90;}
     }
     if(this.rush||this.e.bossFight)for(const b of this.foes)if(b.boss)b.ult=24;
     if(this.e.mutator==='overcharge-brawl')for(const b of this.birds)b.ult=65;
@@ -262,6 +268,11 @@ export class SoloMatch extends Match {
       if(this.time<=0||(gone&&p==='protect'))this.advancePhase();
       return;
     }
+    // A boss objective ends when the lead falls, even if its escorts survive.
+    if(p==='boss-phases'&&this.foes.length){
+      const boss=this.foes.reduce((a,b)=>a.hp>=b.hp?a:b);
+      if(!living(boss)){this.advancePhase();return;}
+    }
     if(gone&&!coreLocked){this.advancePhase();return;}
     if(m){
       const nearby=(b,r)=>active(b)&&abs(b.x-m.x)<=r&&abs(b.y-m.y)<132;
@@ -278,14 +289,34 @@ export class SoloMatch extends Match {
     }
     if(this.time<=0)this.finish(false,'Objective timed out');
   }
+  positionRaiders(){
+    for(const [i,b] of this.foes.entries()){
+      const x=i===0?this.arena.left+260:this.arena.right-260;
+      const floor=this.arena.surface(x,0);
+      Object.assign(b,{x,floor,y:floor.y,invuln:0,size:.67,facing:i===0?1:-1});
+    }
+  }
+  defend(){
+    // A raider that reaches the feast retires immediately. Each new pair
+    // enters from opposite edges at the desktop twelve-second intervals.
+    for(const f of this.foes)if(active(f)&&Math.hypot(f.x-this.arena.center,f.y+32)<=145){
+      this.feast=Math.max(0,this.feast-15);this.ko(f);
+      this.announce('Harvest • '+this.feast+'%');
+    }
+    if(!this.feast){this.finish(false,'The feast fell');return;}
+    const cleared=this.foes.every(b=>!living(b));
+    if(this.time<=0||cleared&&this.wave===this.total-1){
+      this.count=this.total;this.finish(true,'Feast protected • '+this.feast+'%');return;
+    }
+    if(cleared&&this.ticks>=(this.wave+1)*720){
+      this.count=++this.wave;
+      for(const b of this.foes)this.respawn(b);
+      this.positionRaiders();this.announce('Wave '+(this.wave+1));
+    }
+  }
   bonusTick(mask){
-    const user=this.birds[0],m=this.targetPoint,n=this.count,kind=this.job[2];
-    if(kind==='defend'){
-      for(const f of this.foes)if(active(f)&&abs(f.x-this.arena.center)<170)this.feast-=.14;
-      if(this.feast<=0){this.finish(false,'The feast fell');return;}
-      this.count=this.wave;
-      if(this.foes.every(b=>!living(b))){this.count=this.total;this.finish(true,'Feast protected');}
-    }else if(active(user)&&m){
+    const user=this.birds[0],m=this.targetPoint,n=this.count;
+    if(active(user)&&m){
       const near=distance(user,m)<(m.action==='hit'?165:125);
       const hit=user.move?.type==='attack'&&user.move.t>=user.move.startup&&user.move.t<user.move.startup+5;
       const dir=mask&DOWN?3:mask&UP?2:mask&(LEFT|RIGHT)?1:0;
@@ -312,6 +343,37 @@ export class SoloMatch extends Match {
     }
     if(this.time<=0)this.finish(false,'Bonus time up');
   }
+  flock(owner,count){
+    if(!owner)return;
+    for(let i=0;i<count;i++){
+      const dir=i%2?-1:1;
+      this.objects.push({id:owner.id,kind:'crow',x:owner.x+dir*(335+i*64),y:owner.y-300-17*i,
+        vx:-dir*4,vy:4,home:true,life:170,r:19,damage:4,force:4,age:0,angle:-.48});
+    }
+  }
+  rushEvent(text,boss){
+    const hero=this.birds[0],allies=this.friends.filter(active),enemies=this.foes.filter(active);
+    const damage={'Sky King • Rally':18,'Smoke lanes':20,'Nova • Clear the fog':24,'Sky wing':22,
+      'Shadow flock':28,'All wings':36,'First shell broken':18,'Night wing':26,'Perfect storm':34}[text];
+    if(damage)for(const b of enemies){
+      b.percent+=damage/enemies.length;b.flash=8;
+    }
+    const crows={'Nova • Clear the fog':3,'Shadow flock':6,'All wings':10,'Night wing':8,'Perfect storm':12}[text];
+    if(crows)this.flock(allies[0],crows);
+    if(text==='Smoke lanes')this.flock(boss,4);
+    if(/Sky King|Nova|Sky wing|All wings|Perfect storm/.test(text))for(const b of allies){
+      b.haste=180;b.ult=100;b.percent=Math.max(0,b.percent-80);
+    }
+    if(/Second flame|Smoke lanes|Nova|Starboard|Hardened crown|Night wing|All wings|Perfect storm/.test(text))
+      this.supply('heal',hero.x+240*hero.facing);
+    if(/Sky King|Sky wing|Second flame|All wings|Perfect storm/.test(text))
+      this.supply('speed',hero.x-320*hero.facing);
+    if(/First shell|takeover|Port rigging|Shadow flock|All wings|Perfect storm/.test(text))
+      this.supply('ult',this.arena.center);
+    if(/Last dive|takeover|Starboard/.test(text))for(const b of enemies){
+      b.haste=210;b.cooldown={};
+    }
+  }
   challenge(){
     const hero=this.birds[0],boss=this.foes.find(b=>b.boss&&active(b));
     const period=this.rush?205:this.finalCore?163:270;
@@ -333,6 +395,7 @@ export class SoloMatch extends Match {
     this.items=this.items.filter(p=>{
       if(active(hero)&&distance(hero,p)<94){
         if(p.kind==='heal')hero.percent=Math.max(0,hero.percent-32);
+        else if(p.kind==='speed')hero.haste=195;
         else hero.ult=Math.min(100,hero.ult+35);
         this.emit('spawn',hero);return false;
       }
@@ -348,6 +411,7 @@ export class SoloMatch extends Match {
     for(const [threshold,text] of table){
       if(ratio>threshold||this.alerts.has(text))continue;
       this.alerts.add(text);this.announce(text);
+      if(this.rush)this.rushEvent(text,boss);
       boss.cooldown={};boss.ult=Math.min(100,boss.ult+34);
       if(text.includes('Rebirth')){
         boss.percent=Math.max(0,boss.hp-100);boss.invuln=55;this.emit('spawn',boss);
@@ -437,6 +501,7 @@ export class SoloMatch extends Match {
     this.challenge();
     for(const b of live)if(b.percent>=b.hp||this.arena.outside(b))this.ko(b);
     if(!living(hero)){this.finish(false,'Out of stamina');return;}
+    if(this.job?.[2]==='defend'){this.defend();return;}
     if(this.wave+1<this.waves.length&&this.foes.every(b=>!living(b))){
       this.wave++;
       for(const b of this.foes)this.respawn(b);

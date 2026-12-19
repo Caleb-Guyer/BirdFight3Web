@@ -29,7 +29,8 @@ export function pages(run){
   const e=encounter(run);
   if(part==='ending'){
     const end=classic[run.hero].ending;
-    return end.beats.map((text,i)=>({title:end.title,art:'end-'+run.hero+'-'+i,text,song:end.song}));
+    return end.beats.map((text,i)=>({title:end.title,art:'end-'+run.hero+'-'+i,
+      text:i===end.beats.length-1?text+'\n\n'+end.choice:text,song:end.song}));
   }
   const scene=scenes[part==='after'?'s81_beyond_the_map':part==='pre'?e.preSceneId:e.postSceneId];
   let song=scene.musicCue;
@@ -68,6 +69,10 @@ function verify(d){
       const parts=mode==='story'?['opening','pre','fight','post','escape','epilogue','credits','after']:
         mode==='classic'?['fight','ending']:['fight'];
       if(!parts.includes(r.part))return false;
+      if(r.trail!==undefined&&(!['swift','heavy'].includes(r.trail)||r.hero!=='shoebill'||mode!=='classic'))return false;
+      if(r.part==='opening'&&r.index!==0||r.part==='ending'&&r.index!==7)return false;
+      if(['escape','epilogue','credits','after'].includes(r.part)&&r.index!==39)return false;
+      if(mode==='rush'&&r.deaths>=3||r.echo>=23)return false;
       if(!['fight','escape'].includes(r.part)&&r.line>=pages(r).length)return false;
     }
   }
@@ -107,6 +112,10 @@ export class Journal{
     }
     bucket.runs[key]=r;bucket.last=key;this.save();return r;
   }
+  resume(r){
+    this.data[r.mode].last=address(r);
+    this.save();
+  }
   setPart(r,part){
     r.part=part;r.line=0;this.save();
   }
@@ -143,7 +152,9 @@ export class Journal{
       if(!won&&!e.bonus){
         r.deaths++;r.continues++;
       }else{
-        if(e.bonus){r.bonus+=match.count*5;r.score+=match.count*500;}
+        if(e.style==='harvest-defense'){
+          if(won){r.bonus+=75;r.score+=5000+match.feast*25;}
+        }else if(e.bonus){r.bonus+=match.count*5;r.score+=match.count*500;}
         if(won)r.score+=2000+Math.floor(Math.max(0,match.time)/6)+Math.round(match.remaining*8)+
           Math.round(r.intensity*300)+Math.max(0,3-r.deaths)*750;
         if(r.index===7){this.setPart(r,'ending');return;}

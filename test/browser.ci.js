@@ -271,6 +271,54 @@ try {
   await soloShot(touch,'rush-landscape');
   await touch.close();
 
+  // In a second isolated profile, load late checkpoints produced by the
+  // campaign journal. Exercise restoration, art loading and the results UI.
+  const late=await open({viewport:{width:1366,height:768}});
+  await late.evaluate(async()=>{
+    const {Journal,missions}=await import('./src/progress.js');
+    const j=new Journal(localStorage);
+    const win={winner:0,time:1200,ticks:3600,remaining:80,count:3};
+    const c=j.start('classic',0,'eagle');
+    for(let i=0;i<8;i++)j.resolve(c,win);
+    const r=j.start('rush',0,'penguin');
+    for(let i=0;i<6;i++)j.resolve(r,win);
+    for(const [i,m] of missions.entries()){
+      const s=j.start('story',i,m.choices[0]);
+      j.setPart(s,'fight');j.resolve(s,win);j.advanceScene(s);
+    }
+  });
+  await late.reload();
+  await tab(late,'classic');
+  await late.click('#begin');
+  for(let i=0;i<5;i++)await late.click('#nextLine');
+  await soloShot(late,'classic-ending');
+  await late.click('#nextLine');
+  await late.click('#finishSolo');
+  assert.equal((await disk(late)).classic.records.eagle.clears,1);
+  await tab(late,'rush');
+  await late.click('#begin');
+  assert.match(await late.textContent('.roundBody h2'),/Crown Of Nothing/i);
+  await late.click('#launchSolo');
+  await late.waitForSelector('#arena:visible');
+  await late.waitForTimeout(2100);
+  await capture(late,'rush-ex');
+  await late.keyboard.press('Escape');
+  await late.click('#menu');
+  await tab(late,'story');
+  await late.click('#begin');
+  assert.equal(await late.textContent('#launchSolo'),'Run!');
+  await late.click('#launchSolo');
+  await late.waitForSelector('#arena:visible');
+  await late.keyboard.down('d');
+  await late.waitForTimeout(3000);
+  await late.keyboard.up('d');
+  await capture(late,'cave');
+  await late.waitForSelector('#overlay:visible');
+  await late.click('#resume');
+  assert.equal(await late.textContent('#launchSolo'),'Run!');
+  assert.equal((await disk(late)).story.runs.the_null_rock.part,'escape');
+  await late.close();
+
   // Render every spawn with the real assets at the same aspect ratio as play.
   // Keep the full-size images short-lived and retain only the small review grids.
   const gallery=await open({viewport:{width:1440,height:810}});

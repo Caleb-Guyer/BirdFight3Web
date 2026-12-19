@@ -197,22 +197,32 @@ function drawBird(c,b,img,t,mode) {
     for(let j=-3;j<=3;j++) crystal(c,b.x+j*46,b.y+5,36,100+Math.abs(j)*15);
   }
   const y=b.y-(b.guarding||row===2||row===7?171:145);
-  if(b.hp){
-    const color=b.side?'#ff6651':b.id?'#6dcaff':'#68f4be';
-    const ty=y-(b.boss?32:0);
-    const name=b.id?b.title:'P1';
-    const width=Math.max(57,Math.min(180,name.length*12+16));
-    c.fillStyle=ink;c.fillRect(b.x-width/2,ty-20,width,41);
-    label(c,name,b.x,ty-6,Math.min(22,260/name.length),color,'center','Barlow',0);
-    c.fillStyle=color;c.fillRect(b.x-width/2+3,ty+10,(width-6)*Math.max(0,1-b.percent/b.hp),7);
-    return;
-  }
+  if(b.hp)return;
   const tag=b.id?(mode==='local'?'P2':'CPU'):'P1';
   c.save(); c.translate(b.x,y);
   const a=tag==='CPU'?36:26;
   poly(c,ink,[-a-2,-18,a+2,-18,a+2,19,8,19,0,30,-8,19,-a-2,19]);
   poly(c,hot[b.side],[-a,-16,a,-16,a,15,5,15,0,24,-5,15,-a,15]);
   label(c,tag,0,0,23,white,'center','Barlow',.06); c.restore();
+}
+// Keep the player's marker closest to their bird. Stack neighboring labels
+// above it, even when a whole team is fighting on one spot.
+function flockLabels(c,alive){
+  const placed=[];
+  for(const b of alive){
+    const color=b.side?'#ff6651':b.id?'#6dcaff':'#68f4be';
+    const name=b.id?b.title:'P1';
+    const width=Math.max(57,Math.min(180,name.length*12+16));
+    let y=b.y-(b.guarding||Math.abs(b.vy)>2?171:145)-(b.boss?32:0);
+    for(const p of placed){
+      if(Math.abs(b.x-p.x)<(p.width+width)/2+5&&Math.abs(y-p.y)<46)y=p.y-46;
+    }
+    placed.push({x:b.x,y,width});
+    placed.sort((a,b)=>b.y-a.y);
+    c.fillStyle=ink;c.fillRect(b.x-width/2,y-20,width,41);
+    label(c,name,b.x,y-6,Math.min(22,260/name.length),color,'center','Barlow',0);
+    c.fillStyle=color;c.fillRect(b.x-width/2+3,y+10,(width-6)*Math.max(0,1-b.percent/b.hp),7);
+  }
 }
 function crystal(c,x,y,r,h){
   poly(c,'#9de3ff',[x-r,y,x-r*.8,y-h*.8,x-r*.1,y-h,x+r*.82,y-h*.72,x+r,y]);
@@ -533,7 +543,8 @@ export class Renderer {
     if(game.solo)soloWorld(c,game,images.island,cam);
     elements(c,game,this.age);
     powers(c,game,t);
-    for(const b of alive) {
+    // Draw P1 last so a teammate cannot hide the player.
+    for(const b of game.solo?alive.slice().reverse():alive) {
       if(b.floor)circle(c,'#05112161',b.x,b.y,49,8);
       if(Math.abs(b.vx)>10 || b.vy>18 || b.vy<-13) {
         for(let i=0;i<3;i++){
@@ -543,6 +554,7 @@ export class Renderer {
       }
       drawBird(c,b,game.solo?images.sheets[b.key]:images[b.id],game.ticks+countdown,game.mode);
     }
+    if(game.solo)flockLabels(c,alive);
     for(const p of this.fx){
       const v=p.life/p.max;
       c.globalAlpha=v;
