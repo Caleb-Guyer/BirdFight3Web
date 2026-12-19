@@ -10,12 +10,12 @@ export const clamp = (v, lo, hi) => Math.min(hi,Math.max(lo,v));
 const direction = mask => Number(!!(mask & RIGHT)) - Number(!!(mask & LEFT));
 const actions = ATTACK | SPECIAL | GRAB;
 const heavy = ['rush','slide','fall','flop','sovereign','throw'];
-function fighter(id,key,arena) {
+export function fighter(id,key,arena,side=id) {
   const profile=profiles[key];
   if(!profile)throw Error('Unknown fighter '+key);
-  const sign = id ? -1 : 1;
+  const sign = side ? -1 : 1;
   return {
-    id,key,profile,...arena.starts[id],facing:sign, vx:0, vy:0,
+    id,key,profile,side,...arena.starts[side],facing:sign, vx:0, vy:0,
     flying:key==='bat'||key==='pterodactyl',ice:key==='penguin',
     resource:key==='opiumbird'?60:0, cargo:0, followers:key==='rooster'?1:0, airCut:false,
     mark:0,slow:0,brittle:0,momentum:0,anchor:null,copy:null,haste:0,hang:0,
@@ -63,6 +63,7 @@ export class Match {
     this.winner=null;
     this.overtime=false;
   }
+  target(b){return this.birds[1-b.id];}
   get fort(){return this.forts[1]||this.forts[0];}
   random() {
     this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;
@@ -507,7 +508,7 @@ export class Match {
       b.vx=b.vy=0; b.ledge=36;
       b.invuln=22; resetAir(b);
     }
-    const fort=this.forts[1-b.id];
+    const fort=this.forts[this.target(b).id];
     if(fort && Math.abs(b.x-fort.x)<70 &&
        b.y>fort.y-84 && b.y<fort.y+70 && !b.stun) {
       b.x=fort.x+70*(Math.sign(b.x-fort.x)||-b.facing);
@@ -546,7 +547,7 @@ export class Match {
       reach=back=type==='slam'?157:92; bottom=122; damage=b.ice?15:18;
       force=14; angle=type==='slam'||o.floor?-.85:1.12;
     } else return;
-    const fort=this.forts[1-b.id];
+    const fort=this.forts[this.target(b).id];
     if(fort && Math.abs(fort.x-b.x)<reach+30 && Math.abs(fort.y-b.y)<top) {
       fort.hp-=damage*2.5; m.hit=true; this.emit('ice',b,'',fort.x,fort.y-42); return;
     }
@@ -579,7 +580,8 @@ export class Match {
     onDamage(this,b,o,type);
     if(!['sovereign','comet'].includes(type)) meter(b,dealt*.83);
     meter(o,dealt*.52);
-    const speed=force*(.79+o.percent/104+Math.max(0,o.percent-100)/55);
+    const speed=o.hp?force*(.73+Math.min(1,o.percent/o.hp)*.55):
+      force*(.79+o.percent/104+Math.max(0,o.percent-100)/55);
     o.vx=dir*speed*Math.cos(angle); o.vy=speed*Math.sin(angle);
     o.stun=Math.min(52,Math.round(5+speed*1.04));
     o.flash=6; o.held=o.jump=o.dash=o.ledge=0;
@@ -598,12 +600,12 @@ export class Match {
   }
   projectiles() {
     this.shots=this.shots.filter(s=>{
-      const b=this.birds[s.id], o=this.birds[1-s.id];
+      const b=this.birds[s.id], o=this.target(b,s);
       const prev=s.y;
       if(s.kind==='comet' && s.life>40) {s.life--;return true;}
       s.x+=s.vx; s.y+=s.vy;
       s.vy+=s.kind==='egg'?.075:s.kind==='comet'?1.4:.56;
-      const fort=this.forts[1-s.id];
+      const fort=this.forts[o.id];
       if(fort && Math.abs(s.x-fort.x)<s.r+40 && Math.abs(s.y-fort.y+42)<s.r+42) {
         fort.hp-=s.damage*2; this.emit('ice',b,'',s.x,s.y); return false;
       }

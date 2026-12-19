@@ -175,6 +175,102 @@ try {
   await mobile.waitForSelector('#fight:enabled');
   await mobile.close();
 
+  // Campaign checks run in a separate browser context with a fresh origin store.
+  const solo=await open({viewport:{width:1440,height:900}});
+  const soloShot=async(page,name)=>{
+    await page.evaluate(async()=>{
+      await Promise.all([...document.querySelectorAll('#journey img')].map(img=>img.decode()));
+      await document.fonts.ready;
+    });
+    await capture(page,name);
+  };
+  const tab=(page,key)=>page.click('[data-mode="'+key+'"]');
+  const disk=page=>page.evaluate(async()=>{
+    const {SAVE_KEY}=await import('./src/progress.js');
+    return JSON.parse(localStorage.getItem(SAVE_KEY));
+  });
+  await tab(solo,'story');
+  assert.equal(await solo.locator('.chapter:disabled').count(),2);
+  await solo.click('.segments button:first-child');
+  await soloShot(solo,'story');
+  await solo.click('#begin');
+  await soloShot(solo,'prologue');
+  await solo.keyboard.press('ArrowRight');
+  const saved=await disk(solo);
+  assert.equal(saved.story.runs.dead_air.line,1);
+  assert.equal(saved.story.runs.dead_air.level,'easy');
+  const text=await solo.textContent('.dialogue');
+  await solo.reload();
+  await tab(solo,'story');
+  assert.equal(await solo.textContent('#begin'),'Continue');
+  await solo.click('#begin');
+  assert.equal(await solo.textContent('.dialogue'),text);
+  await solo.click('#skipScene');
+  await solo.click('#nextLine');
+  await soloShot(solo,'dialogue');
+  await solo.click('#skipScene');
+  await soloShot(solo,'briefing');
+  await solo.click('#launchSolo');
+  await solo.waitForSelector('#arena:visible');
+  await solo.waitForTimeout(2050);
+  await solo.keyboard.down('a');
+  await solo.waitForTimeout(420);
+  await solo.keyboard.up('a');
+  await soloShot(solo,'mission');
+  await solo.keyboard.press('Escape');
+  await solo.click('#menu');
+  await tab(solo,'classic');
+  await solo.click('[data-bird=shoebill]');
+  await soloShot(solo,'classic');
+  await solo.click('#begin');
+  await solo.click('#launchSolo');
+  await solo.waitForSelector('#arena:visible');
+  await solo.waitForTimeout(2280);
+  await capture(solo,'classic-fight');
+  await solo.keyboard.press('Escape');
+  await solo.click('#menu');
+  await tab(solo,'rush');
+  await solo.click('[data-bird=phoenix]');
+  await soloShot(solo,'rush');
+  await solo.click('#begin');
+  await solo.click('#launchSolo');
+  await solo.waitForSelector('#arena:visible');
+  await solo.waitForTimeout(2440);
+  await capture(solo,'boss');
+  await solo.keyboard.press('Escape');
+  await solo.click('#menu');
+  await solo.reload();
+  const saves=await disk(solo);
+  assert.equal(saves.story.runs.dead_air.part,'fight');
+  assert.equal(saves.classic.runs.shoebill.index,0);
+  assert.equal(saves.rush.runs.phoenix.deaths,0);
+  await tab(solo,'story');
+  await solo.click('#begin');
+  await solo.waitForSelector('#launchSolo');
+  await tab(solo,'versus');
+  await solo.waitForSelector('#fight:enabled');
+  await solo.close();
+
+  const touch=await open({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  await touch.tap('[data-mode=story]');
+  await soloShot(touch,'story-phone');
+  await touch.tap('#begin');
+  await soloShot(touch,'book-phone');
+  await touch.tap('#skipScene');
+  await touch.tap('#skipScene');
+  await touch.tap('#launchSolo');
+  await touch.waitForSelector('#arena:visible');
+  await touch.waitForTimeout(2040);
+  await capture(touch,'mission-phone');
+  await touch.tap('#pauseButton');
+  await touch.tap('#menu');
+  await touch.tap('[data-mode=classic]');
+  await soloShot(touch,'classic-phone');
+  await touch.setViewportSize({width:844,height:390});
+  await touch.tap('[data-mode=rush]');
+  await soloShot(touch,'rush-landscape');
+  await touch.close();
+
   // Render every spawn with the real assets at the same aspect ratio as play.
   // Keep the full-size images short-lived and retain only the small review grids.
   const gallery=await open({viewport:{width:1440,height:810}});

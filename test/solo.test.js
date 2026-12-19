@@ -1,0 +1,204 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {statSync} from 'node:fs';
+import {story,classic,rush,scenes,prologue,epilogue,swift,heavy} from '../src/episodes.js';
+import {birds,stages} from '../src/catalog.js';
+import {Journal,SAVE_KEY,missions,encounter,pages,levels,rankFor} from '../src/progress.js';
+import {SoloMatch,fightPlan} from '../src/solo-match.js';
+import {ATTACK,UP,RIGHT,LEFT,SPECIAL} from '../src/match.js';
+const memory=()=>{
+  const entries=new Map();
+  return {getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v)};
+};
+const spec=(mode,index=0,hero='pigeon',phase=0)=>({mode,index,hero,part:'fight',intensity:5,level:'normal',phase,echo:0,deaths:0});
+const win={winner:0,ticks:3000,remaining:80,time:2400,count:4};
+const loss={...win,winner:1};
+const tick=(m,n,mask=0)=>{for(let i=0;i<n&&m.winner===null;i++)m.step(mask);};
+const asset=file=>assert.ok(statSync('assets/'+file).size>1000,file);
+test('all authored missions, routes, bosses, dialogue frames and books are present',()=>{
+  assert.equal(story.length,12);assert.equal(new Set(missions.map(m=>m.id)).size,40);
+  assert.equal(Object.keys(scenes).length,81);
+  assert.equal(Object.values(scenes).flatMap(s=>s.lines).length,854);
+  assert.equal(new Set(missions.flatMap(m=>m.phases.map(p=>p.objective))).size,8);
+  for(const s of Object.values(scenes)){
+    s.lines.forEach((l,i)=>{asset('story/'+s.id+'-'+i+'.jpg');if(l.song)asset('audio/'+l.song);});
+    asset('audio/'+s.musicCue);
+  }
+  for(const p of [...prologue,...epilogue])asset('story/'+p.illustration+'.jpg');
+  for(const [index,m] of missions.entries()){
+    assert.ok(m.choices.length&&scenes[m.preSceneId]&&scenes[m.postSceneId]);
+    for(const hero of m.choices)for(const part of ['pre','post'])
+      assert.ok(pages({...spec('story',index,hero),part}).length);
+    for(const d of levels)assert.equal(m.difficulty[d].ticks.length,m.phases.length);
+  }
+  assert.equal(Object.keys(classic).length,23);
+  for(const {key} of birds){
+    const route=classic[key];assert.equal(route.rounds.length,8);assert.equal(route.rounds.filter(e=>e.bonus).length,1);
+    for(const p of pages({...spec('classic',7,key),part:'ending'})){
+      asset('story/'+p.art+'.jpg');asset('audio/'+p.song);
+    }
+  }
+  assert.equal(rush.length,7);assert.equal(rush.at(-1).stage,'variant-void-crown');
+  const all=[...missions,...rush,...Object.values(classic).flatMap(r=>r.rounds),swift,heavy];
+  for(const e of all)assert.ok(stages.some(s=>s.key===e.stage),e.name||e.title);
+});
+test('Story restores the active page, choice, difficulty and phase without advancing locked missions',()=>{
+  const disk=memory(),j=new Journal(disk);
+  assert.throws(()=>j.start('story',1,'goose','hard'));
+  assert.throws(()=>j.start('story',0,'eagle'));
+  const r=j.start('story',0,'pigeon','easy');
+  r.line=3;j.save();
+  const restored=new Journal(disk);
+  assert.deepEqual(restored.data.story.runs.dead_air,r);
+  restored.advanceScene(restored.data.story.runs.dead_air);
+  const a=new Journal(disk),run=a.data.story.runs.dead_air;
+  assert.equal(run.part,'pre');a.advanceScene(run);assert.equal(run.part,'fight');
+  run.phase=1;a.save();a.resolve(run,loss);
+  assert.equal(new Journal(disk).data.story.runs.dead_air.phase,1);
+  a.resolve(run,win);assert.equal(run.part,'post');a.advanceScene(run);
+  assert.equal(a.data.coins,50);assert.deepEqual(a.data.story.cleared,['dead_air']);
+  const h=a.start('story',1,'goose','hard');a.advanceScene(h);
+  assert.deepEqual(new Journal(disk).data.story.runs.harbor_lock,h);
+  const replay=a.start('story',0,'pigeon');a.setPart(replay,'post');a.advanceScene(replay);
+  assert.equal(a.data.coins,50);assert.equal(a.data.story.last,'harbor_lock');
+});
+test('Pigeon can clear Dead Air using controls and reload at Harbor Lock',()=>{
+  const disk=memory(),j=new Journal(disk),r=j.start('story',0,'pigeon');
+  j.advanceScene(r);j.advanceScene(r);
+  const game=new SoloMatch(r),player=game.birds[0];
+  for(let i=0;i<3000&&game.winner===null;i++){
+    const delta=game.target(player).x-player.x,walk=delta>0?RIGHT:LEFT;
+    const approach=Math.abs(delta)>130?walk:i%3?walk|ATTACK:0;
+    game.step(Math.abs(delta)>300&&i%80<10?SPECIAL:approach);
+  }
+  assert.equal(game.winner,0);
+  j.resolve(r,game);assert.equal(r.part,'post');j.advanceScene(r);
+  const reloaded=new Journal(disk);
+  assert.equal(reloaded.data.story.last,'harbor_lock');
+  assert.equal(reloaded.start('story',1,'goose').part,'pre');
+});
+test('40 mission clears save all recruits, the escape, closing pages and credits exactly once',()=>{
+  const disk=memory();
+  for(const [i,m] of missions.entries()){
+    const j=new Journal(disk),run=j.start('story',i,m.choices[0]);
+    if(i===0)j.advanceScene(run);
+    j.advanceScene(run);assert.equal(run.part,'fight');j.resolve(run,win);j.advanceScene(run);
+    if(i===39){
+      assert.equal(run.part,'escape');j.resolve(run,loss);assert.equal(run.part,'escape');
+      assert.equal(new Journal(disk).data.story.runs.the_null_rock.part,'escape');
+      j.resolve(run,win);
+      for(const part of ['epilogue','credits','after']){
+        assert.equal(run.part,part);assert.ok(pages(run).length);
+        assert.equal(new Journal(disk).data.story.runs.the_null_rock.part,part);
+        j.advanceScene(run);
+      }
+    }
+    assert.equal(run.part,'done');
+  }
+  const j=new Journal(disk);assert.equal(j.data.story.cleared.length,40);
+  assert.ok(j.data.story.recruits.includes('vulture'));assert.equal(j.data.coins,2500);
+});
+test('Classic saves individual runs and both trail branches, adapts, skips a missed bonus, then records the ending',()=>{
+  const disk=memory(),j=new Journal(disk);
+  const r=j.start('classic',0,'shoebill');
+  const other=j.start('classic',0,'bat'),boss=j.start('rush',0,'bat');
+  j.resolve(r,loss);assert.equal(r.intensity,4.5);assert.equal(r.index,0);
+  for(let i=0;i<8;i++){
+    assert.equal(r.index,i);
+    if(i===3){
+      r.trail='heavy';assert.equal(encounter(r),heavy);
+      r.trail='swift';assert.equal(encounter(r),swift);
+    }
+    j.resolve(r,encounter(r).bonus?loss:win);
+    assert.deepEqual(new Journal(disk).data.classic.runs.shoebill,r);
+  }
+  assert.equal(r.part,'ending');j.advanceScene(r);
+  const saved=new Journal(disk).data;
+  assert.equal(saved.classic.records.shoebill.best,r.score-5000);
+  assert.equal(saved.classic.runs.shoebill,undefined);
+  assert.deepEqual(saved.classic.runs.bat,other);assert.deepEqual(saved.rush.runs.bat,boss);
+});
+test('Boss Rush requires a flawless six to open EX, tracks rank, and ends on three losses',()=>{
+  const disk=memory(),j=new Journal(disk);
+  let r=j.start('rush',0,'eagle');
+  for(let i=0;i<6;i++)j.resolve(r,win);
+  assert.equal(new Journal(disk).data.rush.runs.eagle.index,6);
+  j.resolve(r,win);assert.equal(r.rank,'S');assert.equal(r.part,'done');
+  r=j.start('rush',0,'eagle');j.resolve(r,loss);
+  for(let i=0;i<6;i++)j.resolve(r,win);
+  assert.equal(r.part,'done');assert.equal(r.rank,'A');
+  r=j.start('rush',0,'eagle');
+  for(let i=0;i<3;i++)j.resolve(r,loss);
+  const saved=new Journal(disk).data.rush;
+  assert.equal(saved.runs.eagle,undefined);assert.equal(saved.records.eagle.clears,2);
+  assert.equal(saved.records.eagle.rank,'S');assert.equal(saved.records.eagle.perfect,true);
+  assert.equal(rankFor(780*60,2,false),'B');assert.equal(rankFor(781*60,2,false),'C');
+});
+test('blocked, invalid and newer saves remain untouched and play can continue in memory',()=>{
+  assert.equal(new Journal(null).status,'unavailable');
+  const disk=memory(),first=new Journal(disk),second=new Journal(disk);
+  first.start('story',0,'pigeon');second.start('rush',0,'bat');assert.equal(second.status,'conflict');
+  assert.ok(new Journal(disk).data.story.runs.dead_air);
+  disk.setItem(SAVE_KEY,'{');
+  const invalid=new Journal(disk);invalid.start('classic',0,'eagle');
+  assert.equal(invalid.status,'invalid');assert.equal(disk.getItem(SAVE_KEY),'{');
+  const full=new Journal({getItem:()=>null,setItem(){throw Error('Full');}});
+  full.start('rush',0,'goose');assert.equal(full.status,'unavailable');
+});
+
+test('all 184 Classic rounds, 7 bosses and Story phases accept gameplay with finite deterministic physics',()=>{
+  const plans=[];
+  for(const {key} of birds)for(let i=0;i<8;i++)plans.push(spec('classic',i,key));
+  for(const [i,m] of missions.entries())for(const phase of m.phases.keys())plans.push(spec('story',i,m.choices[0],phase));
+  for(const i of rush.keys())plans.push(spec('rush',i));
+  const pattern=[RIGHT,ATTACK,UP,LEFT,SPECIAL,0,RIGHT|SPECIAL,ATTACK|LEFT,0];
+  for(const [i,r] of plans.entries()){
+    const m=new SoloMatch(r,i);
+    if(m.plan.song)asset('audio/'+m.plan.song);
+    if(m.job)assert.ok(m.goal);
+    for(let t=0;t<600&&m.winner===null;t++){
+      m.step(pattern[Math.floor(t/9)%pattern.length]);
+      for(const b of m.birds)assert.ok(Number.isFinite(b.x+b.y+b.hp+b.vy+b.percent+b.profile.dealt),m.plan.title);
+    }
+  }
+});
+test('occupying vents advances the checkpoint, contested vents stall, and reaching the exit wins',()=>{
+  const m=new SoloMatch(spec('story')),p=m.birds[0];
+  m.cpu=()=>0;
+  const place=(b,pt)=>{b.x=pt.x;b.y=pt.y;b.floor=m.arena.surface(b.x,b.y);};
+  place(p,m.targetPoint);place(m.foes[0],m.targetPoint);tick(m,15);
+  assert.ok(m.contested);assert.equal(m.charge,0);
+  for(const [i,b] of [...m.foes,...m.friends].entries())place(b,m.anchor(i*.03));
+  for(let i=0;i<3;i++){
+    place(p,m.targetPoint);
+    for(let t=0;t<240&&m.count===i&&!m.phase;t++)m.step();
+  }
+  assert.equal(m.phase,1);assert.equal(m.checkpoint,1);place(p,m.targetPoint);m.step();
+  assert.equal(m.winner,0);
+});
+test('protect, survival, battle waves, timed failures and boss triggers resolve independently',()=>{
+  const protect=new SoloMatch(spec('story',2,'falcon'));protect.ko(protect.friends[0]);tick(protect,9);
+  assert.equal(protect.winner,1);
+  const survive=new SoloMatch(spec('story',1,'pelican',1));survive.time=1;survive.step();assert.equal(survive.winner,0);
+  const failed=new SoloMatch(spec('story'));failed.time=1;failed.step();assert.equal(failed.winner,1);
+  const wave=new SoloMatch(spec('classic',0,'turkey'));
+  for(const f of wave.foes)wave.ko(f);tick(wave,9);assert.equal(wave.wave,1);
+  const ash=new SoloMatch(spec('rush',1)),phoenix=ash.foes[0];
+  phoenix.percent=phoenix.hp-30;ash.step();assert.equal(phoenix.hp-phoenix.percent,100);
+  phoenix.percent=phoenix.hp-30;ash.step();assert.equal(phoenix.hp-phoenix.percent,30);
+});
+test('the reflection relay, duel, and playable escape run all reach their exits',()=>{
+  const m=new SoloMatch(spec('story',39,'goose',2));
+  for(let i=0;i<23;i++){assert.equal(m.foes[0].key,birds[i].key);m.ko(m.foes[0]);tick(m,9);}
+  assert.equal(m.phase,3);assert.equal(m.foes[0].title,'The Null Rock');
+  const duel=new SoloMatch(spec('story',39,'goose',4));assert.equal(duel.arena.key,'variant-null-rock-duel');
+  const race=new SoloMatch({...spec('story',39,'goose'),part:'escape'}),p=race.birds[0];
+  let jump=0;
+  for(let i=0;i<3900&&race.winner===null;i++){
+    const stone=race.rocks.find(r=>r.left>=p.x);
+    const floor=race.arena.floors.find(r=>r.y===0&&r.left<=p.x&&r.right>=p.x);
+    if(p.floor&&Math.min((stone?.left??90000)-p.x,(floor?.right??90000)-p.x)<211)jump=i+27;
+    race.step(RIGHT|(i<jump?UP:0));
+  }
+  assert.equal(race.winner,0);assert.ok(p.x>=22040);
+});

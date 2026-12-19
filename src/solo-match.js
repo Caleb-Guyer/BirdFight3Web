@@ -1,0 +1,450 @@
+import { Match, fighter, clamp, LEFT, RIGHT, UP, DOWN, ATTACK, SPECIAL } from './match.js';
+import { effects } from './moves.js';
+import { birds } from './catalog.js';
+import { encounter } from './progress.js';
+
+const abs=Math.abs;
+const distance=(b,p)=>Math.hypot(b.x-p.x,b.y-p.y);
+const held=m=>['carry','hold'].includes(m?.type);
+const living=b=>b.stocks>0;
+const active=b=>living(b)&&!b.respawn;
+const obstacle=(x,y,width,h)=>({left:x,right:x+width,y,h});
+const gaps=[[2460,280],[4680,390],[7270,300],[10120,470],[13240,350],[16280,430],[19380,520]];
+const rocks=[[1540,100,120],[3270,145,175],[3980,90,110],[5820,170,210],[6680,110,135],
+  [8460,190,235],[9310,120,150],[11180,200,245],[12240,110,135],[14580,175,210],[15500,105,130],
+  [17620,220,255],[18610,120,145],[20780,185,225]];
+const jobs={
+  'bonus-relay':[3,'Break the targets','hit'],
+  'nectar-dash':[8,'Fly through the flower gates','touch'],
+  'harvest-defense':[4,'Guard the feast against four waves','defend'],
+  'dawn-muster':[4,'Follow the special commands','command'],
+  'redline-run':[9,'Race through the gates','touch'],
+  'ice-architect':[7,'Build ramps, strike targets and slide','ice'],
+  'ripple-hunt':[6,'Hit the rising marsh targets','hit'],
+  'perfect-pitch':[4,'Strike the bells in order','bells'],
+  'between-lines':[5,'Dodge the cuts, break the anchor','lanes'],
+  'quiet-vault':[4,'Break three seals and reach the chimney','extract'],
+  'final-inventory':[8,'Break seven locks and reach the lift','extract'],
+  'opium-lucid-dash':[13,'Collect the fragments and touch the bell','touch'],
+  'heisen-calibration':[7,'Touch the numbered regulators','touch'],
+  'titmouse-memory-cache':[7,'Remember and collect the hidden caches','memory']
+};
+const rushEvents=[
+  [[.62,'Sky King • Rally'],[.28,'Council • Last dive']],
+  [[.44,'Phoenix • Rebirth'],[.18,'Second flame']],
+  [[.68,'Port rigging down'],[.34,'Starboard rigging down']],
+  [[.6,'Smoke lanes'],[.18,'Rooftop takeover']],
+  [[.58,'Nova • Clear the fog'],[.18,'Carrion • Hardened crown']],
+  [[.78,'Sky wing'],[.58,'Null Roc • Enraged'],[.34,'Shadow flock'],[.14,'All wings']],
+  [[.82,'First shell broken'],[.6,'Void acceleration'],[.38,'Night wing'],[.16,'Perfect storm']]
+];
+export function encounterRoster(e){
+  if(e.bonus && e.style!=='harvest-defense')return [];
+  if(e.waves?.length){
+    return e.name==='Small Wings, Wide Sky'?[e.enemies,...e.waves]:e.waves;
+  }
+  return e.enemies?.length?[e.enemies]:[];
+}
+const identity=(e,i)=>e.boss||/Boss:|^Giant:/.test(e.title)||i===0&&e.health>=200;
+const nullCore='the_null_rock';
+const commands=['Call • Neutral + Special','Toss • Side + Special','Lift • Up + Special','Recall • Down + Special'];
+export const modeNames={story:'Story Mode',classic:'Classic Mode',rush:'Boss Rush'};
+export function fightPlan(run){
+  const e=encounter(run);
+  if(run.part==='escape')return {title:'Cave escape',stage:'main-cave',song:'music-escape.mp3',
+    goal:'Run right and jump over the gaps before the tunnel collapses.',hero:'pigeon',allies:[],waves:[]};
+  const stage=e.id===nullCore&&run.phase===4?'variant-null-rock-duel':e.stage;
+  const bossSong={'seamreaver-boss':'razorbill-seamreaver','bellkeeper-boss':'grinch-bellkeeper','debt-engine-boss':'vulture-debt-engine'}[e.style];
+  const song=e.id===nullCore?'music-null-rock.mp3':bossSong?'music-'+bossSong+'.mp3':
+    run.mode==='rush'||e.bossFight?'music-boss.mp3':null;
+  const goal=e.bonus?jobs[e.style][1]:e.phases?.[run.phase].label||'Defeat the opposing flock';
+  return {title:e.title||e.name,goal,hero:run.hero,stage,song,waves:encounterRoster(e),allies:e.allies||[]};
+}
+
+// Stamina combat shares move execution, AI, collisions, projectiles and input
+// with Versus. IDs stay stable across stocks, captures and successive waves.
+export class SoloMatch extends Match {
+  constructor(run,seed=31){
+    const plan=fightPlan(run),e=encounter(run);
+    const level=run.mode==='classic'?clamp(e.cpuLevel+run.intensity-5,1,9):0;
+    super(level?(level<4?'easy':level>6?'hard':'normal'):run.level,seed,[plan.hero],plan.stage);
+    this.solo=true;this.run={...run};this.plan=plan;this.e=e;
+    this.story=run.mode==='story';this.rush=run.mode==='rush';this.escape=run.part==='escape';
+    this.finalCore=e.id===nullCore&&!this.escape;
+    this.tuning=e.difficulty?.[run.level];
+    this.phase=run.phase;this.echo=run.echo;this.checkpoint=0;this.phaseTime=0;
+    this.goal=plan.goal;this.count=0;this.total=0;this.charge=0;this.targetPoint=null;
+    this.wave=0;this.alerts=new Set();this.shocks=[];this.items=[];this.reason='';
+    this.time=e.timerFrames||180*60;this.job=e.bonus?jobs[e.style]:null;
+    this.ghost={id:-1,respawn:1,stocks:0,x:this.arena.center+400,y:0,invuln:1,key:'pigeon',vx:0,vy:0};
+    this.birds=[];this.forts=[];
+    const user=this.add({type:plan.hero},0,0);
+    this.waves=plan.waves.map((team,k)=>team.map((f,i)=>this.add(f,1,i,k)));
+    this.friends=plan.allies.map((f,i)=>this.add(f,0,i+1));
+    this.keys=this.birds.map(b=>b.key);
+    if(this.escape){this.buildCave();return;}
+    if(this.story)this.openPhase();
+    else if(this.job){
+      this.total=this.job[0];this.feast=100;this.setMarker();
+    }
+    if(this.rush||this.e.bossFight)for(const b of this.foes)if(b.boss)b.ult=24;
+    if(this.e.mutator==='overcharge-brawl')for(const b of this.birds)b.ult=65;
+    if(this.story&&run.level==='easy')this.supply('heal',user.x+320);
+  }
+  add(f,side,order,wave=0){
+    const id=this.birds.length,e=this.e,t=this.tuning,user=id===0;
+    const b=fighter(id,f.type,this.arena,side);
+    const boss=!!side&&(identity(f,order)||this.rush&&order===0);
+    const intensity=(this.run.intensity-5)*.055;
+    const easy=this.run.level==='easy', hard=this.run.level==='hard';
+    const stamina=user?(this.story?(easy?215:hard?145:175)*clamp(t.hp,.9,1.55):this.rush?195:145):side?
+      f.health*(this.story?clamp(t.eh,.66,1.14)*(easy?.75:hard?1.1:1):this.rush?.72:1+intensity):
+      f.health*(this.story?clamp(t.ah,.8,1.4):1);
+    const force=user?1.16:side?(f.power||f.powerMult)*(this.story?clamp(t.ep,.68,1.2)*(easy?.48:hard?.84:.65):
+      this.rush?.71:.68+intensity):.76*(f.power||f.powerMult)*clamp(t?.ap||1,.8,1.3);
+    const size=boss?1.34:e.style==='miniature-flock'&&side?.76:e.mutator==='titan-rumble'?1.14:1;
+    const lives=user?(this.story?(easy?3:hard?1:2):e.stocks||1):1;
+    Object.assign(b,{hp:Math.round(stamina),stocks:lives,boss,size,wave,order,
+      title:(f.name||f.title||b.profile.name).replace(/^(EX Boss|Ally|Elite|Boss|Giant): /,''),
+      profile:{...b.profile,dealt:b.profile.dealt*force,
+        speed:b.profile.speed*(f.speed||f.speedMult||1)*(this.rush&&side?.88:1)*(e.mutator==='turbo-brawl'?1.12:1)}});
+    const p=b.floor;
+    b.x=clamp(b.x+(side?1:-1)*order*141,p.left+16,p.right-16);
+    if(wave>0)b.respawn=Infinity;
+    this.birds.push(b);this.forts.push(null);
+    return b;
+  }
+  get foes(){return this.waves[this.wave]||[];}
+  get remaining(){const b=this.birds[0];return Math.max(0,b.hp-b.percent);}
+  target(b,point=b){
+    if(point===b&&b.lock!=null){
+      const other=this.birds[b.lock];
+      if(active(other)&&((b.held&&held(other.move))||(held(b.move)&&other.held)))return other;
+    }
+    let target=this.ghost,score=Infinity;
+    for(const o of this.birds)if(o.side!==b.side&&active(o)){
+      const dx=o.x-point.x;
+      const cost=abs(dx)+abs(o.y-point.y)*1.13+(point===b&&dx*b.facing<-20?38:0);
+      if(cost<score){target=o;score=cost;}
+    }
+    return target;
+  }
+  respawn(b){
+    const fresh=fighter(b.id,b.key,this.arena,b.side);
+    const {profile,title,order,hp,stocks,size,wave,boss,ult}=b;
+    Object.assign(b,fresh,{profile,title,order,hp,stocks,size,wave,boss,ult,lock:null,
+      floor:null,y:fresh.y-260,invuln:99});
+  }
+  ko(b){
+    if(b.respawn)return;
+    if(this.job&&!b.id){
+      b.stocks=1;b.percent=0;b.respawn=30;this.emit('spawn',b);return;
+    }
+    if(this.story&&this.e.phases[this.phase].objective==='survive'&&b.side)b.stocks=2;
+    super.ko(b);
+    if(!b.stocks)b.respawn=Infinity;
+  }
+  hit(b,o,damage,force,angle,type){
+    if(o===this.ghost||b.side===o.side)return;
+    if(this.e.mutator==='rage-frenzy')damage*=1+.38*b.percent/b.hp;
+    super.hit(b,o,damage,force*(o.boss?.75:.91),angle,type);
+  }
+  announce(text){this.emit('call',this.birds[0],text);}
+  finish(won,reason){
+    this.winner=won?0:1;this.reason=reason;
+    if(won)this.emit('win',this.birds[0]);
+  }
+  // Locate markers on stable decks, never on phantom or swinging surfaces.
+  anchor(ratio){
+    const a=this.arena;
+    const span=Math.min(1350,(a.right-a.left)*.41);
+    const x=a.center+span*(ratio*2-1);
+    let best,cost=Infinity;
+    for(const p of a.floors){
+      if(p.swing||p.right-p.left<95)continue;
+      const ux=clamp(x,p.left+45,p.right-45);
+      const d=abs(ux-x)+abs(p.y)*.77;
+      if(d<cost){best={x:ux,y:p.y};cost=d;}
+    }
+    return best;
+  }
+  supply(kind,x){
+    const p=this.anchor(.5+(x-this.arena.center)/2700);
+    this.items.push({...p,kind,life:600});
+  }
+  openPhase(){
+    const p=this.e.phases[this.phase],t=this.tuning;
+    this.count=0;this.charge=0;this.phaseTime=0;
+    this.goal=p.label;this.objective=p.objective;this.total=Math.max(1,p.targetCount);
+    const timed=['hold-zone','capture','reach-exit','protect','survive'].includes(this.objective);
+    this.time=timed?t.ticks[this.phase]:this.finalCore?240*60:180*60;
+    this.hold=Math.max(30,Math.round(t.hold*(this.run.level==='easy'?.67:.85)));
+    if(this.finalCore){
+      if(this.phase===2){
+        this.count=this.echo;
+        this.reflection();
+      }else if(this.phase<4){
+        this.foes[0].invuln=99999;
+        this.foes[0].stun=99999;
+      }else {
+        const b=this.foes[0];
+        this.respawn(b);b.invuln=24;b.hp=Math.round(b.hp*.64);
+      }
+    }
+    this.setMarker();
+  }
+  reflection(){
+    const old=this.foes[0],i=old.id;
+    const b=fighter(i,birds[this.count%birds.length].key,this.arena,1);
+    Object.assign(b,{hp:32,stocks:1,size:.91,title:'Echo '+(this.count+1),invuln:18,reflection:true,
+      profile:{...b.profile,dealt:b.profile.dealt*.45}});
+    this.birds[i]=b;this.foes[0]=b;
+  }
+  advancePhase(){
+    if(this.phase===this.e.phases.length-1){this.finish(true,'Mission complete');return;}
+    const checkpoint=this.e.phases[this.phase].checkpoint;
+    if(this.finalCore&&this.phase===2){
+      const core=this.e.enemies[0];
+      this.birds.pop();this.forts.pop();this.foes[0]=this.add(core,1,0);
+    }
+    this.phase++;this.echo=0;
+    if(this.finalCore&&this.phase===4){
+      // The duel has its own arena. The UI loads it from this checkpoint.
+      this.checkpoint++;this.duel=true;this.finish(true,'The final duel');return;
+    }
+    this.openPhase();
+    if(checkpoint)this.checkpoint++;
+    this.announce('Phase '+(this.phase+1));
+  }
+  setMarker(){
+    const n=this.count,total=this.total,kind=this.job?.[2];
+    this.targetPoint=null;
+    let ratio,action='touch',caption;
+    if(this.story){
+      if(this.objective==='reach-exit'){ratio=.92;caption='EXIT';}
+      else if(['capture','hold-zone'].includes(this.objective)){
+        ratio=total===1?.5:.16+.68*n/(total-1);caption='HOLD';
+      }else return;
+    }else{
+      if(kind==='defend'||n>=total)return;
+      ratio=[.39,.65,.22,.82,.5,.13,.72,.33,.53][n%9];
+      action=kind;
+      if(kind==='hit'||kind==='bells'||kind==='extract')action=kind==='extract'&&n===total-1?'touch':'hit';
+      if(kind==='bells')ratio=[.14,.38,.62,.86][[1,3,0,2][n]];
+      if(kind==='command'){this.goal=commands[n];ratio=.5;}
+      if(kind==='lanes'){
+        ratio=[.3,.66,.43,.76,.5][n];action=n===4?'hit':'safe';
+        this.goal=action==='safe'?'Shelter in the lit lane':'Strike the anchor';
+      }
+      if(kind==='ice')action=n<3?'fort':n<6?'hit':'slide';
+      if(kind==='memory')action='touch';
+      if(this.e.style==='redline-run')ratio=n/(total-1);
+      caption=({touch:'GO',safe:'SAFE',hit:'HIT',fort:'FORT',slide:'SLIDE',command:'SKILL'})[action];
+    }
+    this.targetPoint={...this.anchor(ratio),action,caption};
+  }
+  storyTick(){
+    const p=this.objective,m=this.targetPoint,user=this.birds[0];
+    const coreLocked=this.finalCore&&this.phase<4&&this.phase!==2;
+    const gone=this.foes.every(b=>!living(b));
+    const allies=[user,...this.friends].filter(active);
+    if(p==='protect'&&this.friends.length&&!this.friends.some(living)){
+      this.finish(false,'Your protected flock fell');return;
+    }
+    if(this.finalCore&&this.phase===2&&gone){
+      this.count++;
+      user.percent=Math.max(0,user.percent-16);
+      if(this.count>=this.total){this.advancePhase();return;}
+      this.echo=this.count;this.checkpoint++;this.reflection();
+      return;
+    }
+    if(p==='survive'||p==='protect'){
+      if(this.time<=0||(gone&&p==='protect'))this.advancePhase();
+      return;
+    }
+    if(gone&&!coreLocked){this.advancePhase();return;}
+    if(m){
+      const nearby=(b,r)=>active(b)&&abs(b.x-m.x)<=r&&abs(b.y-m.y)<132;
+      const inside=allies.some(b=>nearby(b,145));
+      this.contested=!coreLocked&&this.foes.some(b=>nearby(b,175));
+      if(inside&&p==='reach-exit'){this.advancePhase();return;}
+      if(inside&&!this.contested)this.charge++;
+      else if(!inside)this.charge=Math.max(0,this.charge-1);
+      if(this.charge>=this.hold){
+        this.charge=0;this.count++;this.emit('spawn',user,'',m.x,m.y-70);
+        if(this.count>=this.total){this.advancePhase();return;}
+        this.setMarker();
+      }
+    }
+    if(this.time<=0)this.finish(false,'Objective timed out');
+  }
+  bonusTick(mask){
+    const user=this.birds[0],m=this.targetPoint,n=this.count,kind=this.job[2];
+    if(kind==='defend'){
+      for(const f of this.foes)if(active(f)&&abs(f.x-this.arena.center)<170)this.feast-=.14;
+      if(this.feast<=0){this.finish(false,'The feast fell');return;}
+      this.count=this.wave;
+      if(this.foes.every(b=>!living(b))){this.count=this.total;this.finish(true,'Feast protected');}
+    }else if(active(user)&&m){
+      const near=distance(user,m)<(m.action==='hit'?165:125);
+      const hit=user.move?.type==='attack'&&user.move.t>=user.move.startup&&user.move.t<user.move.startup+5;
+      const dir=mask&DOWN?3:mask&UP?2:mask&(LEFT|RIGHT)?1:0;
+      let done=false;
+      switch(m.action){
+        case 'hit':done=near&&hit&&this.lastStrike!==user.move;break;
+        case 'slide':done=near&&user.move?.type==='slide';break;
+        case 'fort':done=near&&this.forts[0]&&this.lastFort!==this.forts[0];break;
+        case 'command':done=!!(mask&SPECIAL)&&dir===n&&user.move?.skill&&user.move.t===0;break;
+        case 'safe':
+          if(++this.charge>=215){
+            if(!near){this.shakeLane=true;user.percent+=12;this.charge=0;this.announce('Missed • Try again');}
+            else done=true;
+          }
+          break;
+        default:done=near;
+      }
+      if(done){
+        this.lastStrike=user.move;this.lastFort=this.forts[0];this.charge=0;
+        this.count++;this.emit('spawn',user,'',m.x,m.y-45);
+        if(this.count===this.total){this.finish(true,'Bonus complete');return;}
+        this.setMarker();
+      }
+    }
+    if(this.time<=0)this.finish(false,'Bonus time up');
+  }
+  challenge(){
+    const hero=this.birds[0],boss=this.foes.find(b=>b.boss&&active(b));
+    const period=this.rush?205:this.finalCore?163:270;
+    const danger=this.finalCore||this.rush||boss||['shock-drops','storm-crown','crow-carnival','rage-ritual'].includes(this.e.twist);
+    if(danger&&this.ticks%period===period-85&&active(hero)){
+      const many=this.finalCore||this.run.index===6&&this.rush||this.e.twist==='shock-drops';
+      for(const dx of many?[-340,0,340]:[0])this.shocks.push({x:hero.x+dx,y:hero.y,life:85});
+    }
+    this.shocks=this.shocks.filter(s=>{
+      if(--s.life===8)for(const b of [hero,...this.friends]){
+        if(active(b)&&abs(b.x-s.x)<88&&abs(b.y-s.y)<180)this.arena.hurt(this,b,9,-12);
+      }
+      return s.life>0;
+    });
+    if(this.ticks%450===300&&!this.job){
+      const kind=this.e.twist==='medic-cache'||this.ticks%900===300?'heal':'ult';
+      this.supply(kind,hero.x+220*hero.facing);
+    }
+    this.items=this.items.filter(p=>{
+      if(active(hero)&&distance(hero,p)<94){
+        if(p.kind==='heal')hero.percent=Math.max(0,hero.percent-32);
+        else hero.ult=Math.min(100,hero.ult+35);
+        this.emit('spawn',hero);return false;
+      }
+      return --p.life>0;
+    });
+    if(!boss||this.finalCore&&this.phase!==4)return;
+    const live=this.foes.reduce((n,b)=>n+(living(b)?Math.max(0,b.hp-b.percent):0),0);
+    const ratio=live/this.foes.reduce((n,b)=>n+b.hp,0);
+    const rebirth=this.e.style==='phoenix-rebirth';
+    const segments=this.story&&this.objective==='boss-phases'?this.total:3;
+    const table=this.rush?rushEvents[this.run.index]:Array.from({length:segments-1},(_,i)=>
+      [1-(i+1)/segments,rebirth&&i===0?'Phoenix • Rebirth':'Boss phase '+(i+2)]);
+    for(const [threshold,text] of table){
+      if(ratio>threshold||this.alerts.has(text))continue;
+      this.alerts.add(text);this.announce(text);
+      boss.cooldown={};boss.ult=Math.min(100,boss.ult+34);
+      if(text.includes('Rebirth')){
+        boss.percent=Math.max(0,boss.hp-100);boss.invuln=55;this.emit('spawn',boss);
+      }else if(text.includes('rigging')){
+        const deck=this.arena.starts[0].floor;
+        if(text.startsWith('Port'))deck.left+=400;else deck.right-=400;
+        this.emit('slam',boss);
+      }else if(/wing|Sky King|Nova/i.test(text)){
+        for(const f of [hero,...this.friends]){f.ult=Math.min(100,f.ult+39);f.percent=Math.max(0,f.percent-15);}
+      }else{
+        boss.profile.dealt*=1.09;boss.haste=146;
+        if(text==='Smoke lanes'||text==='Void acceleration'){
+          boss.x=hero.x-hero.facing*165;boss.y=hero.y-62;boss.floor=null;
+        }
+      }
+    }
+  }
+  buildCave(){
+    const a=this.arena,b=this.birds[0];
+    a.floors=[];a.left=0;a.right=22400;a.bottom=0;a.top=-850;
+    a.vents=[];a.moving=[];a.nectar=[];a.fields=[];a.banks=[];
+    let x=0;
+    for(const [start,w] of [...gaps,[22400,0]]){
+      a.floors.push(obstacle(x,0,start-x,460));x=start+w;
+    }
+    this.rocks=rocks.map(([x,w,h])=>obstacle(x,-h,w,h));a.floors.push(...this.rocks);
+    b.x=460;b.y=0;b.floor=a.floors[0];this.time=3900;this.front=-450;
+    this.targetPoint={x:22040,y:0,caption:'EXIT'};this.goal='Escape the collapsing cave';
+  }
+  caveTick(){
+    const b=this.birds[0];
+    this.front=Math.max(-450,this.ticks*6.15-900);
+    for(const r of this.rocks)if(b.x>r.left-22&&b.x<r.right+15&&b.y>r.y+6&&b.y<=0){
+      b.x=b.vx>=0?r.left-22:r.right+15;b.vx=0;
+    }
+    if(b.x>=22040)this.finish(true,'The sky opens');
+    else if(b.x<this.front+155||b.y>435||this.time<=0)this.finish(false,'The tunnel collapsed');
+  }
+  step(input=0){
+    this.events.length=0;
+    if(this.winner!==null)return;
+    if(this.freeze>0){this.freeze--;return;}
+    this.ticks++;this.phaseTime++;this.time--;
+    this.arena.tick(this);effects(this);
+    const hero=this.birds[0];
+    const coreLocked=this.finalCore&&this.phase<4&&this.phase!==2;
+    for(const b of this.birds){
+      if(!living(b)||b.wave!==this.wave&&b.side)continue;
+      if(b.respawn){if(!--b.respawn)this.respawn(b);continue;}
+      if(b.side&&coreLocked)continue;
+      const o=this.target(b);
+      let mask=input;
+      if(b.id){
+        mask=o===this.ghost?0:this.cpu(b,o);
+        if(b.side&&this.job&&this.job[2]==='defend'&&abs(b.x-this.arena.center)>154&&distance(b,hero)>125)
+          mask=b.x>this.arena.center?LEFT:RIGHT;
+      }
+      this.input(b,o,mask);
+    }
+    for(const b of this.birds)if(active(b)&&!b.held&&!(coreLocked&&b.side))this.motion(b);
+    if(this.escape){this.caveTick();return;}
+    const live=this.birds.filter(active);
+    for(const b of live){
+      if(b.held){
+        const captor=this.target(b);
+        b.x=captor.x+captor.facing*68;b.y=captor.y-8;b.vx=b.vy=0;b.floor=null;
+      }
+      if(!b.floor||b.held||b.side&&coreLocked)continue;
+      for(const o of live)if(o.id>b.id&&o.floor===b.floor&&!o.held&&!(coreLocked&&o.side)){
+        const overlap=(b.side===o.side?43:61)-abs(b.x-o.x);
+        if(overlap>0){
+          const amount=(Math.sign(b.x-o.x)||-1)*overlap*.5;b.x+=amount;o.x-=amount;
+        }
+      }
+    }
+    const strikes=[];
+    for(const b of live){
+      if(coreLocked&&b.side)continue;
+      const o=this.target(b);
+      if(o===this.ghost)continue;
+      this.strike(b,o,strikes);
+      if(held(b.move)&&o.held){b.lock=o.id;o.lock=b.id;}
+    }
+    for(const strike of strikes)this.hit(...strike);
+    this.projectiles();
+    for(const f of this.forts)if(f&&(--f.life<=0||f.hp<=0))this.breakFort(f.id);
+    this.challenge();
+    for(const b of live)if(b.percent>=b.hp||this.arena.outside(b))this.ko(b);
+    if(!living(hero)){this.finish(false,'Out of stamina');return;}
+    if(this.wave+1<this.waves.length&&this.foes.every(b=>!living(b))){
+      this.wave++;
+      for(const b of this.foes)this.respawn(b);
+      this.announce('Wave '+(this.wave+1));hero.percent=Math.max(0,hero.percent-18);
+    }
+    if(this.story)this.storyTick();
+    else if(this.job)this.bonusTick(input);
+    else if(this.foes.every(b=>!living(b)))this.finish(true,'Opponent defeated');
+    else if(this.time<=0)this.finish(false,'Time up');
+  }
+}

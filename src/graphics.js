@@ -1,4 +1,5 @@
 import { clamp } from './match.js';
+import { soloHud,soloWorld } from './solo-art.js';
 const ink='#0a1226', gold='#ffde42', white='#fffdf2', hot=['#ff5040','#389cff'];
 const tau=Math.PI*2;
 function poly(c,fill,coords) {
@@ -159,16 +160,20 @@ function drawBird(c,b,img,t,mode) {
   c.save(); c.translate(b.x,b.y-40);
   if(b.invuln && !kind && t%8<4) c.globalAlpha=.54;
   if(b.flash>2)c.filter='brightness(2.1) saturate(.25)';
-  c.scale(b.facing/b.profile.extent,1/b.profile.extent);
+  const scale=(b.size||1)/b.profile.extent;
+  c.scale(b.facing*scale,scale);
   if(b.hang)c.rotate(Math.PI);
   if(b.stun>16)c.rotate(-Math.min(1,b.stun/42));
-  c.drawImage(img,frame*400,row*400,400,400,-160,-160,320,320);
+  if(b.reflection&&img.width<1000){
+    c.filter='hue-rotate(215deg) saturate(1.5)';
+    c.drawImage(img,-85,-66,170,132);
+  }else c.drawImage(img,frame*400,row*400,400,400,-160,-160,320,320);
   c.restore();
   if(b.guarding) {
     circle(c,b.parry?'#fffbd988':'#7fddff4d',b.x,b.y-40,64);
     ring(c,b.x,b.y-40,64,3,b.parry?gold:'#e8ffff');
     c.beginPath();c.arc(b.x,b.y-40,68,-Math.PI/2,-Math.PI/2+tau*b.shield/60);
-    c.strokeStyle=b.shield<17?'#ff6b39':hot[b.id];c.lineWidth=5;c.stroke();
+    c.strokeStyle=b.shield<17?'#ff6b39':hot[b.side];c.lineWidth=5;c.stroke();
   }
   if(kind==='charge'||kind==='windup'||kind==='focus') {
     const q=move.t/move.duration;
@@ -192,11 +197,21 @@ function drawBird(c,b,img,t,mode) {
     for(let j=-3;j<=3;j++) crystal(c,b.x+j*46,b.y+5,36,100+Math.abs(j)*15);
   }
   const y=b.y-(b.guarding||row===2||row===7?171:145);
+  if(b.hp){
+    const color=b.side?'#ff6651':b.id?'#6dcaff':'#68f4be';
+    const ty=y-(b.boss?32:0);
+    const name=b.id?b.title:'P1';
+    const width=Math.max(57,Math.min(180,name.length*12+16));
+    c.fillStyle=ink;c.fillRect(b.x-width/2,ty-20,width,41);
+    label(c,name,b.x,ty-6,Math.min(22,260/name.length),color,'center','Barlow',0);
+    c.fillStyle=color;c.fillRect(b.x-width/2+3,ty+10,(width-6)*Math.max(0,1-b.percent/b.hp),7);
+    return;
+  }
   const tag=b.id?(mode==='local'?'P2':'CPU'):'P1';
   c.save(); c.translate(b.x,y);
   const a=tag==='CPU'?36:26;
   poly(c,ink,[-a-2,-18,a+2,-18,a+2,19,8,19,0,30,-8,19,-a-2,19]);
-  poly(c,hot[b.id],[-a,-16,a,-16,a,15,5,15,0,24,-5,15,-a,15]);
+  poly(c,hot[b.side],[-a,-16,a,-16,a,15,5,15,0,24,-5,15,-a,15]);
   label(c,tag,0,0,23,white,'center','Barlow',.06); c.restore();
 }
 function crystal(c,x,y,r,h){
@@ -422,8 +437,8 @@ function hud(c,w,h,match,images,touch) {
     const x=b.id?w-.038*w:w*.038,y=small?Math.max(76,h*.13):h-.098*h;
     c.save(); c.translate(x,y); c.scale(scale*dir,scale);
     poly(c,'#07152bea',[-12,-48,296,-48,278,50,-24,50]);
-    poly(c,hot[b.id],[-17,-54,299,-54,297,-44,-19,-44]);
-    poly(c,hot[b.id],[-14,-48,80,-48,61,50,-25,50]);
+    poly(c,hot[b.side],[-17,-54,299,-54,297,-44,-19,-44]);
+    poly(c,hot[b.side],[-14,-48,80,-48,61,50,-25,50]);
     c.drawImage(images[b.id+'hero'],-44,-74,144,144);
     c.fillStyle='#344354'; c.fillRect(81,30,177,11);
     c.fillStyle=b.ult>=100?white:gold;c.fillRect(81,30,177*b.ult/100,11);
@@ -484,7 +499,7 @@ export class Renderer {
     const a=game.arena;
     const focusX=xs.length?(Math.min(...xs)+Math.max(...xs))/2:a.center;
     const focusY=ys.length?(Math.min(...ys)+Math.max(...ys))/2:0;
-    const cx=a.classic?0:focusX,cy=a.classic?0:focusY;
+    const cx=game.escape?focusX+301:a.classic?0:focusX,cy=game.escape?0:a.classic?0:focusY;
     const left=Math.min(cx-520,...xs),right=Math.max(cx+520,...xs);
     const top=Math.min(cy-420,...ys)-200,bottom=Math.max(cy,...ys)+80;
     const targetScale=Math.min(w/(right-left+370),h*(small?.72:.8)/(bottom-top+100));
@@ -506,7 +521,7 @@ export class Renderer {
     c.scale(cam.scale,cam.scale);
     c.translate(-cam.x,-cam.y);
     if(a.classic)c.drawImage(images.island,-2900/3,-460,2900/1.5,1420/1.5);
-    else {
+    else if(!game.escape){
       c.drawImage(images.island,-3000,-187.5-a.origin,6000,3375);
       terrain(c,a,t);
     }
@@ -515,6 +530,7 @@ export class Renderer {
       const y=-650+(j%11)*82+Math.sin(.6*t+1.37*j)*24;
       circle(c,j%3?'#eaf5e859':'#ffe7a8a8',x,y,1.5+j%3);
     }
+    if(game.solo)soloWorld(c,game,images.island,cam);
     elements(c,game,this.age);
     powers(c,game,t);
     for(const b of alive) {
@@ -525,7 +541,7 @@ export class Renderer {
           poly(c,i===1?(b.id?'#8af5ffe0':'#ffde4fae'):'#fff8',[b.x,y-5,b.x-b.vx*(7+i*2),y-b.vy*(7+i*2),b.x,y+6]);
         }
       }
-      drawBird(c,b,images[b.id],game.ticks+countdown,game.mode);
+      drawBird(c,b,game.solo?images.sheets[b.key]:images[b.id],game.ticks+countdown,game.mode);
     }
     for(const p of this.fx){
       const v=p.life/p.max;
@@ -539,7 +555,8 @@ export class Renderer {
     }
     this.fx=this.fx.filter(p=>p.life>0);
     c.restore();
-    hud(c,w,h,game,images,small);
+    if(game.solo)soloHud(c,w,h,game,small,cam);
+    else hud(c,w,h,game,images,small);
     if(countdown>0){
       const txt=countdown>32?Math.ceil((countdown-32)/44):'FIGHT!';
       const pulse=1+.15*Math.pow(((countdown-32)%44)/44,4);

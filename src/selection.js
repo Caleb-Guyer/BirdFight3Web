@@ -46,13 +46,21 @@ export function updateMenu(){
     seat.style.setProperty('--fit',Math.min(1,9/(b.name.length+.5)));
     const hero='assets/'+b.key+'-hero.png';
     if(portraits[i].getAttribute('src')!==hero)portraits[i].src=hero;
+  }
+  updateGuide(pair);
+  $('stage').querySelector('strong').textContent=stage.name;
+  $('stage').querySelector('img').src='assets/thumbs/'+stage.key+'.png';
+}
+
+export function updateGuide(pair,goal=''){
+  $('soloGuide').hidden=!goal;$('versusGuide').hidden=!!goal;
+  $('soloGuide').textContent=goal+'  •  Use the P1 controls. In stamina fights, losing all HP or falling off the arena costs one life.';
+  for(const [i,b] of pair.entries()){
     document.querySelector('.skills thead tr').cells[i+1].textContent=b.name;
     const rows=document.querySelector('.skills tbody').rows;
     b.moves.forEach((m,j)=>rows[j].cells[i+1].textContent=m);
   }
   $('tips').textContent=[...new Set(pair)].map(b=>b.name+' — '+tips[b.key]).join(' ');
-  $('stage').querySelector('strong').textContent=stage.name;
-  $('stage').querySelector('img').src='assets/thumbs/'+stage.key+'.png';
 }
 
 function button(text,action){

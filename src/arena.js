@@ -132,7 +132,7 @@ export class Arena {
     this.hazards=this.hazards.filter(h=>h.life>0);
     for(const b of game.birds){
       if(b.respawn||b.held||b.ledge)continue;
-      const o=game.birds[1-b.id];
+      const o=game.target(b);
       for(const k of ['wind','portal','shock','haste','plateWait'])if(b[k])b[k]--;
       for(const v of this.vents)if(abs(b.x-v.x)<v.w/2 && abs(b.y-v.y)<85 && !b.wind && b.vy<-1) {
         b.wind=62;b.vy=Math.min(b.vy,-27);b.double=true;b.canRise=true;game.emit('lift',b);

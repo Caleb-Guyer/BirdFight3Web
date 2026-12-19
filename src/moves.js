@@ -329,7 +329,7 @@ export function skillContact(g,b,o,m,hits) {
   if(age<0||age>=(m.active||m.duration))return;
   const wave=Math.floor(age/((m.active||m.duration)/pulses));
   if(m.lastWave===wave)return;
-  const fort=g.forts[1-b.id];
+  const fort=g.forts[o.id];
   if(fort && abs(fort.x-b.x)<m.reach && abs(fort.y-b.y)<102){
     fort.hp-=(m.damage||7)*2; m.lastWave=wave;g.emit('ice',b,'',fort.x,fort.y-30);return;
   }
@@ -384,7 +384,7 @@ export function onDamage(g,b,o,type) {
 export function effects(g){
   for(const b of g.birds){
     if(b.respawn)continue;
-    const o=g.birds[1-b.id];
+    const o=g.target(b);
     for(const k of ['slow','mark','brittle'])if(b[k])b[k]--;
     if(b.key==='roadrunner')b.momentum=clamp(b.momentum+(abs(b.vx)>6?1.25:-.65),0,100);
     if(b.key==='vulture'&&b.followers&&g.ticks%136===0)orb(g,b,'crow',7,5,6,{home:true,vy:-4});
@@ -406,7 +406,7 @@ export function effects(g){
     }
   }
   g.objects=g.objects.filter(p=>{
-    const b=g.birds[p.id],o=g.birds[1-p.id];
+    const b=g.birds[p.id],o=g.target(b,p);
     if(p.home){
       p.vx=clamp(p.vx+Math.sign(o.x-p.x)*.48,-11,11);
       p.vy=clamp(p.vy+Math.sign(o.y-40-p.y)*.46,-8,8);
