@@ -16,6 +16,7 @@ export function setupSolo(api,book){
   const {getBird,getStage,image,picture,icon,el,block,note,label,heading,btn,buttons,roster,lineup}=ui;
   const trips=adventureScreens(api,book,ui,{mount,hub,controls,show(r){run=r;present();}});
   function refresh(){
+    if(!run&&root.querySelector('.routePane,.adventurePane')){hub();return;}
     if(isJourney(mode)&&run?.part==='done'){trips.summary(run);return;}
     for(const img of root.querySelectorAll('img[data-outfit]')){
       const {outfit,folder}=img.dataset;
@@ -141,7 +142,10 @@ export function setupSolo(api,book){
     mount(block('pickSolo',label(mission.title),heading('Choose your fighter'),grid,btn('Back',storyHub)));
   }
   function routeHub(){
-    const s=data[mode],rushMode=mode==='rush',saved=s.runs[hero],record=s.records[hero];
+    const s=data[mode],rushMode=mode==='rush';
+    // A checkpoint from before roster locks can finish, but can't restart.
+    if(!s.runs[hero]&&!data.vault.birds.includes(hero))hero=data.vault.birds[0];
+    const saved=s.runs[hero],record=s.records[hero];
     const route=classic[hero],round=saved?.index||0;
     const temp=saved||{mode,index:0,hero};
     const e=encounter(temp);
@@ -150,7 +154,7 @@ export function setupSolo(api,book){
       root.querySelector('.routeDetail').scrollIntoView({block:'nearest'});
     },s);
     const title=rushMode?'Boss Rush':'Classic Mode';
-    const side=block('rosterSide',label(Object.keys(s.records).length+' / 23 cleared'),heading(title),grid);
+    const side=block('rosterSide',label(data.vault.birds.length+' / 23 unlocked   •   '+Object.keys(s.records).length+' cleared'),heading(title),grid);
     const photo=block('routePhoto',picture(hero,'heroes'));
     const track=block('routeTrack');
     const total=rushMode?(round===6?7:6):8;
@@ -159,7 +163,8 @@ export function setupSolo(api,book){
     }
     const call=savedButton(saved);
     const actions=block('actions',call);
-    if(saved)actions.append(btn('Restart',restart));
+    if(saved&&data.vault.birds.includes(hero))actions.append(btn('Restart',restart));
+    else if(saved)actions.append(note('Unlock this fighter to start another run.'));
     const detail=block('routeDetail',photo,label(getBird(hero).name+'   /   '+(rushMode?'Boss ':'Round ')+(round+1)+' of '+total),
       el('h3','',rushMode?e.name:route.name),track,
       note(rushMode?'Six battles. Three lives. Reach the end without a loss to open the EX fight.':e.name+' • '+e.briefing),

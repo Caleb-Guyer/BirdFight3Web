@@ -6,6 +6,7 @@ import {Match,TAUNT,UP,DOWN,SPECIAL} from '../src/match.js';
 import {SoloMatch} from '../src/solo-match.js';
 import {skins,awards,byKey,art,buy,claim,equip,packs,available,unclaimed,look,howToGet} from '../src/rewards.js';
 import {birds} from '../src/catalog.js';
+import {owns} from '../src/unlocks.js';
 const disk=()=>({data:null,getItem(k){assert.equal(k,SAVE_KEY);return this.data;},
   setItem(k,v){assert.equal(k,SAVE_KEY);if(this.full)throw Error('no room');this.data=v;}});
 const advance=(game,n,p1=()=>0,p2=()=>0)=>{for(let t=0;t<n;t++)game.step(p1(t),p2(t));};
@@ -33,6 +34,7 @@ test('every Bird Book skin has an unlock path, a full sheet and both previews',(
 });
 test('legacy wallet, in-progress runs and records survive the shop upgrade with retroactive rewards',()=>{
   const d=disk(),old=new Journal(d);
+  old.data.vault.birds.push('goose'); // The original web roster was unrestricted.
   const r=old.start('classic',0,'goose');r.index=3;
   const data=old.data;
   data.coins=1537;delete data.vault;
@@ -57,26 +59,41 @@ test('legacy wallet, in-progress runs and records survive the shop upgrade with 
   assert.equal(loaded.data.coins,j.data.coins);assert.deepEqual(loaded.data.classic.runs.goose,r);
   assert.ok(loaded.data.vault.owned.includes('TIDE_VULTURE'));
 });
-test('all five packs use their price, slot count and pool, exhaust once and never duplicate a skin',()=>{
+test('all five packs use their price, slot count and pool, exhaust once and never duplicate a card',()=>{
   for(const [i,p] of packs.entries()){
     const d=disk(),j=new Journal(d);
     assert.equal(j.trade(buy,i),null);j.data.coins=200000;
-    const seen=new Set(j.data.vault.owned);
+    const seen=new Set(p.options.filter(o=>owns(j.data.vault,o.key)).map(o=>o.key));
     let spent=0,bonus=0;
     while(available(j.data.vault,p).length){
       const rewards=j.trade(buy,i,()=>.82);
       assert.equal(rewards.length,p.count);spent+=p.price;
-      if(i===4&&spent===p.price)assert.equal(p.options.find(o=>o.key===rewards[0].skin).group,'legendary');
+      if(i===4){
+        if(p.options.some(o=>o.group==='bird'&&!seen.has(o.key)))assert.ok(rewards[0].bird);
+        else if(p.options.some(o=>o.group==='legendary'&&!seen.has(o.key)))assert.equal(byKey.get(rewards[0].skin).tier,'Legendary');
+        else assert.deepEqual(rewards[0],{coins:300});
+        assert.ok(rewards.slice(1).every(o=>!o.bird));
+      }
       for(const item of rewards){
-        if(item.skin){
-          assert.ok(p.options.some(o=>o.key===item.skin));assert.ok(!seen.has(item.skin));seen.add(item.skin);
-        }else{assert.equal(available(j.data.vault,p).length,0);assert.ok(p.coins.some(([n])=>n===item.coins));bonus+=item.coins;}
+        const key=item.skin||item.bird||item.stage;
+        if(key){
+          assert.ok(p.options.some(o=>o.key===key));assert.ok(!seen.has(key));seen.add(key);
+          assert.ok(owns(j.data.vault,key));
+        }else{
+          if(i===4&&item===rewards[0])assert.equal(item.coins,300);
+          else{
+            assert.ok(available(j.data.vault,p).every(o=>i===4&&o.group==='bird'));
+            assert.ok(p.coins.some(([n])=>n===item.coins));
+          }
+          bonus+=item.coins;
+        }
       }
     }
     assert.equal(j.trade(buy,i),null);
     const loaded=new Journal(d);
     assert.equal(loaded.data.coins,200000-spent+bonus);assert.equal(loaded.data.vault.spent,spent);
-    assert.equal(loaded.data.vault.owned.length,seen.size);assert.equal(loaded.status,'saved');
+    assert.equal(seen.size,p.options.length);assert.equal(loaded.status,'saved');
+    assert.deepEqual(loaded.data.vault,j.data.vault);
   }
 });
 test('equipped skins are independent per side, can revert, and cannot bypass ownership or species',()=>{
@@ -140,6 +157,8 @@ test('stage pickups, character-specific effects and duplicate reward conversion'
 });
 test('tournament and Ashfall Trial runs stay separate, resume and grant their clear rewards',()=>{
   const d=disk();let j=new Journal(d);
+  assert.throws(()=>j.challenge('trial','phoenix'),/Locked/);
+  j.data.coins=5700;assert.equal(j.trade(buy,4,()=>3.5/15)[0].bird,'phoenix');
   j.challenge('trial','phoenix');j.challenge('cup','eagle');
   for(const mode of ['trial','cup']){
     for(let i=0;i<3;i++){

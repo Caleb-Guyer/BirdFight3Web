@@ -1,6 +1,7 @@
 import {awards,skins} from './reward-catalog.js';
 import {chapterCount,complete} from './adventure.js';
 import {birds} from './catalog.js';
+import {newCollection,validCollection,restoreCollection,birdCards,stageCards,grantCard,owns,isBird} from './unlocks.js';
 export {awards,skins};
 export const byKey=new Map(skins.map(s=>[s.key,s]));
 const keys=new Set(birds.map(b=>b.key));
@@ -14,6 +15,7 @@ export function imageFor(s,key,folder){
   return (folder==='icons'?'icons/':'')+key+(folder==='heroes'?'-hero':'')+'.png';
 }
 const pools={
+  bird:birdCards,stage:stageCards,
   common:['DUNE_FALCON','SUNFLARE_HUMMINGBIRD'],
   uncommon:['MINT_PENGUIN','GLACIER_SHOEBILL'],
   rare:['CITY_PIGEON','CIRCUIT_TITMOUSE','TIDE_VULTURE','FREEMAN_PIGEON','PREMIUM_PIGEON','STOCK_PHOTO_EAGLE','STOCK_PHOTO_TURKEY'],
@@ -21,21 +23,19 @@ const pools={
   legendary:['NOVA_PHOENIX','AURORA_PELICAN','UMBRA_BAT','SUNFORGE_ROOSTER','LORE_ACCURATE_HUMMINGBIRD','VOID_HERALD_RAVEN'],
   classic:skins.filter(s=>s.tier==='Classic').map(s=>s.key)
 };
-// Every fighter and stage already belongs to the web player. Only roll
-// currencies after exhausting every eligible skin in the selected pool.
 function pack(name,price,count,weights,coins,feature,color){
   const options=Object.entries(weights).flatMap(([group,weight])=>pools[group].map(key=>({key,weight,group})));
   return {name,price,count,options,coins,feature:byKey.get(feature),color};
 }
 export const packs=[
   pack('Street',550,1,{common:16,uncommon:10},[[100,30],[160,18]],'DUNE_FALCON','#92d1ff'),
-  pack('Rooftop',1100,2,{common:12,uncommon:10,rare:8},[[180,22],[260,14],[100,8]],'CIRCUIT_TITMOUSE','#59f2bf'),
-  pack('Skyline',2100,2,{rare:10,epic:8,classic:4},[[260,18],[420,12],[100,10]],'PRISM_RAZORBILL','#55acff'),
-  pack('Nebula',3400,3,{epic:10,legendary:8,classic:5},[[420,12],[700,8],[100,12]],'VOID_HERALD_RAVEN','#ca96ff'),
-  pack('Ascendant',5700,3,{epic:10,legendary:10,classic:6},[[600,10],[900,6],[100,12]],'NOVA_PHOENIX','#ffce44')
+  pack('Rooftop',1100,2,{bird:6,common:12,uncommon:10,rare:8,stage:4},[[180,22],[260,14],[100,8]],'CIRCUIT_TITMOUSE','#59f2bf'),
+  pack('Skyline',2100,2,{bird:8,rare:10,epic:8,classic:4,stage:6},[[260,18],[420,12],[100,10]],'PRISM_RAZORBILL','#55acff'),
+  pack('Nebula',3400,3,{bird:10,epic:10,legendary:8,classic:5,stage:6},[[420,12],[700,8],[100,12]],'VOID_HERALD_RAVEN','#ca96ff'),
+  pack('Ascendant',5700,3,{bird:1,epic:10,legendary:10,classic:6,stage:8},[[600,10],[900,6],[100,12]],'NOVA_PHOENIX','#ffce44')
 ];
 export function newVault(){
-  return {version:2,owned:skins.filter(s=>s.starter).map(s=>s.key),gear:[{},{}],counts:awards.map(()=>0),claimed:[],
+  return {version:3,...newCollection(),owned:skins.filter(s=>s.starter).map(s=>s.key),gear:[{},{}],counts:awards.map(()=>0),claimed:[],
     spent:0,opened:0,trials:0,cups:0,runs:{}};
 }
 const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e11;
@@ -45,15 +45,21 @@ const obj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 // into an Adventure or Episode clear.
 const previousGoals={20:16,21:30,25:1,26:14,27:6};
 export function upgradeVault(v){
-  if(!validVault(v,true))throw Error('Invalid old wallet');
-  for(const id of Object.keys(previousGoals).map(Number)){
+  if(![1,2].includes(v.version)||!validVault(v,v.version))throw Error('Invalid old wallet');
+  if(v.version===1)for(const id of Object.keys(previousGoals).map(Number)){
     v.counts[id]=v.claimed.includes(id)?awards[id].goal:0;
   }
-  v.version=2;
+  Object.assign(v,newCollection(),{version:3});
+  // Older web builds substituted coins for these cards. Honor those paid
+  // claims once, without clawing back coins or reopening a claim.
+  for(const id of v.claimed){
+    const a=awards[id];
+    if(a.bird||a.stage)grantCard(v,a.bird||a.stage);
+  }
 }
-export function validVault(v,legacy=false){
-  const goal=i=>legacy&&previousGoals[i]||awards[i].goal;
-  if(v?.version!==(legacy?1:2)||![v.spent,v.opened,v.trials,v.cups].every(valid)||!obj(v.runs))return false;
+export function validVault(v,version=3){
+  const goal=i=>version===1&&previousGoals[i]||awards[i].goal;
+  if(v?.version!==version||version===3&&!validCollection(v)||![v.spent,v.opened,v.trials,v.cups].every(valid)||!obj(v.runs))return false;
   if(!Array.isArray(v.owned)||!v.owned.every(key=>byKey.has(key))||new Set(v.owned).size!==v.owned.length)return false;
   if(!Array.isArray(v.gear)||v.gear.length!==2||!v.gear.every(m=>obj(m)&&Object.entries(m).every(
     ([bird,key])=>v.owned.includes(key)&&byKey.get(key).bird===bird)))return false;
@@ -63,7 +69,8 @@ export function validVault(v,legacy=false){
     if(!['trial','cup'].includes(k)||r.mode!==k||!keys.has(r.hero)||r.part!=='fight'||!valid(r.index)||r.index>2||
       !valid(r.deaths)||r.deaths>2||r.level!=='normal'||r.intensity!==5||!valid(r.elapsed))return false;
     if(k==='trial'&&r.hero!=='phoenix')return false;
-    if(k==='cup'&&(!Array.isArray(r.bracket)||r.bracket.length!==8>>r.index||r.bracket[0]!==r.hero||
+    if(k==='cup'&&(r.opener!==undefined&&!['main-forest','main-battlefield'].includes(r.opener)||
+      !Array.isArray(r.bracket)||r.bracket.length!==8>>r.index||r.bracket[0]!==r.hero||
       !r.bracket.every(b=>keys.has(b))||new Set(r.bracket).size!==r.bracket.length))return false;
   }
   return true;
@@ -71,12 +78,19 @@ export function validVault(v,legacy=false){
 export const earned=(v,a)=>v.counts[a.id]>=a.goal;
 export const canClaim=(v,a)=>earned(v,a)&&!v.claimed.includes(a.id);
 export const unclaimed=v=>awards.filter(a=>canClaim(v,a));
-export const available=(v,p)=>p.options.filter(o=>!v.owned.includes(o.key));
+export const available=(v,p)=>p.options.filter(o=>!owns(v,o.key));
+export const awardKey=a=>a.bird||a.stage||a.skin;
+function give(v,key){
+  if(byKey.has(key)){grant(v,key);return {skin:key};}
+  grantCard(v,key);
+  return isBird(key)?{bird:key}:{stage:key};
+}
 export const classicKey=bird=>bird==='eagle'?'SKY_KING_EAGLE':bird==='pigeon'?'NOIR_PIGEON':'CLASSIC_SKIN_'+bird.toUpperCase();
 function grant(v,key){
   if(byKey.has(key)&&!v.owned.includes(key))v.owned.push(key);
 }
 export function reconcile(d){
+  restoreCollection(d);
   const v=d.vault,story=d.story.cleared.length,clears=Object.keys(d.classic.records),boss=Object.values(d.rush.records);
   const progress=(i,n)=>v.counts[i]=Math.max(v.counts[i],Math.min(awards[i].goal,n));
   for(const s of skins)if(s.starter)grant(v,s.key);
@@ -126,15 +140,17 @@ export function buy(d,packId,rng=Math.random){
   const rewards=[];
   for(let i=0;i<p.count;i++){
     let choices=available(v,p);
-    if(i===0&&p.name==='Ascendant'){
-      const legendary=choices.filter(o=>o.group==='legendary');
-      if(legendary.length)choices=legendary;
-    }
+    const guaranteed=p.name==='Ascendant'&&i===0;
+    if(guaranteed){
+      const group=choices.some(o=>o.group==='bird')?'bird':'legendary';
+      choices=choices.filter(o=>o.group===group);
+    }else if(p.name==='Ascendant')choices=choices.filter(o=>o.group!=='bird');
     if(choices.length){
       const key=weighted(choices.map(o=>[o.key,o.weight]),rng);
-      grant(v,key);rewards.push({skin:key});
+      rewards.push(give(v,key));
     }else{
-      const coins=weighted(p.coins,rng);d.coins+=coins;rewards.push({coins});
+      const coins=guaranteed?300:weighted(p.coins,rng);
+      d.coins+=coins;rewards.push({coins});
     }
   }
   return rewards;
@@ -144,9 +160,9 @@ export function claim(d,id){
   for(const a of unclaimed(v)){
     if(id!=='all'&&id!==a.id)continue;
     v.claimed.push(a.id);
-    if(a.skin&&!v.owned.includes(a.skin)){
-      grant(v,a.skin);rewards.push({skin:a.skin});
-    }else{d.coins+=a.coins;rewards.push({coins:a.coins});}
+    const key=awardKey(a);
+    if(key&&!owns(v,key))rewards.push(give(v,key));
+    else{d.coins+=a.coins;rewards.push({coins:a.coins});}
   }
   return rewards.length?rewards:null;
 }

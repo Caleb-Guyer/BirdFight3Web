@@ -85,6 +85,8 @@
 .loot{font-size:.83em}
 .skinArt{display:grid;place-items:center;width:100%;aspect-ratio:1.48;background:radial-gradient(ellipse at center bottom,color-mix(in srgb,var(--tone,#67b8ff) 47%,#203959),#203959 85%);overflow:hidden}
 .skinArt img{width:100%;height:100%;max-height:100%;object-fit:contain;min-height:0;filter:drop-shadow(0 4px 0 #08163342)}
+.skinArt.stageArt img{object-fit:cover}
+.loot .vaultLabel{font-size:.85em;margin-top:auto}
 .loot.has{opacity:.6;position:relative}
 .loot.has:after{content:'✓';color:var(--gold);position:absolute;top:.25em;right:.25em}
 .loot b,.skinSlot b{padding:0 .35em;line-height:1.07}
@@ -121,8 +123,8 @@
 .meter progress{display:block;flex:1;min-width:0;max-width:100%;width:auto;height:.54em;accent-color:var(--gold);border-radius:4px;overflow:hidden}
 .meter b{font-size:.76em;color:#badaff;white-space:nowrap}
 .prizeText{justify-content:center;color:var(--gold);font-style:italic;font-weight:900;line-height:1.1;gap:.36em}
-.prizeText img[src*="icons"]{width:2.7em;height:2.5em}
-.prizeText:has(img[src*="icons"]){flex-direction:column;font-size:.9em}
+.prizeText img:is([src*="icons"],[src*="thumbs"]){width:2.7em;height:2.5em}
+.prizeText:has(img:is([src*="icons"],[src*="thumbs"])){flex-direction:column;font-size:.9em}
 .jumpLink{font-style:italic;color:var(--gold);margin-top:.32em;padding:0}
 .challengeTile{display:flex;flex-direction:column;padding:1em;gap:1.25em}
 .challengeTile .skinArt{aspect-ratio:2.8}

@@ -17,14 +17,16 @@ export function challengePlan(run){
   const rival=birds.find(b=>b.key===run.bracket[1]);
   return {name:['Quarterfinal','Semifinal','Championship'][run.index],
     briefing:'Beat '+rival.name+' to '+(run.index===2?'win the tournament.':'advance. One loss ends your run.'),
-    stage:['main-battlefield','main-vibrant-jungle','main-skycliffs'][run.index],
+    stage:[run.opener??'main-battlefield','main-vibrant-jungle','main-skycliffs'][run.index],
     timerFrames:90*60,cpuLevel:4+run.index*2,stocks:1,enemies:[opponent(rival.key,rival.name,145,1,1)]};
 }
-export function createChallenge(mode,hero,random=Math.random){
+export function createChallenge(mode,hero,vault,random=Math.random){
   if(!Object.hasOwn(challengeNames,mode)||!birds.some(b=>b.key===hero))throw Error('Unknown challenge');
   const run={mode,hero:mode==='trial'?'phoenix':hero,part:'fight',index:0,level:'normal',phase:0,echo:0,intensity:5,deaths:0,elapsed:0};
+  if(!vault.birds.includes(run.hero))throw Error('Locked fighter');
   if(mode==='cup'){
-    const list=birds.map(b=>b.key).filter(key=>key!==hero);
+    run.opener=vault.stages.includes('main-battlefield')?'main-battlefield':'main-forest';
+    const list=vault.birds.filter(key=>key!==hero);
     run.bracket=[hero];
     while(run.bracket.length<8)run.bracket.push(list.splice(Math.floor(random()*list.length),1)[0]);
   }

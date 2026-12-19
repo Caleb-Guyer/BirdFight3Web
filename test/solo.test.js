@@ -4,6 +4,7 @@ import {statSync} from 'node:fs';
 import {story,classic,rush,scenes,prologue,epilogue,swift,heavy} from '../src/episodes.js';
 import {birds,stages} from '../src/catalog.js';
 import {Journal,SAVE_KEY,missions,encounter,pages,levels,rankFor} from '../src/progress.js';
+import {claim} from '../src/rewards.js';
 import {journeys} from '../src/adventure.js';
 import {SoloMatch,fightPlan} from '../src/solo-match.js';
 import {ATTACK,UP,RIGHT,LEFT,SPECIAL,DOWN} from '../src/match.js';
@@ -102,6 +103,7 @@ test('40 mission clears save all recruits, the escape, closing pages and credits
 test('Classic saves individual runs and both trail branches, adapts, skips a missed bonus, then records the ending',()=>{
   const disk=memory(),j=new Journal(disk);
   const r=j.start('classic',0,'shoebill');
+  j.data.vault.counts[16]=8;j.trade(claim,16);
   const other=j.start('classic',0,'bat'),boss=j.start('rush',0,'bat');
   j.resolve(r,loss);assert.equal(r.intensity,4.5);assert.equal(r.index,0);
   for(let i=0;i<8;i++){
@@ -138,13 +140,13 @@ test('Boss Rush requires a flawless six to open EX, tracks rank, and ends on thr
 test('blocked, invalid and newer saves remain untouched and play can continue in memory',()=>{
   assert.equal(new Journal(null).status,'unavailable');
   const disk=memory(),first=new Journal(disk),second=new Journal(disk);
-  first.start('story',0,'pigeon');second.start('rush',0,'bat');assert.equal(second.status,'conflict');
+  first.start('story',0,'pigeon');second.start('rush',0,'eagle');assert.equal(second.status,'conflict');
   assert.ok(new Journal(disk).data.story.runs.dead_air);
   disk.setItem(SAVE_KEY,'{');
   const invalid=new Journal(disk);invalid.start('classic',0,'eagle');
   assert.equal(invalid.status,'invalid');assert.equal(disk.getItem(SAVE_KEY),'{');
   const full=new Journal({getItem:()=>null,setItem(){throw Error('Full');}});
-  full.start('rush',0,'goose');assert.equal(full.status,'unavailable');
+  full.start('rush',0,'turkey');assert.equal(full.status,'unavailable');
 });
 
 test('all 184 Classic rounds, 7 bosses and Story phases accept gameplay with finite deterministic physics',()=>{
@@ -255,7 +257,8 @@ function playEncounter(m,reach=126){
 }
 test('play both Adventure routes and all three Episodes through saved victories with simulated P1 inputs',()=>{
   const storage=memory();
-  for(const [key,route] of Object.entries(journeys)){
+  for(const key of ['main','tempest','pigeon','pelican','bat']){
+    const route=journeys[key];
     for(const [i,e] of route.battles.entries()){
       let journal=new Journal(storage);
       let run=journal.startRoute(key,i,undefined,route.mode==='adventure'?'easy':'normal');

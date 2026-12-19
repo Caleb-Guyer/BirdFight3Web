@@ -1,3 +1,4 @@
+import {lockCard} from './unlock-ui.js';
 import {birds,stages} from './catalog.js';
 import {imageFor,look,byKey} from './rewards.js';
 
@@ -34,6 +35,7 @@ export function soloElements(profile){
       b.append(el('span','',getBird(type).name));b.dataset.bird=type;
       if(progress?.records[type])b.append(el('i','',progress.records[type].rank||'★'));
       if(progress?.runs[type])b.append(el('b','',String(progress.runs[type].index+1)));
+      if(progress&&!profile.vault.birds.includes(type)&&!progress.runs[type])lockCard(b,type);
       b.setAttribute('aria-pressed',type===key);grid.append(b);
     }
     return grid;

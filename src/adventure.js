@@ -21,14 +21,15 @@ export const complete=(key,track)=>track.cleared===journeys[key].battles.length;
 
 // A route's recruits follow from its uninterrupted sequence of wins. Replays
 // can use the current flock, subject to the original battle restrictions.
-function flock(key,track){
-  const route=journeys[key];
-  return [route.hero,...route.battles.slice(0,track.cleared).map(b=>b.recruit).filter(Boolean)];
+function flock(key,track,vault){
+  const route=journeys[key],cards=key==='main'&&vault?vault.mainBirds:[];
+  const recruits=route.battles.slice(0,track.cleared).map(b=>b.recruit).filter(Boolean);
+  return [...new Set([route.hero,...recruits,...cards])];
 }
-export function choices(key,track,index){
+export function choices(key,track,index,vault){
   const e=journeys[key].battles[index];
   if(e.required)return [e.required];
-  return flock(key,track).filter(bird=>!e.allowed||e.allowed.includes(bird));
+  return flock(key,track,vault).filter(bird=>!e.allowed||e.allowed.includes(bird));
 }
 export function routePages(r){
   const route=journeys[r.route],e=route.battles[r.index],chapter=route.chapters[e.chapter];
@@ -40,7 +41,7 @@ export function routePages(r){
       if(r.repeat)return narration('Replay complete','Chapter clear. Choose another unlocked chapter or return to episodes.');
       const next=route.battles[r.index+1];
       return next?narration('Victory','You won the duel.\nNext chapter: '+next.title+' ('+next.enemies.map(b=>b.title).join(' & ')+').'):
-        narration('Episode complete','Episode clear. Check Achievements for your reward.');
+        narration('Episode complete',r.route==='pelican'?'Bat and the Bat Episode are now available. Check Achievements for your reward.':'Episode clear. Check Achievements for your reward.');
     }
   }
   const subtitle={intro:chapter.title,pre:e.title,win:'Victory',lose:'Defeat',outro:'Chapter complete'}[r.part];
@@ -49,16 +50,16 @@ export function routePages(r){
 }
 const number=(v,limit)=>Number.isInteger(v)&&v>=0&&v<=limit;
 const levelOK=(mode,l)=>l==='normal'||mode==='adventure'&&['easy','hard'].includes(l);
-export function validRoutes(mode,bucket){
+export function validRoutes(mode,bucket,vault){
   if(!routeModes[mode].includes(bucket?.last))return false;
   for(const key of routeModes[mode]){
     const t=bucket[key],route=journeys[key],max=route.battles.length;
     if(!number(t?.cleared,max)||!number(t.selected,Math.min(max-1,t.cleared))||
-       !levelOK(mode,t.level)||!flock(key,t).includes(t.hero)||
+       !levelOK(mode,t.level)||!flock(key,t,vault).includes(t.hero)||
        !t.runs||Array.isArray(t.runs)||typeof t.runs!=='object')return false;
     for(const [id,r] of Object.entries(t.runs)){
       if(r?.route!==key||r.mode!==mode||String(r.index)!==id||!number(r.index,Math.min(t.cleared,max-1))||
-        !levelOK(mode,r.level)||!choices(key,t,r.index).includes(r.hero)||r.phase!==0||r.echo!==0||r.intensity!==5)return false;
+        !levelOK(mode,r.level)||!choices(key,t,r.index,vault).includes(r.hero)||r.phase!==0||r.echo!==0||r.intensity!==5)return false;
       const e=route.battles[r.index],won=r.part==='win'||r.part==='outro';
       if(!['intro','pre','fight','win','lose','outro'].includes(r.part)||typeof r.repeat!=='boolean'||
         (r.repeat||won?r.index>=t.cleared:r.index!==t.cleared))return false;
@@ -74,7 +75,8 @@ export function beginRoute(data,key,index,hero,level){
   if(!Object.hasOwn(journeys,key))throw Error('Unknown route');
   const route=journeys[key],mode=route.mode,bucket=data[mode],t=bucket[key];
   if(!number(index,Math.min(t.cleared,route.battles.length-1)))throw Error('Locked battle');
-  const allowed=choices(key,t,index);
+  if(key==='bat'&&!data.vault.birds.includes('bat'))throw Error('Locked episode');
+  const allowed=choices(key,t,index,data.vault);
   hero??=allowed.includes(t.hero)?t.hero:allowed[0];level??=t.level;
   if(!allowed.includes(hero)||!levelOK(mode,level))throw Error('Invalid fighter or difficulty');
   const intro=mode==='episodes'?index===0:route.battles[index].battle===0;

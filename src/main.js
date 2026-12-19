@@ -1,6 +1,6 @@
 import { Match, HZ, LEFT, RIGHT, UP, DOWN, GRAB, ATTACK, SPECIAL, TAUNT } from './match.js';
 import { Renderer, splash } from './graphics.js';
-import { selection, setupPicker, updateMenu } from './selection.js';
+import { selection, setupPicker, updateMenu, playable } from './selection.js';
 import { SoloMatch, modeNames } from './solo-match.js';
 import { setupSolo } from './solo-ui.js';
 import { birds } from './catalog.js';
@@ -112,7 +112,7 @@ function frame(now) {
 }
 function start() {
   if(state!=='home'&&game?.solo)return;
-  if(!renderer||$('pick').open)return;
+  if(!renderer||$('pick').open||!playable(selection.pair,selection.stage))return;
   if(guide.open)guide.close();
   document.activeElement?.blur();
   clearInput();
@@ -236,7 +236,7 @@ document.addEventListener('fullscreenchange',()=>{
   icon('.zoom',full?'small':'full',full?'Exit full screen':'Full screen');resize();
 });
 window.addEventListener('keydown',event=>{
-  if(guide.open||$('pick').open||$('vault').open||event.altKey||event.metaKey||event.ctrlKey)return;
+  if(guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
   if(state==='solo'){solo.keys(event);return;}
   if(state==='home'){

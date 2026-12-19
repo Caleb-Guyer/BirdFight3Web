@@ -1,5 +1,7 @@
 import {birds} from './catalog.js';
-import {skins,awards,art,byKey,look,howToGet,earned,canClaim,unclaimed,packs,available,buy,claim,equip} from './rewards.js';
+import {skins,awards,art,byKey,look,howToGet,earned,canClaim,unclaimed,packs,available,buy,claim,equip,awardKey} from './rewards.js';
+import {content,isBird,owns} from './unlocks.js';
+import {cardArt,showCard} from './unlock-ui.js';
 import {challengeNames} from './challenges.js';
 const $=id=>document.getElementById(id);
 const birdName=key=>birds.find(b=>b.key===key).name;
@@ -30,6 +32,11 @@ function portrait(s,large=false){
   const face=block('skinArt',pic(art(s,large?'heroes':'icons'),s.name));
   face.style.setProperty('--tone',tone[s.tier]);return face;
 }
+function preview(key,large=false){
+  const s=byKey.get(key);
+  if(s)return portrait(s,large);
+  return block(isBird(key)?'skinArt':'skinArt stageArt',pic(cardArt(key,large),content(key).name));
+}
 function wrapper(p){
   const pack=block('wrapper',small(p.count+(p.count===1?' card':' cards')),
     pic(art(p.feature,'heroes')),node('strong','',p.name),node('b','','PACK'));
@@ -45,7 +52,7 @@ export function setupVault(book,api){
   const wallet=()=>data.vault;
   const blocked=()=>book.status!=='saved';
   let page='shop',slot=0,bird='all',owned='all',category='All',focusBird=null,dirty=false,toastTimer,cupHero='eagle';
-  function update(newAwards=[]){
+  function update(newAwards=[],added=[]){
     $('wallet').textContent=fmt(data.coins);
     $('shop').setAttribute('aria-label','Shop, '+fmt(data.coins)+' Bird Coins');
     $('funds').textContent=fmt(data.coins);
@@ -53,11 +60,13 @@ export function setupVault(book,api){
     $('pending').hidden=!pending;$('pending').textContent=String(pending);
     $('achievements').setAttribute('aria-label','Achievements'+(pending?', '+pending+' rewards ready':''));
     $('vaultAlert').hidden=!blocked();$('vaultAlert').textContent=warnings[book.status]||'';
-    if(newAwards.length){
+    if(!dialog.open&&(added.length||newAwards.length)){
       const a=newAwards[0],toast=$('toast');
-      toast.replaceChildren(pic('vault/awards/'+a.id+'.png'),block('',small('Achievement unlocked'),
-        node('strong','',a.name+(newAwards.length>1?'  +'+(newAwards.length-1):''))));
-      toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,3500);
+      const src=added.length?cardArt(added[0]):'vault/awards/'+a.id+'.png';
+      const names=added.map(key=>content(key).name).concat(newAwards.map(a=>a.name));
+      toast.replaceChildren(pic(src),block('',small(added.length?'New unlocks':'Achievement unlocked'),
+        node('strong','',names.join('  •  '))));
+      toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,4500);
       api.sound('win');
     }
   }
@@ -94,7 +103,7 @@ export function setupVault(book,api){
       grid.append(b);
     });
     render(top('Card packs','Bird Coin Shop',button('vBtn',()=>show('awards'),'Earn coins ›')),grid,
-      block('storeFoot',note('Win matches or claim achievements for Bird Coins. Packs give new skins first and coins for leftover slots.'),
+      block('storeFoot',note('Win matches or claim achievements for Bird Coins. Street has skins. Larger packs also include fighters and stages.'),
         button('vBtn',()=>show('skins'),wallet().owned.length+' / '+skins.length+' skins ›')));
   }
   function packInfo(i){
@@ -109,13 +118,18 @@ export function setupVault(book,api){
     const buyPanel=block('buyPanel',wrapper(p),price,note(hint));
     const grid=block('lootGrid');
     for(const o of p.options){
-      const s=byKey.get(o.key),has=v.owned.includes(s.key);
-      const tile=button('loot'+(has?' has':''),()=>skinDetail(s,()=>packInfo(i)),portrait(s),node('b','',s.name));
-      tile.title=s.name+(has?' • Owned':' • '+s.tier);grid.append(tile);
+      const key=o.key,s=byKey.get(key),has=owns(v,key),name=(s||content(key)).name;
+      const type=s?.tier||(isBird(key)?'Fighter':'Stage');
+      const tile=button('loot'+(has?' has':''),()=>s?skinDetail(s,()=>packInfo(i)):showCard(key,has),
+        preview(key),node('b','',name),small(type));
+      tile.title=name+(has?' • Owned':' • '+type);
+      tile.dataset.card=key;grid.append(tile);
     }
-    const first=p.name==='Ascendant'?'The first card is Legendary while any remain. ':'';
-    render(top(p.name+' Pack',p.count+(p.count===1?' card':' cards')+'  /  '+count+' new skins available',back(shop)),
-      block('offer',buyPanel,block('offerPool',note(p.count===1?'Open this pack for one of the unowned skins below.':first+'Each card draws a different unowned skin. Extra slots pay '+p.coins.map(([n])=>fmt(n)).sort((a,b)=>Number(a)-Number(b)).join(' / ')+' coins.'),grid)));
+    const rules=p.name==='Ascendant'?'The first card gives a new fighter, then a Legendary skin if you own every fighter, then 300 coins if you own both sets. The other two cards draw skins or stages.':
+      p.count===1?'Draw one new skin.':'Draw distinct fighters, stages or skins you don’t own.';
+    const extra=p.count===1?'':' Empty slots pay '+p.coins.map(([n])=>n).sort((a,b)=>a-b).join(' / ')+' coins.';
+    render(top(p.name+' Pack',p.count+(p.count===1?' card':' cards')+'  /  '+count+' unowned',back(shop)),
+      block('offer',buyPanel,block('offerPool',note(rules+extra),grid)));
   }
   function reveal(title,rewards,done){
     api.sound('win');
@@ -123,6 +137,12 @@ export function setupVault(book,api){
     let coins=0;
     for(const r of rewards){
       if(r.coins){coins+=r.coins;continue;}
+      if(r.bird||r.stage){
+        const key=r.bird||r.stage;
+        const card=block('prize',small(r.bird?'Fighter unlocked':'Stage unlocked'),preview(key,true),
+          node('h3','',content(key).name),note(key==='main-dock'?'Includes Titan Dock':r.bird?'Also joins Main Adventure':'Available in Versus'));
+        card.dataset.reward=key;row.append(card);continue;
+      }
       const s=byKey.get(r.skin);
       const equipNow=button('vBtn gold',()=>{
         if(!trade(equip,0,s.bird,s.key))return;
@@ -162,6 +182,7 @@ export function setupVault(book,api){
     const has=wallet().owned.includes(s.key),worn=look(data,s.bird,slot)===s;
     const side=block('skinNotes',small(s.tier+'   /   '+birdName(s.bird)),heading(s.name),
       note(s.description||'Classic reward for '+birdName(s.bird)+'.'),note(howToGet(s)));
+    if(!owns(wallet(),s.bird))side.append(button('jumpLink',()=>showCard(s.bird),'How to unlock '+birdName(s.bird)+' ›'));
     if(has){
       const act=button('vBtn gold',()=>{
         if(!trade(equip,slot,s.bird,worn?null:s.key))return;
@@ -201,8 +222,9 @@ export function setupVault(book,api){
         info.append(block('meter',progress,node('b','',value)));
       }
       if(!complete&&a.id===29)info.append(button('jumpLink',()=>show('challenges'),'Enter tournament ›'));
-      const s=byKey.get(a.skin);
-      const prize=s&&!v.owned.includes(s.key)?block('prizeText',pic(art(s)),s.name):block('prizeText',coin(),fmt(a.coins));
+      const key=awardKey(a),s=byKey.get(key);
+      const prize=key&&!owns(v,key)?block('prizeText',pic(s?art(s):cardArt(key)),(s||content(key)).name):
+        block('prizeText',coin(),fmt(a.coins));
       const state=block('badgeStatus');
       if(pending){
         const take=button('vBtn gold',()=>{
@@ -229,12 +251,14 @@ export function setupVault(book,api){
         note(trial?'Win three fights at Ashfall Cathedral with Phoenix. You have three lives. Earn Ashen Sovereign Phoenix and 650 coins on your first clear.':
           'Choose a bird and win three rounds of an eight-bird knockout bracket to earn Bracket Boss.')));
       const actions=block('vaultActions');
-      if(!r&&!trial)actions.append(filter('Tournament fighter',birdOptions,cupHero,key=>{cupHero=key;challenges();}));
+      const locked=trial&&!r&&!owns(wallet(),'phoenix');
+      if(!r&&!trial)actions.append(filter('Tournament fighter',birdOptions.filter(([k])=>owns(wallet(),k)),cupHero,key=>{cupHero=key;challenges();}));
       const launch=()=>{
+        if(locked){showCard('phoenix');return;}
         if(!r)book.challenge(mode,hero);
         dialog.close();api.change(mode);
       };
-      const go=button('vBtn gold',launch,r?'Continue':'Enter');go.dataset.challenge=mode;
+      const go=button('vBtn gold',launch,locked?'Unlock Phoenix ›':r?'Continue':'Enter');go.dataset.challenge=mode;
       actions.append(go);panel.lastChild.append(actions);grid.append(panel);
     }
     render(top('Challenges','Special rewards'),grid);

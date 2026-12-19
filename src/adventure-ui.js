@@ -1,3 +1,4 @@
+import {lockCard} from './unlock-ui.js';
 import {journeys,routeModes,choices,complete} from './adventure.js';
 import {encounter,levels} from './progress.js';
 import {fightPlan} from './solo-match.js';
@@ -46,7 +47,7 @@ export function adventureScreens(api,book,ui,solo){
       route.label+' • Ch. '+(e.chapter+1)+' • Battle '+(e.battle+1);
   }
   function options(r,returnTo){
-    const t=data[r.mode][r.route],allowed=choices(r.route,t,r.index);
+    const t=data[r.mode][r.route],allowed=choices(r.route,t,r.index,data.vault);
     function update(hero,level){
       api.cancelLaunch();
       t.hero=r.hero=hero;t.level=r.level=level;
@@ -69,11 +70,13 @@ export function adventureScreens(api,book,ui,solo){
     else solo.show(book.startRoute(r.route,r.index,r.hero,r.level));
   }
   function selected(mode,key,index){
-    const t=data[mode][key],allowed=choices(key,t,index);
+    const t=data[mode][key],allowed=choices(key,t,index,data.vault);
     return t.runs[index]||{mode,route:key,index,hero:allowed.includes(t.hero)?t.hero:allowed[0],level:t.level};
   }
   function hub(mode){
-    const bucket=data[mode],key=bucket.last,route=journeys[key],t=bucket[key],i=t.selected;
+    const bucket=data[mode],batLocked=!data.vault.birds.includes('bat');
+    const key=bucket.last==='bat'&&batLocked?'pigeon':bucket.last;
+    const route=journeys[key],t=bucket[key],i=t.selected;
     const r=selected(mode,key,i),e=encounter(r),chapter=route.chapters[e.chapter];
     const episode=mode==='episodes',total=route.battles.length;
     function choose(k,index){
@@ -85,6 +88,7 @@ export function adventureScreens(api,book,ui,solo){
       const a=journeys[k],done=complete(k,bucket[k]);
       const tab=btn(image('icons/'+a.hero+'.png'),()=>choose(k),'');
       tab.append(el('span','',a.label+(done?' ✓':'')));tab.dataset.route=k;
+      if(k==='bat'&&batLocked)lockCard(tab,k);
       tab.setAttribute('aria-pressed',k===key);tabs.append(tab);
     }
     const meter=el('progress','');meter.max=total;meter.value=t.cleared;
@@ -131,7 +135,7 @@ export function adventureScreens(api,book,ui,solo){
       panel.append(el('div','checkpoint',state[r.part]+(r.part==='fight'?'':'  •  Line '+(r.line+1))));
     }else if(episode){
       const a=awards[episodeAwards[key]];
-      panel.append(el('div','checkpoint',image('vault/awards/'+a.id+'.png'),a.name+'  •  '+byKey.get(a.skin).name));
+      panel.append(el('div','checkpoint',image('vault/awards/'+a.id+'.png'),a.name+'  •  '+byKey.get(a.skin).name+(key==='pelican'?'  •  Unlocks Bat':'')));
     }else if(e.recruit&&i>=t.cleared)panel.append(el('div','checkpoint','Victory recruits '+getBird(e.recruit).name));
     solo.controls(plan);
     solo.mount(block('storyPane adventurePane',side,panel),go);

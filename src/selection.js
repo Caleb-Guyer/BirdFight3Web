@@ -1,5 +1,7 @@
 import { birds, stages } from './catalog.js';
 
+import {lockCard} from './unlock-ui.js';
+import {owns} from './unlocks.js';
 import {look,imageFor} from './rewards.js';
 const $=id=>document.getElementById(id);
 const pick=$('pick'), cards=$('cards'), tabs=$('tabs');
@@ -32,8 +34,11 @@ const tips={
 };
 export const selection={
   pair:['eagle','penguin'].map(key=>birds.find(b=>b.key===key)),
-  stage:stages.find(s=>s.key==='main-battlefield')
+  stage:stages.find(s=>s.key==='main-forest')
 };
+
+const unlocked=item=>owns(selection.profile.vault,item.key);
+export function playable(pair,stage){return pair.every(unlocked)&&unlocked(stage);}
 
 export function updateMenu(){
   const {pair,stage}=selection;
@@ -103,6 +108,7 @@ export function setupPicker(onChange,click,wardrobe){
     }
   }
   function commit(stage=selection.stage){
+    if(!playable(draft,stage))return;
     const changed=selection.stage!==stage||selection.pair.some((b,i)=>b!==draft[i]);
     selection.pair=draft;selection.stage=stage;
     pick.close();click();
@@ -110,10 +116,11 @@ export function setupPicker(onChange,click,wardrobe){
   }
   function fill(){
     const list=fighter?birds:stages.filter(s=>s.category===category);
+    const available=list.filter(unlocked);
     cards.replaceChildren();
     for(const item of [...list,null]){
       const card=button('',()=>{
-        const value=item||list[Math.floor(Math.random()*list.length)];
+        const value=item||available[Math.floor(Math.random()*available.length)];
         if(fighter){draft[slot]=value;mark();click();}
         else commit(value);
       });
@@ -131,6 +138,8 @@ export function setupPicker(onChange,click,wardrobe){
       }
       const name=document.createElement('span');
       name.textContent=item?.name||'Random';card.append(name);
+      if(item&&!unlocked(item))lockCard(card,item.key);
+      if(!item&&!available.length){card.disabled=true;card.title='Unlock a stage in this category first.';}
       cards.append(card);
     }
     mark();cards.scrollTop=0;
@@ -140,6 +149,8 @@ export function setupPicker(onChange,click,wardrobe){
     fighter=index!==null;slot=index;draft=[...selection.pair];category=selection.stage.category;
     pick.classList.toggle('roster',fighter);
     $('pickTitle').textContent=fighter?'Choose fighters':'Choose stage';
+    const all=fighter?birds:stages;
+    $('pickCount').textContent=all.filter(unlocked).length+' / '+all.length+' unlocked';
     $('summary').hidden=!fighter;
     tabs.setAttribute('aria-label',fighter?'Choose player':'Stage categories');
     tabs.replaceChildren();
@@ -147,7 +158,8 @@ export function setupPicker(onChange,click,wardrobe){
       draft.forEach((_,i)=>tabs.append(button('',()=>{slot=i;mark();click();})));
     }else{
       categories.forEach((cat,i)=>{
-        const count=stages.filter(s=>s.category===cat).length;
+        const list=stages.filter(s=>s.category===cat);
+        const count=list.filter(unlocked).length+'/'+list.length;
         const tab=button(shortNames[i],()=>{category=cat;fill();click();});
         const number=document.createElement('span');number.textContent=count;tab.append(number);tabs.append(tab);
       });

@@ -61,7 +61,7 @@ export function fightPlan(run){
   const song=e.id===nullCore||e.finale==='united'?'music-null-rock.mp3':bossSong?'music-'+bossSong+'.mp3':
     run.mode==='rush'||e.bossFight?'music-boss.mp3':null;
   const goal=e.bonus?jobs[e.style][1]:e.phases?.[run.phase].label||'Defeat the opposing flock';
-  const allies=e.finale==='united'?e.allies.filter(b=>b.type!==run.hero):e.allies||[];
+  const allies=e.finale==='united'?e.allies.filter(b=>b.type!==run.hero).slice(0,20):e.allies||[];
   return {title:e.title||e.name,goal,hero:run.hero,stage,song,waves:encounterRoster(e),allies};
 }
 

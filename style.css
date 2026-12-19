@@ -141,6 +141,26 @@ td:first-child{width:46%;color:#bbd1ec}
 
 
 /* Fighter and stage selection */
+#pickCount{margin-left:auto;color:#b9d3ef;text-transform:uppercase;font:italic 900 clamp(11px,1.96dvh,20px) Barlow,sans-serif}
+#cards button.hasLock img,.birdCard.hasLock img,.routeTabs .hasLock img{filter:saturate(.38) brightness(.58)}
+#cards button.hasLock,.birdCard.hasLock{background:linear-gradient(#1a2e4b,#243956);border-color:#384e6b}
+#cards button.hasLock span,.birdCard.hasLock span{color:#c2d3e7}
+.hasLock .lockIcon{position:absolute;top:0;left:0;color:var(--gold);background:#061128ec;border-radius:0 0 .46em 0;width:clamp(20px,3.7dvh,36px);height:auto;aspect-ratio:1;padding:4px;stroke-width:2.4}
+.routeTabs .hasLock .lockIcon{position:static;flex:none;background:none;width:1.14em;padding:0}
+#cards button.hasLock:is(:hover,:focus-visible),.birdCard.hasLock:is(:hover,:focus-visible){border-color:var(--gold)}
+#cards button.hasLock:is(:hover,:focus-visible) img,.birdCard.hasLock:is(:hover,:focus-visible) img{filter:none}
+#cards button:disabled{opacity:.45;cursor:default}
+#unlockInfo{width:min(92vw,32em);background:radial-gradient(ellipse at 20% 0,#264574,transparent 80%),#101d36;font-size:clamp(14px,2.25dvh,19px)}
+.unlockHead{display:flex;align-items:center;gap:1em}
+#unlockArt{width:29%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 .26em #07132c88)}
+#unlockArt.arena{object-fit:cover;border:2px solid #6386b5;border-radius:.75em}
+#unlockStatus{font:italic 900 .88em Barlow,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:#b4d9ff}
+#unlockTitle{font-size:clamp(27px,6.7vw,2.6em);margin:.16em 0 0;text-wrap:balance}
+#unlockWays{list-style:none;padding:0;margin:.8em 0 1.3em;color:#edf5ff;line-height:1.35}
+#unlockWays li{border-top:1px solid #6688ad6b;padding:.68em 0 .68em 1.25em;position:relative;text-wrap:pretty}
+#unlockWays li::before{content:'';width:.47em;height:.47em;background:var(--gold);transform:rotate(45deg);position:absolute;left:.11em;top:1.12em}
+#unlockBack{display:flex;margin:0 auto .22em;font-size:1.6em;min-width:5em}
+@media(max-height:530px) and (orientation:landscape),(max-width:450px){#pickCount{display:none}}
 #pick{--g:clamp(6px,1.15dvh,14px);width:min(95vw,121dvh,1240px);padding:clamp(12px,2.6dvh,32px);overflow:hidden;background:radial-gradient(ellipse at 25% -20%,#2b4773,transparent 73%),var(--night)}
 #pick[open]{display:flex;flex-direction:column;gap:calc(1.4 * var(--g))}
 .pickHeading,#summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}

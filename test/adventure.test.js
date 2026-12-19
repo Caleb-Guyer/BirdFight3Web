@@ -63,6 +63,8 @@ test('chapter selection, forced leads, recruits, difficulty, loss, replay and li
   let r=j.startRoute('main',0,'pigeon','hard');r.line=2;j.save();
   const line=pages(r)[2].text;
   clear(j,'tempest',2);
+  assert.throws(()=>j.startRoute('bat',0),/Locked episode/);
+  clear(j,'pelican');
   j.startRoute('bat',0);j.startRoute('pelican',0);
   j=new Journal(store);
   assert.equal(j.status,'saved');assert.equal(j.data.adventure.last,'tempest');
@@ -99,12 +101,12 @@ test('Main Adventure chapter badges and automatic skins use actual chapter compl
   assert.ok(v.owned.includes('IRONCLAD_PELICAN'));
   assert.equal(v.counts[27],0);assert.equal(v.counts[21],0);
   clear(j,'main',5);assert.equal(v.counts[20],0);assert.equal(v.counts[21],1);
-  clear(j,'main',6);assert.deepEqual(j.trade(claim,20),[{coins:320}]);
+  clear(j,'main',6);assert.deepEqual(j.trade(claim,20),[{stage:'main-cave'}]);
   clear(j,'main',14);assert.ok(!j.data.vault.owned.includes('BEACON_PIGEON'));
   clear(j,'main',15);assert.ok(j.data.vault.owned.includes('BEACON_PIGEON'));
   clear(j,'main',26);assert.equal(j.trade(claim,21),null);
   assert.ok(!j.data.vault.owned.includes('NULL_ROCK_VULTURE'));
-  clear(j,'main');assert.deepEqual(j.trade(claim,21),[{coins:420}]);
+  clear(j,'main');assert.deepEqual(j.trade(claim,21),[{stage:'main-battlefield'}]);
   clear(j,'pelican');assert.deepEqual(j.trade(claim,27),[{coins:400}]);
   const saved=new Journal(store);
   assert.ok(complete('main',saved.data.adventure.main));
@@ -115,7 +117,7 @@ test('Main Adventure chapter badges and automatic skins use actual chapter compl
 
 test('each episode pays only its own claim, with separate Noir and Ironclad unlock paths',()=>{
   const store=disk(),j=new Journal(store);
-  for(const [key,id,skin] of [['bat',26,'RESONANCE_BAT'],['pelican',27,'IRONCLAD_PELICAN'],['pigeon',25,'STORM_PIGEON']]){
+  for(const [key,id,skin] of [['pelican',27,'IRONCLAD_PELICAN'],['bat',26,'RESONANCE_BAT'],['pigeon',25,'STORM_PIGEON']]){
     clear(j,key,journeys[key].battles.length-1);
     assert.equal(j.trade(claim,id),null);
     clear(j,key);
@@ -150,7 +152,8 @@ test('previous Story stand-ins cannot buy a new claim and paid rewards are kept 
   assert.equal(j.trade(claim,25),null);
   assert.deepEqual(j.trade(claim,26),[{skin:'RESONANCE_BAT'}]);
   const next=new Journal(store);
-  assert.equal(next.data.vault.version,2);
+  assert.equal(next.data.vault.version,3);
+  assert.ok(next.data.vault.stages.includes('main-battlefield'));
   assert.ok(next.data.vault.owned.includes('BEACON_PIGEON'));
   assert.equal(next.data.vault.gear[0].pigeon,'STORM_PIGEON');
   assert.equal(next.data.coins,2701);

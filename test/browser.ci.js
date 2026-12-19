@@ -33,9 +33,100 @@ async function capture(page,name) {
   if(name.includes('roster')||name.includes('stages'))await checkPreviews(page);
   await page.screenshot({path:'captures/'+name+'.png',animations:'disabled'});
 }
+// Use the game's reward path to prepare a checkpoint for the Phoenix fights.
+async function earnPhoenix(page){
+  await page.evaluate(async()=>{
+    const {Journal}=await import('./src/progress.js');
+    const {available,packs,buy}=await import('./src/rewards.js');
+    const j=new Journal(localStorage),p=packs[4];
+    const pool=available(j.data.vault,p).filter(o=>o.group==='bird');
+    const slot=pool.findIndex(o=>o.key==='phoenix');
+    j.data.coins+=p.price;
+    const result=j.trade(buy,4,()=>(slot+.5)/pool.length);
+    if(result[0].bird!=='phoenix')throw Error('Missing guaranteed bird');
+  });
+  await page.reload();
+  await page.waitForSelector('#fight:enabled');
+}
 try {
   const page=await open({viewport:{width:1440,height:900}});
   await capture(page,'menu');
+  assert.equal(await page.textContent('#stage strong'),'Big Forest');
+  await page.click('#player1');
+  assert.equal(await page.locator('#cards .hasLock').count(),15);
+  await capture(page,'locked-roster');
+  await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
+  await page.waitForSelector('#unlockInfo[open]');
+  assert.match(await page.textContent('#unlockWays'),/Cut the Lock/);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.textContent('#fighterTitle'),'Eagle');
+  await page.click('#tabs button:last-child');await page.click('[data-choice=bat]');
+  await page.locator('#unlockArt').evaluate(img=>img.decode());
+  assert.match(await page.textContent('#unlockWays'),/Vine Swinger/);
+  await capture(page,'unlock-fighter');
+  await page.click('#unlockBack');
+  assert.equal(await page.textContent('#fighterTitle'),'Penguin');
+  for(let i=0;i<8;i++){
+    await page.click('[data-choice=random]');
+    assert.equal(await page.locator('#cards .hasLock[aria-pressed=true]').count(),0);
+  }
+  await page.click('#cancelPick');
+  await page.click('#stage');
+  assert.equal(await page.locator('#cards .hasLock').count(),17);
+  await capture(page,'locked-stages');
+  await page.click('[data-choice=main-battlefield]');
+  assert.match(await page.textContent('#unlockWays'),/Story Keeper/);
+  await page.locator('#unlockArt').evaluate(img=>img.decode());
+  await capture(page,'unlock-stage');
+  await page.click('#unlockBack');
+  await page.locator('#tabs button').last().click();
+  assert.equal(await page.isDisabled('[data-choice=random]'),true);
+  await page.click('[data-choice=variant-heartbloom-sanctuary]');
+  assert.match(await page.textContent('#unlockWays'),/Hummingbird/);
+  await page.click('#unlockBack');await page.click('#cancelPick');
+  assert.equal(await page.textContent('#stage strong'),'Big Forest');
+  await page.click('#shop');await page.click('[data-page=challenges]');
+  assert.equal(await page.locator('[aria-label="Tournament fighter"] option').count(),8);
+  await page.click('[data-challenge=trial]');
+  assert.equal(await page.textContent('#unlockTitle'),'Phoenix');
+  await page.click('#unlockBack');await page.click('#exitVault');
+
+  // Claim Battlefield, open a guaranteed fighter pack, then reload this save.
+  await page.evaluate(async()=>{
+    const {Journal}=await import('./src/progress.js');
+    const j=new Journal(localStorage);
+    j.data.adventure.main.cleared=27;j.data.coins=5700;j.save();
+  });
+  await page.reload();await page.click('#achievements');
+  assert.match(await page.textContent('[data-award="21"] .prizeText'),/Battlefield/);
+  await page.click('[data-award="21"] button');
+  await page.waitForSelector('[data-reward=main-battlefield]');
+  await page.click('[data-page=shop]');await page.click('[data-pack="4"]');
+  assert.equal(await page.locator('.loot[data-card=main-prison]').count(),1);
+  await page.click('[data-card=phoenix]');await page.click('#unlockBack');
+  await page.evaluate(async()=>Promise.all([...document.querySelectorAll('.loot img')].map(i=>i.decode())));
+  await capture(page,'unlock-pack');
+  await page.click('#purchase');
+  const earned=await page.getAttribute('.prizes .prize:first-child','data-reward');
+  assert.ok(earned&&!earned.startsWith('main-'));
+  await page.evaluate(async()=>Promise.all([...document.querySelectorAll('.prize img')].map(i=>i.decode())));
+  await capture(page,'unlock-reveal');
+  await page.reload();await page.click('#player1');
+  assert.equal(await page.locator('#cards .hasLock').count(),14);
+  assert.ok(await page.locator('[data-choice="'+earned+'"]:not(.hasLock)').count());
+  await page.click('#cancelPick');
+  // Fill the remaining pack pool for free selection in the match checks.
+  await page.evaluate(async()=>{
+    const {Journal}=await import('./src/progress.js');
+    const {available,packs,buy}=await import('./src/rewards.js');
+    const j=new Journal(localStorage);
+    if(!j.data.vault.stages.includes('main-battlefield')||j.data.coins!==0)throw Error('Unlock did not persist');
+    j.data.coins=100000;
+    while(available(j.data.vault,packs[1]).length)if(!j.trade(buy,1,()=>.45))throw Error('Pack failed');
+  });
+  await page.reload();await page.click('#stage');await page.click('[data-choice=main-battlefield]');
+  await page.waitForSelector('#fight:enabled');
+  assert.equal(await page.textContent('#stage strong'),'Battlefield');
   await page.click('header .controls');
   await capture(page,'guide');
   await page.keyboard.press('Escape');
@@ -145,6 +236,17 @@ try {
   await capture(mobile,'mobile');
   await mobile.tap('#player2');
   await mobile.tap('[data-choice="titmouse"]');
+  assert.match(await mobile.textContent('#unlockWays'),/Hummingbird/);
+  await capture(mobile,'unlock-mobile');
+  await mobile.tap('#unlockBack');await mobile.tap('#cancelPick');
+  await mobile.evaluate(async()=>{
+    const {Journal}=await import('./src/progress.js');
+    const j=new Journal(localStorage),r=j.start('classic',0,'hummingbird');
+    for(let i=0;i<8;i++)j.resolve(r,{winner:0,time:1200,ticks:3600,remaining:80,count:3});
+    j.advanceScene(r);
+  });
+  await mobile.reload();await mobile.tap('#player2');
+  await mobile.tap('[data-choice="titmouse"]');
   await capture(mobile,'mobile-roster');
   await mobile.tap('#done');
   await mobile.tap('#stage');
@@ -220,6 +322,9 @@ try {
   await solo.keyboard.press('Escape');
   await solo.click('#menu');
   await tab(solo,'classic');
+  await solo.click('[data-bird=phoenix]');
+  assert.equal(await solo.textContent('#unlockTitle'),'Phoenix');
+  await solo.click('#unlockBack');
   await solo.click('[data-bird=shoebill]');
   await soloShot(solo,'classic');
   await solo.click('#begin');
@@ -230,6 +335,9 @@ try {
   await solo.keyboard.press('Escape');
   await solo.click('#menu');
   await tab(solo,'rush');
+  await solo.click('[data-bird=phoenix]');
+  await solo.click('#unlockBack');
+  await earnPhoenix(solo);await tab(solo,'rush');
   await solo.click('[data-bird=phoenix]');
   await soloShot(solo,'rush');
   await solo.click('#begin');
@@ -341,6 +449,17 @@ try {
   const line=await trip.textContent('.dialogue');
   assert.match(line,/Carrion Court/);
   await tab(trip,'episodes');
+  await trip.click('[data-route=bat]');
+  assert.match(await trip.textContent('#unlockWays'),/Pelican Episode/);
+  await trip.click('#unlockBack');
+  await trip.evaluate(async()=>{
+    const {Journal}=await import('./src/progress.js');
+    const j=new Journal(localStorage);j.data.vault.counts[16]=8;j.save();
+  });
+  await trip.reload();await tab(trip,'episodes');await trip.click('#achievements');
+  await trip.click('[data-award="16"] button');
+  await trip.waitForSelector('[data-reward=bat]');await trip.click('#exitVault');
+  await trip.waitForSelector('[data-route=bat]:not(.hasLock)');
   await trip.click('[data-route=bat]');await trip.click('#begin');
   await trip.click('#nextLine');
   await soloShot(trip,'echo-bat');
@@ -481,6 +600,7 @@ try {
   await capture(store,'king-mirror');
   await store.keyboard.press('Escape');
   await store.click('#menu');
+  await earnPhoenix(store);
   await store.click('#shop');
   await store.click('[data-page=challenges]');
   await vaultShot(store,'challenges');

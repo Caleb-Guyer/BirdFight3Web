@@ -53,7 +53,7 @@ const address=r=>r.mode==='story'?missions[r.index].id:r.hero;
 const bounded=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
 function verify(d){
   if(d?.version!==1||!bounded(d.coins,1e10)||!levels.includes(d.story.level))return false;
-  if(!validVault(d.vault)||!validRoutes('adventure',d.adventure)||!validRoutes('episodes',d.episodes))return false;
+  if(!validVault(d.vault)||!validRoutes('adventure',d.adventure,d.vault)||!validRoutes('episodes',d.episodes))return false;
   const s=d.story;
   if(!byId.has(s.last)||!Array.isArray(s.cleared)||!Array.isArray(s.recruits)||
       s.cleared.some((id,i)=>missions[i]?.id!==id)||s.recruits.some(x=>!Object.hasOwn(classic,x)))return false;
@@ -98,19 +98,23 @@ export class Journal{
         const d=JSON.parse(this.raw);
         // Upgrade the decoded copy only. An invalid save stays on disk untouched.
         if(d.vault===undefined)d.vault=newVault();
-        else if(d.vault.version===1)upgradeVault(d.vault);
+        else if([1,2].includes(d.vault.version))upgradeVault(d.vault);
         for(const mode of ['adventure','episodes'])if(d[mode]===undefined)d[mode]=newRoutes(mode);
         if(!verify(d))throw new Error('Unknown save');
         this.data=d;
       }
     }catch{this.status=this.raw?'invalid':'unavailable';}
     reconcile(this.data);
+    this.collection=new Set([...this.data.vault.birds,...this.data.vault.stages]);
     this.unlocked=new Set(awards.filter(a=>earned(this.data.vault,a)).map(a=>a.id));
   }
   notify(){
     const fresh=awards.filter(a=>!this.unlocked.has(a.id)&&earned(this.data.vault,a));
     for(const a of fresh)this.unlocked.add(a.id);
-    for(const fn of this.listeners)fn(fresh);
+    const {birds,stages}=this.data.vault;
+    const added=[...birds,...stages].filter(key=>!this.collection.has(key));
+    for(const key of added)this.collection.add(key);
+    for(const fn of this.listeners)fn(fresh,added);
   }
   persist(data){
     if(this.status!=='saved')return false;
@@ -133,13 +137,15 @@ export class Journal{
     const candidate={...this.data,vault:structuredClone(this.data.vault)};
     candidate.vault.runs=this.data.vault.runs;
     const result=action(candidate,...args);
-    if(!result||!validVault(candidate.vault))return null;
+    if(!result)return null;
+    reconcile(candidate);
+    if(!validVault(candidate.vault))return null;
     if(!this.persist(candidate)){this.notify();return null;}
     this.data.vault=candidate.vault;this.data.coins=candidate.coins;this.notify();
     return result;
   }
   challenge(mode,hero){
-    const run=createChallenge(mode,hero);
+    const run=createChallenge(mode,hero,this.data.vault);
     this.data.vault.runs[mode]=run;this.save();return run;
   }
   // Long-running counters use deltas. Single-match goals keep a personal
@@ -193,6 +199,7 @@ export class Journal{
     this.save();return r;
   }
   start(mode,index,hero,level='normal'){
+    if(mode!=='story'&&!this.data.vault.birds.includes(hero))throw Error('Locked fighter');
     const r={mode,index,hero,level,phase:0,echo:0,line:0,elapsed:0,score:0,deaths:0,continues:0,bonus:0,intensity:5,
       part:mode==='story'?(index===0?'opening':'pre'):'fight'};
     const key=address(r),bucket=this.data[mode];

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10182d">
-  <meta name="description" content="Play Bird Fight 3 in your browser. Play The Still Sky, Classic, Boss Rush and Versus. Pick from 23 fighters and 47 stages.">
+  <meta name="description" content="Play Bird Fight 3 in your browser. Play The Still Sky, Classic, Boss Rush and Versus. Unlock 23 fighters and 47 stages.">
   <title>Bird Fight 3</title>
   <link rel="icon" type="image/png" href="assets/eagle-hero.png">
   <link rel="preload" href="assets/fonts/bangers-Bangers-Regular.ttf" as="font" type="font/ttf" crossorigin>
@@ -64,9 +64,9 @@
     </section>
     <section id="setup" aria-label="Match settings">
       <button id="stage" class="stage" aria-haspopup="dialog">
-        <img src="assets/thumbs/main-battlefield.png" alt="">
+        <img src="assets/thumbs/main-forest.png" alt="">
         <span><span class="changeStage"><svg aria-hidden="true"><use href="#grid"/></svg>Change stage</span>
-        <strong>Battlefield</strong><span class="rules">3 stocks <i></i> 2:30</span></span>
+        <strong>Big Forest</strong><span class="rules">3 stocks <i></i> 2:30</span></span>
       </button>
       <div id="launch">
         <button id="fight" class="primary" disabled><svg><use href="#go"/></svg><span>Fight!</span></button>
@@ -80,7 +80,7 @@
       </div>
     </section>
   </div>
-  <section id="battle" hidden aria-label="Battlefield match">
+  <section id="battle" hidden aria-label="Big Forest match">
     <canvas id="arena" aria-label="Knock the other fighter off the stage to win. Each fighter has three stocks."></canvas>
     <nav id="tools">
       <button class="tool" data-key="64" aria-label="Taunt">Taunt</button>
@@ -110,6 +110,7 @@
   <dialog id="pick" aria-labelledby="pickTitle">
     <div class="pickHeading">
       <h2 id="pickTitle">Choose fighter</h2>
+      <span id="pickCount"></span>
       <button id="cancelPick" class="tool" aria-label="Cancel selection"><svg><use href="#x"/></svg></button>
     </div>
     <div id="tabs" role="group"></div>
@@ -120,6 +121,17 @@
       <button class="tool" id="pickSkin" aria-haspopup="dialog">Skins</button>
       <button class="primary" id="done">Done<svg><use href="#next"/></svg></button>
     </div>
+  </dialog>
+  <template id="lockIcon"><svg class="lockIcon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7 10V7a5 5 0 0 1 10 0v3"/><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M12 15v2"/>
+  </svg></template>
+  <dialog id="unlockInfo" aria-labelledby="unlockTitle" aria-describedby="unlockWays">
+    <div class="unlockHead">
+      <img id="unlockArt" alt="">
+      <div><span id="unlockStatus"></span><h2 id="unlockTitle"></h2></div>
+    </div>
+    <ul id="unlockWays"></ul>
+    <form method="dialog"><button id="unlockBack" autofocus class="primary">Back</button></form>
   </dialog>
   <dialog id="vault" aria-label="Shop and rewards">
     <div class="vaultHead">
