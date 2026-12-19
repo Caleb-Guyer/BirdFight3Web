@@ -99,6 +99,10 @@ function start() {
   document.activeElement?.blur();
   clearInput();
   game=new Match(mode,Math.floor(Math.random()*4294967296),selection.pair.map(b=>b.key),selection.stage.key);
+  // Labels are chosen at kickoff because the opponent can switch between CPU
+  // and P2 without triggering a reload of the artwork.
+  renderer.images.names=game.birds.map(b=>game.keys[0]===game.keys[1]?
+    (b.id?$('rival').textContent:'P1')+' '+b.profile.name:b.profile.name);
   $('battle').hidden=false; $('home').hidden=true; $('overlay').hidden=true;
   $('tools').hidden=false; $('touch').hidden=false;
   renderer.resize();renderer.reset();
@@ -120,9 +124,10 @@ function panel(next) {
   $('overlay').hidden=false; $('tools').hidden=true; $('touch').hidden=true;
   const over=next==='over';
   const [a,b]=game.birds;
-  $('result').textContent=over?game.birds[game.winner].profile.name+' wins!':'Paused';
+  const names=renderer.images.names;
+  $('result').textContent=over?names[game.winner]+' wins!':'Paused';
   $('outcome').textContent=over?'Match over':game.arena.data.name;
-  $('stats').textContent=a.profile.name+' '+a.stocks+'  •  '+b.stocks+' '+b.profile.name;
+  $('stats').textContent=names[0]+' '+a.stocks+'  •  '+b.stocks+' '+names[1];
   $('resume').textContent=over?'Rematch':'Resume';
   $('retry').hidden=over;
   $('resume').focus({preventScroll:true});
@@ -253,7 +258,7 @@ async function load(){
       document.fonts.ready
     ]);
     if(ticket!==generation)return;
-    renderer=new Renderer($('arena'),{0:left,1:right,'0hero':lHero,'1hero':rHero,island,names:pair.map(b=>b.name)});
+    renderer=new Renderer($('arena'),{0:left,1:right,'0hero':lHero,'1hero':rHero,island});
     title.textContent='Fight!';fight.onclick=start;
   }catch{
     if(ticket!==generation)return;
@@ -261,6 +266,8 @@ async function load(){
     message('Could not load the fighters or stage. Try again.');
   }
   fight.disabled=false;
+  if(ticket>1&&!guide.open&&!$('pick').open&&document.activeElement?.matches('.seat,#stage,body'))
+    fight.focus({preventScroll:true});
 }
 setupPicker(load,()=>sound('click'));
 audioState();resize();load();

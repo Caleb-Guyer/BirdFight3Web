@@ -73,3 +73,44 @@ test('all arenas complete a CPU match without invalid physics',()=>{
     assert.ok(m.winner===0||m.winner===1,s.name);
   }
 });
+
+test('every CPU can navigate from spawn and land a hit on an idle opponent on each layout',()=>{
+  for(const [i,s] of stages.entries())for(const cpu of birds){
+    const m=new Match('normal',56+i,['eagle',cpu.key],s.key);
+    let hit=false;
+    for(let t=0;t<1650&&!hit;t++){
+      m.step();
+      // Stage damage alone does not count as reaching the player.
+      hit=m.events.some(e=>e.id===0 && e.kind==='hit' && e.detail.type);
+    }
+    assert.ok(hit,cpu.name+' on '+s.name);
+  }
+});
+test('wind, magnets, launch plates, portals and presses follow stage-specific cycles',()=>{
+  const setup=key=>new Match('local',7,['pigeon','eagle'],key);
+  const wind=setup('main-glasswind-causeway');
+  wind.ticks=299;wind.step();assert.equal(wind.arena.gust,1);assert.equal(wind.birds[0].vx,0);
+  wind.ticks=359;wind.step();assert.equal(wind.arena.gust,2);assert.ok(wind.birds[0].vx>0);
+  wind.ticks=839;wind.step();assert.equal(wind.arena.gust,-2);assert.ok(wind.birds[0].vx<0);
+  const mag=setup('main-carrion-exchange');
+  mag.ticks=289;mag.step();assert.ok(mag.birds[0].vx>0&&mag.birds[1].vx<0);
+  const plate=setup('main-resonance-hall'),b=plate.birds[0];
+  b.x=0;tick(plate,37);assert.ok(b.floor);plate.step();assert.ok(!b.floor&&b.vy<0);
+  const gate=setup('main-worldseam'),p=gate.birds[0];
+  p.x=-1550;gate.step();assert.equal(p.x,1385);assert.ok(p.portal);
+  const press=setup('variant-obsidian-foundry'),v=press.birds[0];
+  v.x=0;press.ticks=178;press.step();assert.equal(v.percent,0);
+  press.step();assert.equal(v.percent,8);assert.ok(v.vy<0);
+});
+test('a rider follows a swinging platform and snowbanks break independently',()=>{
+  const m=new Match('local',7,['pigeon','bat'],'variant-sorting-floor');
+  const p=m.arena.moving[0],b=m.birds[0];
+  Object.assign(b,{floor:p,x:(p.left+p.right)/2,y:p.y});
+  tick(m,40);assert.notEqual(p.left,p.base);assert.equal(b.floor,p);
+  assert.ok(Math.abs(b.x-(p.left+p.right)/2)<.01);
+  const snow=new Match('local',7,['pigeon','bat'],'main-frostbite-fjord');
+  const banks=snow.arena.banks;
+  snow.birds[0].x=-164;
+  for(let i=0;i<4;i++){snow.step(ATTACK);tick(snow,38);}
+  assert.ok(banks[1].hp<=0 && banks[0].hp>0 && banks[2].hp>0);
+});

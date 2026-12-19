@@ -14,7 +14,7 @@ const tips={
   rooster:'Call chicks to strengthen your toss or give Coop Boost extra lift.',
   roadrunner:'Build momentum by running, then spend it on a blitz or ricochet.',
   penguin:'Hold Special to charge Belly Slide. Use Iceberg near a Snow Fort to launch it.',
-  shoebill:'Face your rival for Death Stare. Time Statue Counter just before a hit.',
+  shoebill:'Death Stare catches a rival facing away. Time Statue Counter just before a hit.',
   mockingbird:'Place Forest Lounge near your rival to copy their neutral special.',
   razorbill:'Charge Razor Storm for more blades. Land to reset your aerial slash.',
   grinchhawk:'Set a Fake Present in your rival’s path.',

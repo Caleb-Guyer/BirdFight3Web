@@ -17,7 +17,7 @@ function fighter(id,key,arena) {
   return {
     id,key,profile,...arena.starts[id],facing:sign, vx:0, vy:0,
     flying:key==='bat'||key==='pterodactyl',ice:key==='penguin',
-    resource:key==='opiumbird'?60:0, cargo:0, followers:key==='rooster'?1:0,
+    resource:key==='opiumbird'?60:0, cargo:0, followers:key==='rooster'?1:0, airCut:false,
     mark:0,slow:0,brittle:0,momentum:0,anchor:null,copy:null,haste:0,hang:0,
     portal:0,wind:0,shock:0,plate:0,plateWait:0,ledgeSide:0,skip:null,
     stocks:STOCKS, percent:0, ult:0, shield:60, guarding:false, parry:0, regen:0,
@@ -80,9 +80,41 @@ export class Match {
     const away=toward===LEFT?RIGHT:LEFT;
     const a=this.arena, support=b.floor||a.surface(b.x,b.y);
     const nearEdge=support && !a.surface(b.x+Math.sign(b.x-a.center)*110,support.y);
-    const offstage=!support || (support.y-b.y>470 && b.vy>0);
+    const offstage=!support;
     if(b.held) return this.ticks%2?ATTACK:UP;
     if(b.ledge) return (b.ledgeSide>0?LEFT:RIGHT)|UP;
+    if(b.floor && !b.move && !b.stun && a.banks.some(bank=>bank.hp>0 &&
+       (bank.x-b.x)*dx>0 && Math.abs(bank.x-b.x)<Math.min(d,bank.w/2+90))){
+      return toward|((b.last&ATTACK)?0:ATTACK);
+    }
+    // Cross split decks before choosing short-range attacks. A far-away
+    // street or jungle floor under a gap is not a safe drop to the opponent.
+    if(!a.classic && !b.stun && !o.respawn && o.floor && b.floor!==o.floor) {
+      const target=o.floor;
+      const edge=clamp(b.x,target.left+24,target.right-24);
+      const gap=Math.abs(edge-b.x), steer=gap>2?(edge>b.x?RIGHT:LEFT):toward;
+      if(b.floor && !b.move && !b.lag && gap>35 && d<1150 && Math.abs(dy)<465){
+        const run=dx<0?b.x-b.floor.left:b.floor.right-b.x;
+        if(run>38)return toward;
+        return toward|((b.last&UP)?0:UP);
+      }
+      if(!b.floor && gap>2 && gap<690 && d<1050 && dy<480){
+        if(b.move || b.lag)return steer;
+        if(b.flying)return steer|(dy<65?UP:0);
+        if(b.vy<0)return steer|((b.last&UP)&&dy<140?UP:0);
+        if(dy>80 && gap<b.profile.speed*1.7*Math.sqrt(2*dy/.75))return steer;
+        if(b.double)return steer|((b.last&UP)?0:UP);
+        if(b.canRise && b.ult<100 && dy<74)return steer|UP|SPECIAL;
+        return steer;
+      }
+      if(gap<=2 && dy<-148 && !b.move && !b.lag){
+        const align=d>44?toward:0;
+        if(b.floor)return align|((b.last&UP)?0:UP);
+        if(b.vy<0)return align|UP;
+        if(b.double)return align|((b.last&UP)?0:UP);
+        if(b.canRise && b.ult<100)return align|UP|SPECIAL;
+      }
+    }
     if(offstage && !b.stun) {
       const target=a.recovery(b);
       const drift=target.x>b.x?RIGHT:LEFT;
@@ -141,8 +173,11 @@ export class Match {
       else if(!b.cooldown.side && (this.forts[b.id] || roll<.38)) mask=toward|SPECIAL;
       else if(!b.cooldown.neutral && roll<.57 && b.facing===Math.sign(dx)) mask=SPECIAL;
       else if(roll>.94 && b.floor) mask|=UP;
-    } else if(d<145 && Math.abs(dy)<115) mask=toward|ATTACK;
-    else if(!b.floor && dy>125 && d<110) mask=DOWN|SPECIAL;
+    } else if(d<137 && Math.abs(dy)<92) mask=toward|ATTACK;
+    else if(!b.floor && dy>125 && d<110){
+      mask=DOWN;
+      if(!b.cooldown.down && ['eagle','penguin','kiwi','pigeon','falcon','phoenix','bat'].includes(b.key))mask|=SPECIAL;
+    }
     if (mask & b.last & actions) { b.nextAI=this.ticks+2; mask &= ~actions; }
     b.ai=mask;
     return mask;

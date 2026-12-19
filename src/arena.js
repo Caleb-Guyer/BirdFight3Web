@@ -5,7 +5,6 @@ export const covers=(p,x)=>x>=p.left-20 && x<=p.right+20;
 const TAU=2*Math.PI;
 const abs=Math.abs;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
-const center=p=>(p.left+p.right)/2;
 
 // Spawn on the principal fighting surface. Traversal courses use the middle
 // section of their route, and split decks start the two players on opposite sides.
@@ -53,20 +52,26 @@ export class Arena {
       this.fields.push({kind,x:x-3000,y:y-this.origin,w,h,delay,period,warning,live,phase:-1});
     };
     if(key==='main-signal-spire') [1060,1510,1930].forEach((y,i)=>field('shock',3000,y,4640,44,90+80*i,240,60,42));
-    if(stage.base==='stormglass-refinery') [1350,3000,4555].forEach((x,i)=>field('shock',x,i===1?1330:1640,[1180,1680,1370][i],48,110+72*i,238,58,38));
+    if(stage.base==='stormglass-refinery') [1350,3000,4555].forEach((x,i)=>{
+      const offset=key==='variant-eye-of-the-supercell'?28:0;
+      field('shock',x,(i===1?1330:1640)-offset,[1180,1680,1370][i],48,110+72*i,238,58,38);
+    });
     if(key==='main-ashfall-cathedral'||key==='variant-ashfall-rebirth') [1580,3000,4420].forEach((x,i)=>{
       const h=i===1?830:700;
       field('fire',x,(key==='main-ashfall-cathedral'?(i===1?2012:2262):2100)-h/2,i===1?356:284,h,110+i*100,300,64,40);
     });
-    if(key==='main-midnight-workshop'||key==='variant-obsidian-foundry'){
-      const obs=key==='variant-obsidian-foundry';
-      (obs?[1500,3000,4500]:[2050,3950]).forEach((x,i)=>field('press',x,1880,220,480,100+i*92,282,58,27));
-    }
+    if(key==='main-midnight-workshop')for(const x of [2050,3950])field('press',x,1300,290,1740,280,420,60,28);
+    if(key==='variant-obsidian-foundry') [1500,3000,4500].forEach((x,i)=>
+      field('press',x,this.origin-105,410,390,228-120*i,360,72,26));
+    this.gust=0;this.magnet=0;
+    this.magnets=stage.base==='carrion-exchange'&&key!=='variant-reclamation-core'?[-1550,0,1550]:[];
     if(key==='main-dock')this.levers.push({x:1250,y:1420-this.origin,cool:0});
     if(key==='main-prison')for(const x of [-1740,1740])this.levers.push({x,y:0,cool:0});
-    this.plates=key==='main-resonance-hall'?[-1300,0,1300]:[];
+    this.plates=key==='main-resonance-hall'?[-1620,0,1620]:[];
     this.gates=key==='main-worldseam'?[-1550,1550]:[];
-    this.banks=key==='main-frostbite-fjord'?[-1220,1220].map(x=>({x,hp:38})): [];
+    this.banks=key==='main-frostbite-fjord'?[
+      {x:-1295,w:190,h:66,hp:42},{x:-5,w:250,h:76,hp:54},{x:1230,w:220,h:68,hp:48}
+    ]:[];
   }
   surface(x,y,skip=null) {
     let best=null;
@@ -101,6 +106,14 @@ export class Arena {
     return false;
   }
   tick(game) {
+    if(this.key==='main-glasswind-causeway'){
+      const phase=game.ticks%480;
+      this.gust=(Math.floor(game.ticks/480)%2?-1:1)*(phase<300||phase>=440?0:phase<360?1:2);
+    }
+    if(this.magnets.length){
+      const phase=game.ticks%360;
+      this.magnet=phase<218||phase>=326?0:phase<290?1:2;
+    }
     for(const p of this.moving){
       const [length,angle,period,offset]=p.swing;
       const phase=angle*Math.sin(TAU*(game.ticks+offset)/period);
@@ -130,25 +143,52 @@ export class Arena {
         else {b.flight=0;b.canRise=b.double=true;b.percent=Math.max(0,b.percent-10);}
         game.emit('spawn',b);
       }
-      if(this.gates.length && !b.portal && abs(abs(b.x)-1550)<125 && abs(b.y-40+120)<210) {
-        b.x=-b.x;b.portal=48; b.floor=null;
+      if(this.gates.length && !b.portal && ((abs(b.x)-1550)/125)**2+((b.y+80)/210)**2<=1) {
+        b.x=-Math.sign(b.x)*1385;b.y=clamp(b.y,-227,67);b.portal=42;b.floor=null;
         game.emit('lift',b);
       }
-      if(this.key==='main-silent-amphitheater' && b.stun && abs(b.x)<420)b.vx*=.965;
+      if(this.key==='main-silent-amphitheater' && b.stun && (b.x/570)**2+((b.y+330)/390)**2<=1){
+        b.vx*=.987;if(b.vy<0)b.vy*=.994;
+      }
+      if(abs(this.gust)===2 && b.y<=110) {
+        const exposure=b.floor?.36:.84+.3*clamp((40-b.y)/900,0,1);
+        b.vx=clamp(b.vx+this.gust*.07*exposure,-15.5,15.5);
+      }
+      if(this.magnet===2 && b.y<=120){
+        for(const x of this.magnets)if(abs(x-b.x)<=700){
+          b.vx=clamp(b.vx+clamp((x-b.x)*.0028,-1.55,1.55),-18,18);
+          b.vy=Math.max(-16,b.vy-.08);
+          if(!b.plateWait && abs(x-b.x)<125){
+            b.stun=Math.max(5,b.stun);b.plateWait=24;
+          }
+        }
+      }
+      if(this.key==='variant-peregrine-run' && !b.floor){
+        const y=b.y-40+this.origin,x=b.x+3000;
+        const lane=(y>=1580&&((x>=900&&x<=2140)||(x>=3780&&x<=5200)))||
+          (y>=950&&y<=1640&&abs(b.x)<=1200);
+        const dir=Number(!!(b.last&2))-Number(!!(b.last&1));
+        if(lane&&dir&&dir*b.vx>=0)b.vx=clamp(b.vx+dir*.26,-17.5,17.5);
+      }
       if(this.key==='main-midnight-workshop' && b.floor && abs(b.y)<3 && abs(b.x)>120)b.x-=Math.sign(b.x)*1.15;
-      if(this.plates.length && b.floor && b.y===0 && !b.plateWait && this.plates.some(x=>abs(x-b.x)<105)){
+      if(this.plates.length && b.floor && b.y===0 && !b.plateWait && this.plates.some(x=>abs(x-b.x)<=155)){
         b.plate=(b.plate||0)+1;
-        if(b.plate>=42){b.plate=0;b.plateWait=110;b.vy=-31;b.floor=null;b.double=true; game.emit('lift',b);}
+        if(b.plate>=38){b.plate=0;b.plateWait=110;b.vy=-13.6;b.floor=null;b.double=true; game.emit('lift',b);}
       }else b.plate=0;
       for(const f of this.fields)if(f.phase>=f.warning && f.phase<f.warning+f.live &&
         abs(b.x-f.x)<f.w/2+23 && abs(b.y-40-f.y)<f.h/2+30){
-        this.hurt(game,b,f.kind==='press'?14:9,f.kind==='fire'?-24:-15);
+        const damage=this.key==='variant-obsidian-foundry'||this.data.base==='stormglass-refinery'?8:9;
+        this.hurt(game,b,damage,f.kind==='fire'?-24:f.kind==='press'?-8:-11);
       }
-      for(const bank of this.banks)if(bank.hp>0&&abs(b.x-bank.x)<85&&b.y>-80){
-        if(b.stun || b.move?.type==='rush' || b.move?.type==='slide' || b.move?.type==='drive')bank.hp=0;
-        else if(b.move?.type==='attack')bank.hp-=9;
-        if(bank.hp<=0)game.emit('ice',b);
-        else b.x=bank.x+85*(Math.sign(b.x-bank.x)||1);
+      for(const bank of this.banks)if(bank.hp>0 && b.y>=-bank.h && b.y<72){
+        const dx=bank.x-b.x, edge=bank.w/2+32;
+        if(b.move?.type==='attack'&&b.move.t===b.move.startup && dx*b.facing>0 && abs(dx)<edge+106)
+          bank.hp-=b.profile.power*2;
+        if(abs(dx)<edge){
+          if(b.stun||['rush','slide','drive'].includes(b.move?.type))bank.hp=0;
+          else if(bank.hp>0){b.x=bank.x-edge*(Math.sign(dx)||1);b.vx=0;}
+        }
+        if(bank.hp<=0)game.emit('ice',b,'',bank.x,-32);
       }
       for(const lever of this.levers)if(!lever.cool && abs(b.x-lever.x)<96 && abs(b.y-lever.y)<88 && (b.last&32)){
         lever.cool=720;
@@ -162,7 +202,7 @@ export class Arena {
   hurt(game,b,dmg,vy) {
     if(b.shock||b.invuln||b.guarding)return;
     b.shock=52;b.stun=18;b.percent+=dmg;b.flash=6;b.vy=vy;b.vx+=Math.sign(b.x||1)*4;b.floor=null;
-    b.move=null; b.jump=b.dash=0;
+    b.move=null; b.jump=b.dash=b.hang=0;
     game.emit('hit',b,{dealt:dmg,speed:13,dir:Math.sign(b.x)});
   }
 }

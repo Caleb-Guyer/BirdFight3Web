@@ -120,6 +120,15 @@ try {
   assert.equal(await page.getAttribute('[data-choice="phoenix"]','data-badge'),'P1 + P2');
   await page.keyboard.press('Escape');
   assert.equal(await page.textContent('#player2 .name span'),'Pterodactyl');
+  await page.click('#player2');
+  await page.click('[data-choice="phoenix"]');
+  await page.click('#done');
+  await page.waitForSelector('#fight:enabled');
+  await page.waitForSelector('#fight:focus');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#arena:visible');
+  await page.keyboard.press('Escape');
+  assert.match(await page.locator('#stats').textContent(),/P1 Phoenix.*P2 Phoenix/);
   await page.close();
   const mobile=await open({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await capture(mobile,'mobile');

@@ -219,6 +219,16 @@ function terrain(c,a,t) {
   for(const p of a.moving){
     const [length]=p.swing,x=(p.left+p.right)/2;
     segment(c,p.vine?'#619d54':'#e5b668',p.base+(p.right-p.left)/2,p.rest-length,x,p.y,7);
+    if(p.vine){
+      for(let j=1;j<6;j++){
+        const a=j/6,dx=j%2?12:-12;
+        circle(c,j%2?'#9fcc58':'#548241',p.base+36+(x-p.base-36)*a+dx,p.rest-length+(p.y-p.rest+length)*a,18,8);
+      }
+    }else{
+      c.fillStyle='#27353f';c.fillRect(p.left,p.y,p.right-p.left,p.h);
+      c.lineWidth=6;c.strokeStyle='#aa8860';c.strokeRect(p.left,p.y,p.right-p.left,p.h);
+      for(let u=p.left+45;u<p.right;u+=75)circle(c,'#8a9caa',u,p.y+p.h*.55,10);
+    }
     segment(c,ink,p.left,p.y+5,p.right,p.y+5,14);
     segment(c,p.vine?'#bfea79':'#ffce56',p.left,p.y,p.right,p.y,6);
   }
@@ -246,17 +256,40 @@ function terrain(c,a,t) {
       for(let i=0;i<40;i++)segment(c,white,x+f.w*i/40,f.y+Math.cos(i*7+t*39)*15,x+f.w*(i+1)/40,f.y+Math.cos((i+1)*7+t*39)*15,6);
     }else if(live && f.kind==='press'){
       c.fillStyle='#302e48';c.fillRect(x,y,f.w,f.h-26);
-      for(let u=0;u<5;u++)poly(c,gold,[x+u*44,y+f.h-50,x+22+u*44,y+f.h-50,x+44+u*44,y+f.h-22,x+22+u*44,y+f.h-22]);
+      for(let u=x;u<x+f.w-42;u+=44)poly(c,gold,[u,y+f.h-50,u+22,y+f.h-50,u+44,y+f.h-22,u+22,y+f.h-22]);
     }else if(live)for(let i=0;i<9;i++){
       const fx=x+(i+.5)*f.w/9;
       poly(c,i%2?'#ffb131':'#ff7627',[fx-24,y+f.h,fx,y+92*Math.sin(t*24+i)+102,fx+24,y+f.h]);
-    }else label(c,'!',f.x,f.y,56,gold);
+    }else label(c,'!',f.x,Math.min(f.y+f.h/2-50,f.y+665),56,gold);
+  }
+  if(a.gust){
+    const dir=Math.sign(a.gust),active=Math.abs(a.gust)===2;
+    const color=active?'#bffbffb8':'#ffe06e99';
+    for(let i=0;i<72;i++){
+      const x=dir*((i*379+t*(active?940:70))%6000-3000);
+      const y=-(i*197%840)-40;
+      if(active)segment(c,color,x-dir*105,y,x,y,2);
+      poly(c,color,[x,y,x-dir*16,y-7,x-dir*11,y,x-dir*16,y+7]);
+    }
+  }
+  if(a.magnet)for(const x of a.magnets){
+    const color=a.magnet===2?'#82fff2':'#ffc245';
+    for(let i=0;i<10;i++){
+      const dx=((t*(a.magnet===2?620:100)+i*51)%480)+33;
+      const y=-68-(i*153%540);
+      for(const dir of [-1,1]){
+        const px=x+dir*(525-dx);
+        poly(c,color,[px,y,px+dir*26,y-12,px+dir*18,y,px+dir*26,y+12]);
+      }
+    }
+    segment(c,color+'99',x,-690,x,-35,3);
+    ring(c,x,-80,55+12*Math.sin(t*15),5,color);
   }
   for(const x of a.gates){
     circle(c,'#8aacff44',x,-120,119,200);
     c.beginPath();c.ellipse(x,-120,112+6*Math.sin(t*5),196,.05,0,tau);c.strokeStyle='#a6faff';c.lineWidth=6;c.stroke();
   }
-  for(const x of a.plates)segment(c,gold,x-110,-5,x+110,-5,7);
+  for(const x of a.plates)segment(c,gold,x-155,-5,x+155,-5,7);
   for(const l of a.levers)if(!l.cool){
     circle(c,'#101d30dd',l.x,l.y-124,25);label(c,'↓',l.x,l.y-127,34,gold,'center','Barlow',0);
   }
@@ -265,7 +298,11 @@ function terrain(c,a,t) {
     label(c,p.vy?'!':p.vx>0?'»':'«',p.x,p.y,47,white);
   }
   for(const p of a.banks)if(p.hp>0){
-    circle(c,'#c4ebff',p.x,-24,58,34);circle(c,white,p.x,-46,47,33);
+    const r=p.w/2;
+    circle(c,'#91c8e8',p.x,-p.h*.36,r,p.h*.46);
+    circle(c,'#e4f5ff',p.x,-p.h*.44,r*.98,p.h*.43);
+    for(let j=-1;j<2;j++)circle(c,white,p.x+r*.48*j,-p.h*(j?.48:.65),r*.45,p.h*.35);
+    if(p.hp<32)poly(c,'#69a2c7',[p.x,-p.h,p.x+16,-35,p.x+4,-34,p.x+13,-4,p.x-15,-42,p.x,-45]);
   }
 }
 function drawEffect(c,e,t,color){
@@ -390,17 +427,19 @@ function hud(c,w,h,match,images,touch) {
     c.drawImage(images[b.id+'hero'],-44,-74,144,144);
     c.fillStyle='#344354'; c.fillRect(81,30,177,11);
     c.fillStyle=b.ult>=100?white:gold;c.fillRect(81,30,177*b.ult/100,11);
+    const long=b.profile.name.length>8;
     for(let i=0;i<3;i++){
-      circle(c,ink,197+i*28,-24,11);
-      if(i<b.stocks)circle(c,white,197+i*28,-24,8);
+      const u=long?271:197+i*28, v=long?i*23-21:-24;
+      circle(c,ink,u,v,11);
+      if(i<b.stocks)circle(c,white,u,v,8);
     }
     c.scale(dir,1);
     const align=b.id?'right':'left';
     const title=b.profile.name.toUpperCase();
-    label(c,title,dir*84,-25,Math.min(24,161/title.length),white,align,'Barlow',0);
+    label(c,title,dir*84,-25,Math.min(24,(long?278:161)/title.length),white,align,'Barlow',0);
     const pct=b.percent;
     label(c,pct+'%',dir*84,6,45,pct>95?'#ff6752':pct>50?'#ffb13b':white,align,'Barlow');
-    if(b.ult>=100) label(c,'ULT READY',dir*235,8,17,gold,'center','Barlow');
+    if(b.ult>=100) label(c,long?'ULT!':'ULT READY',dir*(long?227:235),8,17,gold,'center','Barlow');
     c.restore();
   }
 }
