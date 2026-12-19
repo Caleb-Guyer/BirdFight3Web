@@ -4,6 +4,8 @@ Bird Fight 3 is by Caleb-Guyer. This web edition adapts the [desktop source at 2
 
 The 23 fighters use the default vector bodies, exported offscreen through the original JavaFX drawing methods. Each sheet has eight frames per row for idle, running, rising, attack, hit, falling, dash, recovery and shield. Battlefield uses the original island and platform routines. The remaining stage art and thumbnails are offscreen renders of the desktop levels. Fighter tuning, move names and platform geometry were exported from the same version.
 
+Main Adventure, Tempest Run and the Pigeon, Bat and Pelican episodes use Bird Fight 3’s desktop chapter scripts, rosters, arena modifiers and rewards. Web dialogue scenes combine the game’s stage art with character portraits. Two episode hints were adjusted because Bat is already playable on the web.
+
 The Still Sky, Classic Mode and Boss Rush use the desktop game’s writing, encounter lineups, mission data and routes. The 81 dialogue scenes, storybook art and 23 Classic endings use stills rendered offscreen from the original artwork. Campaign music and result cues come from the same desktop soundtrack.
 
 The 50 alternate costumes and 35 achievement icons in the shop are offscreen renders from the desktop game, including the bundled Premium Pigeon atlas and the stock photo Eagle and Turkey art. The packs, reward values, Bird Coin icon and unlock descriptions are adapted from its shop and Bird Book.

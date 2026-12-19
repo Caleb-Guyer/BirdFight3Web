@@ -1,4 +1,5 @@
 import {awards,skins} from './reward-catalog.js';
+import {chapterCount,complete} from './adventure.js';
 import {birds} from './catalog.js';
 export {awards,skins};
 export const byKey=new Map(skins.map(s=>[s.key,s]));
@@ -34,18 +35,30 @@ export const packs=[
   pack('Ascendant',5700,3,{epic:10,legendary:10,classic:6},[[600,10],[900,6],[100,12]],'NOVA_PHOENIX','#ffce44')
 ];
 export function newVault(){
-  return {version:1,owned:skins.filter(s=>s.starter).map(s=>s.key),gear:[{},{}],counts:awards.map(()=>0),claimed:[],
+  return {version:2,owned:skins.filter(s=>s.starter).map(s=>s.key),gear:[{},{}],counts:awards.map(()=>0),claimed:[],
     spent:0,opened:0,trials:0,cups:0,runs:{}};
 }
 const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e11;
 const obj=o=>o&&typeof o==='object'&&!Array.isArray(o);
-export function validVault(v){
-  if(v?.version!==1||![v.spent,v.opened,v.trials,v.cups].every(valid)||!obj(v.runs))return false;
+// The shop's first release counted Still Sky missions for these medals.
+// Keep paid claims, wallet and owned outfits. Never convert Story progress
+// into an Adventure or Episode clear.
+const previousGoals={20:16,21:30,25:1,26:14,27:6};
+export function upgradeVault(v){
+  if(!validVault(v,true))throw Error('Invalid old wallet');
+  for(const id of Object.keys(previousGoals).map(Number)){
+    v.counts[id]=v.claimed.includes(id)?awards[id].goal:0;
+  }
+  v.version=2;
+}
+export function validVault(v,legacy=false){
+  const goal=i=>legacy&&previousGoals[i]||awards[i].goal;
+  if(v?.version!==(legacy?1:2)||![v.spent,v.opened,v.trials,v.cups].every(valid)||!obj(v.runs))return false;
   if(!Array.isArray(v.owned)||!v.owned.every(key=>byKey.has(key))||new Set(v.owned).size!==v.owned.length)return false;
   if(!Array.isArray(v.gear)||v.gear.length!==2||!v.gear.every(m=>obj(m)&&Object.entries(m).every(
     ([bird,key])=>v.owned.includes(key)&&byKey.get(key).bird===bird)))return false;
-  if(!Array.isArray(v.counts)||v.counts.length!==awards.length||!v.counts.every((n,i)=>valid(n)&&n<=awards[i].goal))return false;
-  if(!Array.isArray(v.claimed)||!v.claimed.every(i=>valid(i)&&awards[i]&&earned(v,awards[i]))||new Set(v.claimed).size!==v.claimed.length)return false;
+  if(!Array.isArray(v.counts)||v.counts.length!==awards.length||!v.counts.every((n,i)=>valid(n)&&n<=goal(i)))return false;
+  if(!Array.isArray(v.claimed)||!v.claimed.every(i=>valid(i)&&awards[i]&&v.counts[i]===goal(i))||new Set(v.claimed).size!==v.claimed.length)return false;
   for(const [k,r] of Object.entries(v.runs)){
     if(!['trial','cup'].includes(k)||r.mode!==k||!keys.has(r.hero)||r.part!=='fight'||!valid(r.index)||r.index>2||
       !valid(r.deaths)||r.deaths>2||r.level!=='normal'||r.intensity!==5||!valid(r.elapsed))return false;
@@ -68,11 +81,20 @@ export function reconcile(d){
   const progress=(i,n)=>v.counts[i]=Math.max(v.counts[i],Math.min(awards[i].goal,n));
   for(const s of skins)if(s.starter)grant(v,s.key);
   for(const key of clears)grant(v,classicKey(key));
-  if(story>=16)grant(v,'BEACON_PIGEON');
-  if(story===40)grant(v,'NULL_ROCK_VULTURE');
+  const chapters=chapterCount('main',d.adventure.main);
+  if(chapters>=5)grant(v,'BEACON_PIGEON');
+  if(story===40||complete('main',d.adventure.main))grant(v,'NULL_ROCK_VULTURE');
+  if(complete('tempest',d.adventure.tempest))grant(v,'IRONCLAD_PELICAN');
+  if(complete('pigeon',d.episodes.pigeon))grant(v,'NOIR_PIGEON');
+  // Sky King Eagle is also included in the desktop starting wardrobe.
+  if(complete('pelican',d.episodes.pelican))grant(v,'SKY_KING_EAGLE');
   if(v.trials)grant(v,'ASHEN_SOVEREIGN_PHOENIX');
   for(const i of [19,24,28])progress(i,clears.length);
-  for(const i of [20,21,25,26,27,34])progress(i,story);
+  progress(20,+(chapters>=2));progress(21,chapters);
+  progress(25,+complete('pigeon',d.episodes.pigeon));
+  progress(26,+complete('bat',d.episodes.bat));
+  progress(27,+complete('pelican',d.episodes.pelican));
+  progress(34,story);
   progress(22,boss.length);
   progress(23,+boss.some(b=>b.perfect||b.rank==='S'));
   progress(29,v.cups);
@@ -81,8 +103,10 @@ export function howToGet(s){
   const hints=[];
   if(s.starter)return 'Available from the start.';
   if(s.key===classicKey(s.bird))hints.push('Clear Classic with '+birds.find(b=>b.key===s.bird).name+'.');
-  if(s.key==='BEACON_PIGEON')hints.push('Finish Act V of The Still Sky.');
-  if(s.key==='NULL_ROCK_VULTURE')hints.push('Complete The Still Sky.');
+  if(s.key==='NOIR_PIGEON')hints.push('Complete the Pigeon Episode.');
+  if(s.key==='BEACON_PIGEON')hints.push('Complete Main Adventure Chapter 5, Signal of the Beacon.');
+  if(s.key==='NULL_ROCK_VULTURE')hints.push('Complete Main Adventure Chapter 9, Sky of All Wings, or finish The Still Sky.');
+  if(s.key==='IRONCLAD_PELICAN')hints.push('Finish Tempest Run.');
   if(s.key==='ASHEN_SOVEREIGN_PHOENIX')hints.push('Clear the Ashfall Trial in Challenges.');
   const reward=awards.find(a=>a.skin===s.key);
   if(reward)hints.push('Claim '+reward.name+'.');

@@ -9,12 +9,14 @@ A browser port of [Bird Fight 3](https://github.com/Caleb-Guyer/BirdFight3) for 
 Select a mode across the top of the main menu. Use the P1 controls below or the on-screen buttons.
 
 - **Story Mode** follows The Still Sky through 40 missions across 12 acts. Choose Easy, Normal or Hard, pick a lead from the mission roster, and protect allies, capture objectives, fight bosses and escape the collapsing cave. Use the left and right arrows to turn pages or select **Skip scene** to reach the next section.
+- **Adventure** has two routes. Follow Pigeon through the nine chapters of **Main Adventure** or lead Pelican through the four chapters of **Tempest Run**. Each chapter has three battles. Wins recruit birds for that route, and some fights require a specific lead. Choose a difficulty and use **Skin** to change your P1 outfit.
+- **Episodes** tells three shorter stories. Play four chapters as Pigeon, three as Bat and five as Pelican. All three birds are already available on the web. In team fights, allies can finish the battle if you fall.
 - **Classic Mode** has an eight-round route for each of the 23 fighters, including a bonus game and an illustrated ending. Intensity rises on wins and falls on losses. You can retry a fight for a 5,000-point deduction from your final score. A missed bonus still advances the run.
 - **Boss Rush** starts with three lives. Defeat the six bosses without a loss to unlock an EX fight. Your best rank and time are recorded for each fighter.
 
 ### Saving and resuming
 
-Progress saves automatically in this browser on this device. Return to the same mode and fighter or mission and choose **Continue**. Story keeps unlocked missions, recruits, difficulty, the current page and mission checkpoints. Classic and Boss Rush keep independent runs for each bird. Leaving during combat restarts from the last checkpoint or round. Restarting a run keeps completed missions and personal records.
+Progress saves automatically in this browser on this device. Return to the same mode and fighter or mission and choose **Continue**. Story keeps unlocked missions, recruits, difficulty, the current page and mission checkpoints. Adventure and Episodes remember each route's cleared fights, lead, and current dialogue line. A win is saved before the victory dialogue. You can replay any cleared battle while keeping the next one open. Classic and Boss Rush keep independent runs for each bird. Leaving during combat restarts from the last checkpoint or round. Restarting a run keeps completed missions and personal records.
 
 Saves use local storage under `birdfight3-web.campaigns.v1`. Clearing site data removes them. Private browsing can discard them when you close the window. A warning appears if saving fails or another tab has changed the save. There is no account, cloud sync or desktop save import.
 
@@ -34,9 +36,23 @@ Select a pack to inspect all eligible skins before buying. Each slot gives a dif
 
 - **Skins** lists the 50 costumes and their unlock conditions. City Pigeon, Sky King Eagle and Old Sparrow are available immediately. Equip separately for P1 and P2/CPU. Solo uses P1. You can also open **Skins** from the fighter picker to restore the original appearance.
 - **Achievements** tracks 35 goals. Claim one or all earned rewards. Already-owned rewards, including fighters and stages, pay their Bird Coin equivalent. Classic clears and Story milestones can also grant skins directly.
-- **Challenges** includes the three-fight Ashfall Trial for Ashen Sovereign Phoenix and a single-elimination tournament with eight birds for Bracket Boss. The web campaign substitutes The Still Sky milestones for the separate desktop Adventure and Episode goals. Check each achievement for its exact objective.
+- **Challenges** includes the three-fight Ashfall Trial for Ashen Sovereign Phoenix and a single-elimination tournament with eight birds for Bracket Boss. Check each achievement for its exact objective.
 
-Old web saves retain coins and runs. Previous Story, Classic and Boss Rush records count toward their milestones. Combat counters start with this update. A purchase, claim or equipment change is saved before it appears. If a newer save exists in another tab, reload to prevent overwriting that progress.
+### Adventure and Episode rewards
+
+| Clear | Reward |
+| --- | --- |
+| Main Adventure Chapter 2, Echoes Below | Claim Echoes Below for 320 Bird Coins |
+| Main Adventure Chapter 5, Signal of the Beacon | Beacon Pigeon |
+| Main Adventure Chapter 9, Sky of All Wings | Null Rock Vulture and the Story Keeper claim for 420 Bird Coins |
+| Tempest Run | Ironclad Pelican |
+| Pigeon Episode | Noir Pigeon and the Rooftop Legacy claim for Storm Pigeon |
+| Bat Episode | Claim Echo Sovereign for Resonance Bat |
+| Pelican Episode | Claim Iron Tempest for Ironclad Pelican |
+
+The Still Sky also grants Null Rock Vulture on completion. Noir Pigeon remains available from Pigeon's Classic route and eligible packs. If you already own Ironclad Pelican, claiming Iron Tempest pays 400 Bird Coins.
+
+Earlier web saves retain coins, runs, owned outfits and paid claims. The five Adventure and Episode achievements once used substitute Story goals. Unclaimed progress for those goals now comes from the corresponding routes. Paid claims stay claimed and cannot pay twice. The Still Sky keeps its own progress and achievement. A purchase, claim or equipment change is saved before it appears. If a newer save exists in another tab, reload to prevent overwriting that progress.
 
 ## Versus
 

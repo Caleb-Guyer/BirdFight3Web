@@ -44,12 +44,14 @@ test('legacy wallet, in-progress runs and records survive the shop upgrade with 
   assert.equal(j.data.coins,1537);
   assert.deepEqual(j.data.classic.runs.goose,r);
   const v=j.data.vault;
-  for(const key of ['CITY_PIGEON','OLD_SPARROW','SKY_KING_EAGLE','CLASSIC_SKIN_PENGUIN','BEACON_PIGEON','NULL_ROCK_VULTURE'])
+  for(const key of ['CITY_PIGEON','OLD_SPARROW','SKY_KING_EAGLE','CLASSIC_SKIN_PENGUIN','NULL_ROCK_VULTURE'])
     assert.ok(v.owned.includes(key),key);
   assert.ok(unclaimed(v).some(a=>a.id===23));
   assert.deepEqual(j.trade(claim,34),[{coins:500}]);
   assert.equal(j.trade(claim,34),null);
-  assert.ok(j.trade(claim,'all').length>4);
+  assert.ok(!v.owned.includes('BEACON_PIGEON'));
+  for(const i of [20,21,25,26,27])assert.equal(v.counts[i],0);
+  assert.deepEqual(j.trade(claim,'all'),[{coins:200},{coins:340},{skin:'TIDE_VULTURE'}]);
   const loaded=new Journal(d);
   assert.equal(loaded.status,'saved');assert.equal(loaded.trade(claim,'all'),null);
   assert.equal(loaded.data.coins,j.data.coins);assert.deepEqual(loaded.data.classic.runs.goose,r);

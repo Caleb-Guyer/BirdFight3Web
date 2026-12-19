@@ -319,8 +319,93 @@ try {
   assert.equal((await disk(late)).story.runs.the_null_rock.part,'escape');
   await late.close();
 
-  // The old profile has no vault. Import in the same isolated context,
-  // claim its earned rewards, buy and equip a card, then reload again.
+  // Play the two new tabs with direct browser input in their own profile.
+  const trip=await open({viewport:{width:1440,height:900}});
+  const fits=async page=>{
+    const ok=await page.evaluate(()=>{
+      const header=document.querySelector('header');
+      const buttons=[...header.querySelectorAll('button')].map(b=>b.getBoundingClientRect()).filter(b=>b.width);
+      return buttons.every((a,i)=>a.left>=0&&a.right<=innerWidth+1&&a.bottom<=header.getBoundingClientRect().bottom+1&&
+        buttons.slice(i+1).every(b=>Math.min(a.right,b.right)<=Math.max(a.left,b.left)+1||Math.min(a.bottom,b.bottom)<=Math.max(a.top,b.top)+1));
+    });
+    assert.ok(ok,'Header controls overlap at '+JSON.stringify(page.viewportSize()));
+  };
+  await tab(trip,'adventure');
+  await fits(trip);await soloShot(trip,'adventure');
+  assert.equal(await trip.locator('.chapter:disabled').count(),2);
+  assert.equal(await trip.locator('.actChoice option:disabled').count(),8);
+  await trip.click('.segments button:first-child');
+  await trip.click('#begin');
+  await trip.keyboard.press('ArrowRight');
+  await soloShot(trip,'beacon-intro');
+  const line=await trip.textContent('.dialogue');
+  assert.match(line,/Carrion Court/);
+  await tab(trip,'episodes');
+  await trip.click('[data-route=bat]');await trip.click('#begin');
+  await trip.click('#nextLine');
+  await soloShot(trip,'echo-bat');
+  await trip.reload();await tab(trip,'adventure');
+  assert.equal(await trip.textContent('#begin'),'Continue');
+  await trip.click('#begin');assert.equal(await trip.textContent('.dialogue'),line);
+  await trip.click('#skipScene');await trip.click('#skipScene');
+  await trip.click('#routeSkin');
+  await trip.click('[data-skin=CITY_PIGEON]');await trip.click('#equip');await trip.click('#exitVault');
+  await soloShot(trip,'adventure-fight');
+  await trip.click('#launchSolo');await trip.waitForSelector('#arena:visible');
+  await trip.waitForTimeout(2240);await trip.keyboard.down('d');await trip.waitForTimeout(350);await trip.keyboard.up('d');
+  await capture(trip,'rooftop-sprint');
+  await trip.keyboard.press('Escape');await trip.click('#menu');
+  const current=await disk(trip);
+  assert.equal(current.adventure.main.runs[0].level,'easy');
+  assert.equal(current.adventure.main.runs[0].part,'fight');
+  assert.equal(current.episodes.bat.runs[0].part,'pre');
+  await trip.click('[data-route=tempest]');await soloShot(trip,'tempest');
+  await trip.click('#begin');await trip.click('#skipScene');
+  await trip.reload();await tab(trip,'adventure');
+  assert.equal(await trip.getAttribute('[data-route=tempest]','aria-pressed'),'true');
+  await tab(trip,'episodes');
+  assert.equal(await trip.getAttribute('[data-route=bat]','aria-pressed'),'true');
+  await trip.click('#begin');await trip.click('#nextLine');
+  await trip.click('#launchSolo');await trip.waitForSelector('#arena:visible');
+  await trip.waitForTimeout(2190);await capture(trip,'cave-whispers');
+  await trip.keyboard.press('Escape');await trip.click('#menu');
+  // Reach the united finale through the normal journal, including recruitment.
+  await trip.evaluate(async()=>{
+    const {Journal}=await import('./src/progress.js');
+    const j=new Journal(localStorage);
+    for(let i=0;i<26;i++){
+      const r=j.startRoute('main',i);
+      j.setPart(r,'fight');j.resolve(r,{winner:0});
+      while(r.part!=='done')j.advanceScene(r);
+    }
+  });
+  await trip.reload();await tab(trip,'adventure');
+  await soloShot(trip,'all-wings');
+  await trip.click('#routeHero');
+  await trip.click('[data-bird=eagle]');
+  await trip.click('#skipToFight');await soloShot(trip,'united-lineup');
+  await trip.click('#launchSolo');
+  await trip.waitForSelector('#arena:visible',{timeout:25000});
+  await trip.waitForTimeout(2210);await capture(trip,'united');
+  await trip.close();
+
+  const tripPhone=await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await tripPhone.tap('[data-mode=adventure]');await fits(tripPhone);
+  await soloShot(tripPhone,'adventure-phone');
+  await tripPhone.tap('[data-mode=episodes]');await tripPhone.tap('[data-route=pelican]');
+  assert.equal(await tripPhone.locator('.chapter:disabled').count(),4);
+  await soloShot(tripPhone,'episodes-phone');
+  await tripPhone.tap('#begin');await tripPhone.tap('#nextLine');
+  await soloShot(tripPhone,'iron-beak-phone');
+  for(const [width,height] of [[320,640],[844,390],[1024,768],[1280,720]]){
+    await tripPhone.setViewportSize({width,height});
+    await fits(tripPhone);
+    if(width===844)await soloShot(tripPhone,'episode-wide');
+  }
+  await tripPhone.close();
+
+  // Import a pre-shop profile. Story alone must never award an episode.
+  // Complete the Pigeon Episode and claim its card in that same context.
   const store=await open({viewport:{width:1440,height:900}});
   const vaultShot=async(page,name)=>{
     await page.evaluate(async()=>{
@@ -332,13 +417,27 @@ try {
   await store.evaluate(async()=>{
     const {Journal,missions,SAVE_KEY}=await import('./src/progress.js');
     const legacy=new Journal(localStorage).data;
-    delete legacy.vault;
+    delete legacy.vault;delete legacy.adventure;delete legacy.episodes;
     legacy.coins=3570;legacy.story.cleared=missions.slice(0,16).map(m=>m.id);
     legacy.classic.records.goose={clears:1,best:72100};
     localStorage.setItem(SAVE_KEY,JSON.stringify(legacy));
   });
-  await store.reload();
-  await store.click('#achievements');
+  await store.reload();await store.click('#achievements');
+  assert.equal(await store.locator('[data-award="25"] button').count(),0);
+  await store.click('#exitVault');
+  await store.evaluate(async()=>{
+    const {Journal}=await import('./src/progress.js');
+    const j=new Journal(localStorage);
+    for(let i=0;i<4;i++){
+      const r=j.startRoute('pigeon',i);
+      j.setPart(r,'fight');j.resolve(r,{winner:0});
+      if(i<3)j.advanceScene(r);
+    }
+  });
+  await store.reload();await tab(store,'episodes');await soloShot(store,'episodes');
+  await store.click('#begin');await store.click('#nextLine');
+  await soloShot(store,'episode-complete');
+  await store.click('.confirmSolo .linkBtn');
   await vaultShot(store,'achievements');
   await store.click('[data-award="25"] button');
   assert.ok((await disk(store)).vault.owned.includes('STORM_PIGEON'));

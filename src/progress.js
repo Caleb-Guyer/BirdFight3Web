@@ -1,5 +1,6 @@
 import {story,classic,rush,swift,heavy,scenes,prologue,epilogue} from './episodes.js';
-import {newVault,validVault,reconcile,buy,claim,equip,awards,earned} from './rewards.js';
+import {isJourney,journeys,routePages,newRoutes,validRoutes,beginRoute,resolveRoute,turnRoute} from './adventure.js';
+import {newVault,upgradeVault,validVault,reconcile,buy,claim,equip,awards,earned} from './rewards.js';
 import {challengePlan,challengeNames,createChallenge,resolveChallenge} from './challenges.js';
 export const missions=story.flatMap(act=>act.missions);
 export const levels=['easy','normal','hard'];
@@ -7,6 +8,7 @@ export const SAVE_KEY='birdfight3-web.campaigns.v1';
 export const modes=['story','classic','rush'];
 const byId=new Map(missions.map((m,i)=>[m.id,i]));
 export function encounter(run){
+  if(isJourney(run.mode))return journeys[run.route].battles[run.index];
   if(Object.hasOwn(challengeNames,run.mode))return challengePlan(run);
   if(run.mode==='story')return missions[run.index];
   if(run.mode==='rush')return rush[run.index];
@@ -21,6 +23,7 @@ export function clock(ticks){
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
 }
 export function pages(run){
+  if(isJourney(run.mode))return routePages(run);
   const part=run.part;
   if(part==='opening'||part==='epilogue'){
     return (part==='opening'?prologue:epilogue).map(p=>({
@@ -43,13 +46,14 @@ export function pages(run){
     return [{art:scene.id+'-'+i,title:l.speaker,text:l.text,subtitle:scene.title,song}];
   });
 }
-const fresh=()=>({version:1,coins:0,vault:newVault(),story:{cleared:[],recruits:[],runs:{},level:'normal',last:'dead_air'},
+const fresh=()=>({version:1,coins:0,vault:newVault(),adventure:newRoutes('adventure'),episodes:newRoutes('episodes'),
+  story:{cleared:[],recruits:[],runs:{},level:'normal',last:'dead_air'},
   classic:{runs:{},records:{},last:'pigeon'},rush:{runs:{},records:{},last:'eagle'}});
 const address=r=>r.mode==='story'?missions[r.index].id:r.hero;
 const bounded=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
 function verify(d){
   if(d?.version!==1||!bounded(d.coins,1e10)||!levels.includes(d.story.level))return false;
-  if(d.vault!==undefined&&!validVault(d.vault))return false;
+  if(!validVault(d.vault)||!validRoutes('adventure',d.adventure)||!validRoutes('episodes',d.episodes))return false;
   const s=d.story;
   if(!byId.has(s.last)||!Array.isArray(s.cleared)||!Array.isArray(s.recruits)||
       s.cleared.some((id,i)=>missions[i]?.id!==id)||s.recruits.some(x=>!Object.hasOwn(classic,x)))return false;
@@ -92,9 +96,12 @@ export class Journal{
       this.raw=storage.getItem(SAVE_KEY);
       if(this.raw!==null){
         const d=JSON.parse(this.raw);
+        // Upgrade the decoded copy only. An invalid save stays on disk untouched.
+        if(d.vault===undefined)d.vault=newVault();
+        else if(d.vault.version===1)upgradeVault(d.vault);
+        for(const mode of ['adventure','episodes'])if(d[mode]===undefined)d[mode]=newRoutes(mode);
         if(!verify(d))throw new Error('Unknown save');
-        // A v1 save made before the shop has coins and route records already.
-        d.vault??=newVault();this.data=d;
+        this.data=d;
       }
     }catch{this.status=this.raw?'invalid':'unavailable';}
     reconcile(this.data);
@@ -167,7 +174,8 @@ export class Journal{
         }
         if(!match.story){
           const players=match.solo?1+match.friends.length+Math.max(0,...match.waves.map(w=>w.length)):2;
-          match.coinsWon=40+10*players+(match.solo&&match.run.mode!=='cup'?60:0);
+          const bonus=match.solo?({adventure:40,episodes:30,cup:0}[match.run.mode]??60):0;
+          match.coinsWon=40+10*players+bonus;
           this.data.coins+=match.coinsWon;changed=true;
         }
       }
@@ -180,6 +188,10 @@ export class Journal{
   versus(match){
     if(this.collect(match,true))this.save();
   }
+  startRoute(key,index,hero,level){
+    const r=beginRoute(this.data,key,index,hero,level);
+    this.save();return r;
+  }
   start(mode,index,hero,level='normal'){
     const r={mode,index,hero,level,phase:0,echo:0,line:0,elapsed:0,score:0,deaths:0,continues:0,bonus:0,intensity:5,
       part:mode==='story'?(index===0?'opening':'pre'):'fight'};
@@ -191,13 +203,17 @@ export class Journal{
     bucket.runs[key]=r;bucket.last=key;this.save();return r;
   }
   resume(r){
-    this.data[r.mode].last=address(r);
+    if(isJourney(r.mode)){
+      const bucket=this.data[r.mode],track=bucket[r.route];
+      bucket.last=r.route;track.selected=r.index;track.hero=r.hero;track.level=r.level;
+    }else this.data[r.mode].last=address(r);
     this.save();
   }
   setPart(r,part){
     r.part=part;r.line=0;this.save();
   }
   advanceScene(r){
+    if(isJourney(r.mode)){turnRoute(this.data,r);this.save();return;}
     const next={opening:'pre',pre:'fight',post:r.index===missions.length-1?'escape':null,epilogue:'credits',credits:'after'};
     if(next[r.part]){this.setPart(r,next[r.part]);return;}
     if(r.part==='ending'){this.finishRoute(r);return;}
@@ -214,7 +230,9 @@ export class Journal{
   resolve(r,match){
     if(r.part!=='fight'&&r.part!=='escape')return;
     if(match.accounted)return;
+    if(isJourney(r.mode)&&this.data[r.mode][r.route].runs[r.index]!==r)return;
     this.collect(match,true);
+    if(isJourney(r.mode)){resolveRoute(this.data,r,match.winner===0);this.save();return;}
     if(Object.hasOwn(challengeNames,r.mode)){resolveChallenge(this.data,r,match);this.save();return;}
     const won=match.winner===0, e=encounter(r);
     if(r.mode==='story'){

@@ -331,6 +331,8 @@ function leaveMatch(){
 const solo=setupSolo({
   error:message,
   challenges:()=>vault.show('challenges'),
+  awards:()=>vault.show('awards'),
+  wardrobe:key=>vault.wardrobe(key,0,()=>solo.refresh()),
   music(song){sceneSong=song;audioState();},
   change(next){
     generation++;clearInput();sound('click');

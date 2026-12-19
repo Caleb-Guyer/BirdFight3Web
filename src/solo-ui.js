@@ -1,64 +1,21 @@
-import {birds,stages} from './catalog.js';
+import {birds} from './catalog.js';
 import {story,classic,rush,swift,heavy} from './episodes.js';
-import {imageFor,look,byKey} from './rewards.js';
+import {imageFor,look} from './rewards.js';
 import {challengeNames} from './challenges.js';
 import {missions,levels,encounter,clock,pages} from './progress.js';
 import {fightPlan,modeNames} from './solo-match.js';
 import {updateGuide} from './selection.js';
 
+import {isJourney} from './adventure.js';
+import {adventureScreens} from './adventure-ui.js';
+import {soloElements} from './solo-elements.js';
+
 const $=id=>document.getElementById(id);
-const getBird=key=>birds.find(b=>b.key===key);
-const getStage=key=>stages.find(s=>s.key===key);
-const image=(source,alt='')=>{const i=new Image();i.alt=alt;i.src='assets/'+source;return i;};
-let profile;
-function picture(key,folder='icons'){
-  const i=image(imageFor(look(profile,key),key,folder));
-  i.dataset.outfit=key;i.dataset.folder=folder;return i;
-}
-const icon=key=>picture(key);
-function el(tag,css,...kids){
-  const n=document.createElement(tag);
-  if(css)n.className=css;
-  n.append(...kids);return n;
-}
-const block=(css,...kids)=>el('div',css,...kids);
-const note=text=>el('p','note',text);
-const label=text=>el('span','eyebrow',text);
-const heading=text=>el('h2','',text);
-function btn(text,fn,css='smallBtn',id=''){
-  const b=el('button',css,text);if(id)b.id=id;b.onclick=fn;return b;
-}
-function buttons(items,selected,action){
-  return block('segments',...items.map(item=>{
-    const b=btn(item,()=>action(item),'');b.setAttribute('aria-pressed',item===selected);return b;
-  }));
-}
-function roster(list,key,onPick,progress){
-  const grid=block('soloGrid');
-  for(const type of list){
-    const b=btn(icon(type),()=>onPick(type),'birdCard');
-    b.append(el('span','',getBird(type).name));b.dataset.bird=type;
-    if(progress?.records[type])b.append(el('i','',progress.records[type].rank||'★'));
-    if(progress?.runs[type])b.append(el('b','',String(progress.runs[type].index+1)));
-    b.setAttribute('aria-pressed',type===key);grid.append(b);
-  }
-  return grid;
-}
-function lineup(...squads){
-  const row=block('squads');
-  for(const team of squads)if(team.length){
-    const group=block('squad');
-    for(const b of team){
-      const name=b.title||b.name||getBird(b.type).name;
-      const i=b.player?icon(b.type):image(imageFor(byKey.get(b.skinKey),b.type,'icons'));i.alt=name;i.title=name;group.append(i);
-    }
-    if(row.childElementCount)row.append(el('b','','VS'));
-    row.append(group);
-  }
-  return row;
-}
 export function setupSolo(api,book){
-  const data=book.data,root=$('journey');profile=data;
+  const data=book.data,root=$('journey');
+  const ui=soloElements(data);
+  const {getBird,getStage,image,picture,icon,el,block,note,label,heading,btn,buttons,roster,lineup}=ui;
+  const trips=adventureScreens(api,book,ui,{mount,hub,controls,show(r){run=r;present();}});
   function refresh(){
     for(const img of root.querySelectorAll('img[data-outfit]')){
       const {outfit,folder}=img.dataset;
@@ -91,6 +48,7 @@ export function setupSolo(api,book){
       if(!run){change('versus');api.challenges();return;}
       hero=run.hero;present();return;
     }
+    if(isJourney(mode)){hub();return;}
     hero=data[mode].last;
     if(mode==='story'){
       mission=missions.find(m=>m.id===data.story.last)||missions[0];
@@ -108,7 +66,8 @@ export function setupSolo(api,book){
     api.cancelLaunch();api.music(null);run=null;
     if(Object.hasOwn(challengeNames,mode)){
       change('versus');api.challenges();
-    }else if(mode==='story')storyHub();
+    }else if(isJourney(mode))trips.hub(mode);
+    else if(mode==='story')storyHub();
     else routeHub();
   }
   function start(){
@@ -238,7 +197,7 @@ export function setupSolo(api,book){
       catch{if(!action.isConnected)return;action.disabled=false;action.textContent='Retry';api.error('Could not load this encounter. Check your connection and retry.');}
     },'primary','launchSolo');
     if(escape)action.textContent='Run!';
-    const extra=Object.hasOwn(challengeNames,mode)?'Round '+(run.index+1)+' of 3'+(mode==='trial'?'  /  '+(3-run.deaths)+' lives':''):mode==='story'?levels.find(l=>l===run.level):mode==='rush'?
+    const extra=isJourney(mode)?trips.subtitle(run):Object.hasOwn(challengeNames,mode)?'Round '+(run.index+1)+' of 3'+(mode==='trial'?'  /  '+(3-run.deaths)+' lives':''):mode==='story'?levels.find(l=>l===run.level):mode==='rush'?
       (3-run.deaths)+' lives  /  '+clock(run.elapsed):'Intensity '+run.intensity.toFixed(1)+'  /  '+run.score+' pts';
     const details=block('roundBody',label(modeNames[mode]+'   /   '+extra),heading(plan.title),
       note(escape?'Pigeon has 65 seconds. Keep moving and double jump over the taller rocks.':e.briefing),
@@ -246,24 +205,26 @@ export function setupSolo(api,book){
     if(mode==='cup')details.append(lineup(...Array.from({length:run.bracket.length/2},(_,i)=>run.bracket.slice(2*i,2*i+2).map(type=>({type})))));
     if(!escape&&e.phases)details.append(note('Phase '+(run.phase+1)+' of '+e.phases.length+' • '+(e.phases[run.phase].objective==='survive'?'Keep one life until time runs out.':'Follow the gold arrows to your objective.')));
     else if(!escape)details.append(note((plan.waves.length>1?plan.waves.length+' waves • ':'')+clock(e.timerFrames)+(e.bonus?' • Bonus round. Your run continues on timeout.':' • Knock out every rival or deplete their HP.')));
+    if(isJourney(mode))details.append(trips.options(run,present));
     details.append(block('actions',action,btn('Back',hub)));
     mount(block('briefing',lead,details),action,true);
   }
   function scene(){
     const list=pages(run),page=list[run.line];
     const pos=run.line+1;
-    api.music(page.song);
+    const journey=isJourney(mode);
+    api.music(journey?getStage(encounter(run).stage).song:page.song);
     const next=btn(pos===list.length?'Continue':'Next ›',()=>turn(1),'primary','nextLine');
     const back=btn('‹ Back',()=>turn(-1),'smallBtn','prevLine');back.disabled=!run.line;
     const skip=btn('Skip scene',()=>turn(list.length),'linkBtn','skipScene');
-    const art=block('sceneArt',image('story/'+page.art+'.jpg'));
+    const art=journey?trips.dialogue(run,page,list):block('sceneArt',image('story/'+page.art+'.jpg'));
     const bookPage=run.part==='opening'||run.part==='epilogue'||run.part==='credits';
     const kicker=page.subtitle||({opening:'Prologue',epilogue:'Epilogue',credits:'Credits',ending:'Classic ending'})[run.part];
     const body=block('sceneBody',label(kicker+'   /   '+pos+' of '+list.length),heading(page.title),
       el('p','dialogue',page.text),block('actions',back,next,skip));
     mount(block('reader'+(bookPage?' bookPage':''),art,body),next,true);
     reading=true;
-    if(pos<list.length)image('story/'+list[pos].art+'.jpg');
+    if(!journey&&pos<list.length)image('story/'+list[pos].art+'.jpg');
   }
   function turn(step){
     const list=pages(run);
@@ -277,6 +238,7 @@ export function setupSolo(api,book){
   }
   function summary(){
     api.music(null);
+    if(isJourney(mode)){trips.summary(run);return;}
     const fail=run.part==='out',storyMode=mode==='story',e=encounter(run);
     const special=Object.hasOwn(challengeNames,mode);
     const title=fail?'Run over':special?mode==='cup'?'Champion!':'Trial complete':storyMode?run.index===39?'The Still Sky complete':'Mission clear':mode==='rush'?'Rank '+run.rank:'Route complete';
@@ -306,8 +268,9 @@ export function setupSolo(api,book){
     else if(mode==='cup')info+=failed?'  •  Eliminated':'  •  Round '+(match.run.index+1);
     else if(mode==='rush')info+='  •  '+(3-run.deaths)+' lives  •  '+clock(run.elapsed);
     else if(mode==='classic')info+=failed&&!bonus?'  •  −5,000 final score per continue':'  •  '+run.score.toLocaleString()+' points';
+    else if(isJourney(mode))info+='  •  '+trips.subtitle(run);
     else if(failed&&!match.escape)info+='  •  Phase '+(run.phase+1);
-    return {subtitle,info,next:lost?'Results':failed&&!bonus?'Retry':'Continue'};
+    return {subtitle,info,next:lost?'Results':failed&&!bonus&&!isJourney(mode)?'Retry':'Continue'};
   }
   function keys(event){
     const code=event.code;

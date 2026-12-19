@@ -55,7 +55,8 @@ export function soloWorld(c,m,img,cam){
   for(const p of m.items){
     const col=p.kind==='heal'?mint:p.kind==='speed'?ice:gold;
     oval(c,p.x,p.y-47,36,36,ink);oval(c,p.x,p.y-47,33,33,col,4);
-    text(c,p.kind==='heal'?'+':p.kind==='speed'?'»':'★',p.x,p.y-49,37,col);
+    const glyph={heal:'+',speed:'»',neon:'N',thermal:'↑','vine-grapple':'V',titan:'T',shrink:'S',rage:'!',overcharge:'⚡'};
+    text(c,glyph[p.kind]||'★',p.x,p.y-49,37,col);
   }
   const p=m.targetPoint;
   if(p){
@@ -84,7 +85,7 @@ export function soloWorld(c,m,img,cam){
 }
 
 export function soloHud(c,w,h,m,touch,cam){
-  const player=m.birds[0],target=m.target(player);
+  const player=m.birds[0],target=m.target(player),spectator=m.journey&&!player.stocks;
   const compact=touch||w<690||h<520,portrait=w<h;
   const size=Math.min(22,Math.max(12,Math.min(w/66,h/41)));
   const y=compact?(portrait?Math.max(86,h*.117):57):h-55;
@@ -106,7 +107,7 @@ export function soloHud(c,w,h,m,touch,cam){
       if(b.ult>=100)text(c,'ULT READY',x+width*.69,y+bar*.56,11,ink,width*.55);
     }
   }
-  health(player,true);health(target,false);
+  if(!spectator)health(player,true);health(target,false);
   const mw=Math.min(w*(portrait?.93:compact?.4:.59),760),mh=size*2.9;
   const cy=head+size*.33;
   box(c,(w-mw)/2,cy-mh/2,mw,mh,'#07132bec');
@@ -114,6 +115,7 @@ export function soloHud(c,w,h,m,touch,cam){
   let detail=m.escape?Math.min(100,Math.floor(player.x*100/22040))+'%':
     m.targetPoint&&m.total?'Target '+(m.count+1)+' / '+m.total:
     m.waves.length>1?'Wave '+(m.wave+1)+' / '+m.waves.length:
+    m.journey?'Ch. '+(m.e.chapter+1)+(m.run.mode==='adventure'?' • Battle '+(m.e.battle+1):''):
     m.story?'Phase '+(m.phase+1)+' / '+m.e.phases.length:
     ['trial','cup'].includes(m.run.mode)?'Round '+(m.run.index+1)+'/3':
     m.rush?'Boss '+(m.run.index===6?'EX':(m.run.index+1)+'/6'):'Round '+(m.run.index+1)+'/8';
@@ -123,7 +125,7 @@ export function soloHud(c,w,h,m,touch,cam){
   if(m.job?.[2]==='bells')detail='2 · 4 · 1 · 3';
   text(c,m.goal,w*.5,cy-size*.55,size,'white',mw-15);
   const lives=m.rush||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
-  const suffix=m.job||m.escape?'':'   •   '+lives+(lives===1?' life':' lives');
+  const suffix=spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':'   •   '+lives+(lives===1?' life':' lives');
   text(c,time+'   •   '+detail+suffix,w*.5,cy+size*.56,size*.93,m.time<600?red:gold,mw-16);
   const p=m.targetPoint;
   if(p){

@@ -4,6 +4,7 @@ import {statSync} from 'node:fs';
 import {story,classic,rush,scenes,prologue,epilogue,swift,heavy} from '../src/episodes.js';
 import {birds,stages} from '../src/catalog.js';
 import {Journal,SAVE_KEY,missions,encounter,pages,levels,rankFor} from '../src/progress.js';
+import {journeys} from '../src/adventure.js';
 import {SoloMatch,fightPlan} from '../src/solo-match.js';
 import {ATTACK,UP,RIGHT,LEFT,SPECIAL,DOWN} from '../src/match.js';
 const memory=()=>{
@@ -236,12 +237,12 @@ test('protect, survival, battle waves, timed failures and boss triggers resolve 
   phoenix.percent=phoenix.hp-30;ash.step();assert.equal(phoenix.hp-phoenix.percent,30);
 });
 // Drive a simple attack-and-recover loop through the real input path.
-function playEncounter(m){
+function playEncounter(m,reach=126){
   const player=m.birds[0];
   for(let t=0;t<24000&&m.winner===null;t++){
     const enemy=m.target(player),p=enemy===m.ghost&&m.targetPoint?m.targetPoint:enemy;
     const dx=p.x-player.x,dir=dx>0?RIGHT:LEFT;
-    let mask=Math.abs(dx)>126?dir:t%3?dir|ATTACK|SPECIAL:0;
+    let mask=Math.abs(dx)>reach?dir:t%3?dir|ATTACK|SPECIAL:0;
     if(Math.abs(dx)>240&&t%99<3)mask|=SPECIAL;
     if(player.floor&&p.y<player.y-98&&t%36===0)mask=dir|UP;
     if(!player.floor&&player.y>70)mask=dir|UP|SPECIAL;
@@ -252,6 +253,35 @@ function playEncounter(m){
   assert.notEqual(m.winner,null);
   return m;
 }
+test('play both Adventure routes and all three Episodes through saved victories with simulated P1 inputs',()=>{
+  const storage=memory();
+  for(const [key,route] of Object.entries(journeys)){
+    for(const [i,e] of route.battles.entries()){
+      let journal=new Journal(storage);
+      let run=journal.startRoute(key,i,undefined,route.mode==='adventure'?'easy':'normal');
+      while(run.part!=='fight')journal.advanceScene(run);
+      const before=journal.data.coins;
+      for(let seed=31;seed<=42;seed++){
+        journal=new Journal(storage);
+        assert.equal(journal.status,'saved');
+        run=journal.data[route.mode][key].runs[i];
+        const match=playEncounter(new SoloMatch(run,seed),e.enemies.length===3?110:126);
+        journal.resolve(run,match);
+        if(match.winner===0){
+          const bonus=route.mode==='episodes'?30:40;
+          assert.equal(journal.data.coins,before+40+match.birds.length*10+bonus);
+          break;
+        }
+        assert.equal(journal.data.coins,before);
+        assert.equal(run.part,'lose');
+        journal.advanceScene(run);
+      }
+      assert.equal(run.part,'win',key+' • '+e.title);
+      assert.equal(new Journal(storage).data[route.mode][key].cleared,i+1);
+      while(run.part!=='done')journal.advanceScene(run);
+    }
+  }
+});
 test('the first 39 Story missions can be cleared on Easy with the initial lead for each',()=>{
   for(const [index,mission] of missions.slice(0,-1).entries()){
     let won=false;

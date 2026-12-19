@@ -180,3 +180,64 @@
   .bookPage{grid-template-columns:.75fr 1.25fr}
   .bookPage .dialogue{font-size:1em}
 }
+
+/* Adventure and Episodes */
+#home #modes{font-size:min(1.22vw,2.24dvh,23px)}
+#home #modes button{padding-inline:.68em;white-space:nowrap}
+.routeTabs{display:flex;width:100%;gap:.36em;border-radius:.75em;padding:.32em;background:var(--ink)}
+.routeTabs button{flex:1;gap:.36em;min-width:0;padding:.36em .22em;font:italic 900 1em Barlow,sans-serif;color:#bbcee8;border:2px solid transparent;border-radius:.56em}
+.routeTabs img{width:2.35em;height:1.9em;object-fit:contain}
+.routeTabs button[aria-pressed=true]{color:white;border-color:#7ccaff;background:linear-gradient(155deg,#396eb1,#1e4169)}
+.routeTabs button:hover{background-color:#345782}
+#journey .adventurePane h2{font-size:clamp(32px,min(4.12vw,6.8dvh),76px);line-height:1.03;margin-bottom:.08em;text-wrap:balance}
+.adventurePane .actPanel{gap:.72em}
+.adventurePane .checkpoint{display:flex;gap:.56em;align-items:center;color:#a6eaca}
+.adventurePane .checkpoint img{width:2.55em;height:2.55em}
+.adventurePane .note{line-height:1.33}
+.routeOptions{gap:.55em}
+.routeOptions .heroRow{gap:.48em}
+.routeOptions .smallBtn{padding-inline:.84em}
+.routeOptions .segments button{padding-inline:.64em}
+.duo{width:100%;position:relative;isolation:isolate;overflow:hidden;border-radius:.7em;background:var(--ink);box-shadow:inset 0 0 0 1px #a0d8ff55}
+.duo>img:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:.77}
+.duo:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,#046fd066,transparent 44%,#0f1c3d44 57%,#ea464845),linear-gradient(transparent 70%,#071327bf)}
+.duo .cast{position:absolute;top:50%;width:54%;height:135%;object-fit:contain;filter:drop-shadow(2px 2px white) drop-shadow(-2px -2px white) drop-shadow(0 6px 2px #03133077)}
+.duo .left{left:-2%;transform:translateY(-50%) rotate(-6deg)}
+.duo .right{right:-2%;transform:translateY(-50%) scaleX(-1) rotate(-6deg)}
+.preview{height:clamp(144px,25dvh,360px);display:grid;place-items:center}
+.preview:after{content:"";position:absolute;inset:-5% 49.6%;transform:skewX(-15deg);background:#fff8d6;box-shadow:0 0 .5em #fda43e;z-index:-1}
+.preview>b{color:var(--gold);font:400 clamp(40px,5vw,100px)/1 Bangers,sans-serif;transform:rotate(-12deg);-webkit-text-stroke:.095em var(--ink);paint-order:stroke fill;text-shadow:.04em .07em 0 var(--ink)}
+.cutscene{aspect-ratio:1.69;border:2px solid #556f92;box-shadow:0 .4em 0 var(--ink)}
+.cutscene .cast{height:94%;top:54%}
+.cutscene .listening{opacity:.77;height:84%;top:59%;filter:brightness(.68) drop-shadow(0 3px 0 #06153390)}
+.squad:has(img:nth-child(10)){grid-template-columns:repeat(5,minmax(0,1fr));width:53%}
+.squad:has(img:nth-child(10)) img{height:clamp(24px,6.7dvh,74px);filter:drop-shadow(1px 1px white) drop-shadow(-1px -1px white)}
+@media(max-width:1100px) and (orientation:landscape){
+  #home #modes{font-size:1.33vw}
+  #home #modes button{padding-inline:.46em}
+  .adventurePane{gap:2vw}
+  .routeTabs button{font-size:.85em}
+  .routeOptions{font-size:.93em}
+}
+@media (orientation:portrait){
+  #home #modes{font-size:min(2.83vw,19px)}
+  #home #modes button{flex:1 1 auto;padding:.9em .16em;letter-spacing:-.02em}
+  #journey .adventurePane h2{font-size:clamp(27px,8vw,57px)}
+  .adventurePane .actPanel{gap:.56em}
+  .adventurePane{gap:1em}
+  .adventurePane .missionPanel{gap:.52em}
+  .adventurePane .note{font-size:.95em}
+  .preview{height:clamp(105px,15dvh,230px)}
+  .routeOptions .segments button{padding-inline:.5em}
+  .routeOptions .heroPick:not(:disabled) b{display:block;font-size:0}
+  .routeOptions .heroPick:not(:disabled) b:after{content:"›";font-size:16px}
+  .squad:has(img:nth-child(10)) img{height:3.8dvh}
+}
+@media(max-height:560px) and (orientation:landscape){
+  #journey .adventurePane h2{font-size:6.3dvh}
+  .adventurePane .actPanel{gap:.45em}
+  .adventurePane .chapter{padding-block:.33em}
+  .adventurePane .note{font-size:.92em}
+  .preview{height:20dvh}
+  .routeOptions{font-size:.91em}
+}

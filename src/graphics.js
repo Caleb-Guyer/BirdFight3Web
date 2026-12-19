@@ -570,7 +570,7 @@ export class Renderer {
       const sprite=game.solo?images.sheets[outfit?.key||b.key]:images[b.id];
       drawBird(c,b,sprite,game.ticks+countdown,game.mode,outfit);
     }
-    if(game.solo)flockLabels(c,alive);
+    if(game.solo)flockLabels(c,alive.length>8?alive.filter(b=>!b.id||b.side):alive);
     for(const p of this.fx){
       const v=p.life/p.max;
       c.globalAlpha=v;

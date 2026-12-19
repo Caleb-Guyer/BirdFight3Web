@@ -2,6 +2,8 @@ import { Match, fighter, clamp, LEFT, RIGHT, UP, DOWN, ATTACK, SPECIAL } from '.
 import { effects } from './moves.js';
 import { birds } from './catalog.js';
 import { encounter } from './progress.js';
+import { isJourney } from './adventure.js';
+import { prepareBattle, useItem, finaleTick } from './adventure-match.js';
 import { challengeNames } from './challenges.js';
 
 const abs=Math.abs;
@@ -49,17 +51,18 @@ export function encounterRoster(e){
 const identity=(e,i)=>e.boss||/Boss:|^Giant:/.test(e.title)||i===0&&e.health>=200;
 const nullCore='the_null_rock';
 const commands=['Call • Neutral + Special','Toss • Side + Special','Lift • Up + Special','Recall • Down + Special'];
-export const modeNames={story:'Story Mode',classic:'Classic Mode',rush:'Boss Rush',...challengeNames};
+export const modeNames={adventure:'Adventure',episodes:'Episodes',story:'Story Mode',classic:'Classic Mode',rush:'Boss Rush',...challengeNames};
 export function fightPlan(run){
   const e=encounter(run);
   if(run.part==='escape')return {title:'Cave escape',stage:'main-cave',song:'music-escape.mp3',
     goal:'Run right and jump over the gaps before the tunnel collapses.',hero:'pigeon',allies:[],waves:[]};
   const stage=e.id===nullCore&&run.phase===4?'variant-null-rock-duel':e.stage;
   const bossSong={'seamreaver-boss':'razorbill-seamreaver','bellkeeper-boss':'grinch-bellkeeper','debt-engine-boss':'vulture-debt-engine'}[e.style];
-  const song=e.id===nullCore?'music-null-rock.mp3':bossSong?'music-'+bossSong+'.mp3':
+  const song=e.id===nullCore||e.finale==='united'?'music-null-rock.mp3':bossSong?'music-'+bossSong+'.mp3':
     run.mode==='rush'||e.bossFight?'music-boss.mp3':null;
   const goal=e.bonus?jobs[e.style][1]:e.phases?.[run.phase].label||'Defeat the opposing flock';
-  return {title:e.title||e.name,goal,hero:run.hero,stage,song,waves:encounterRoster(e),allies:e.allies||[]};
+  const allies=e.finale==='united'?e.allies.filter(b=>b.type!==run.hero):e.allies||[];
+  return {title:e.title||e.name,goal,hero:run.hero,stage,song,waves:encounterRoster(e),allies};
 }
 
 // Stamina combat shares move execution, AI, collisions, projectiles and input
@@ -70,6 +73,7 @@ export class SoloMatch extends Match {
     const level=run.mode==='classic'?clamp(e.cpuLevel+run.intensity-5,1,9):run.mode==='rush'||Object.hasOwn(challengeNames,run.mode)?e.cpuLevel:0;
     super(level?(level<4?'easy':level>6?'hard':'normal'):run.level,seed,[plan.hero],plan.stage);
     this.solo=true;this.run={...run};this.plan=plan;this.e=e;
+    this.journey=isJourney(run.mode);
     this.story=run.mode==='story';this.rush=run.mode==='rush';this.escape=run.part==='escape';
     this.finalCore=e.id===nullCore&&!this.escape;
     this.tuning=e.difficulty?.[run.level];
@@ -96,19 +100,27 @@ export class SoloMatch extends Match {
     }
     if(this.rush||this.e.bossFight)for(const b of this.foes)if(b.boss)b.ult=24;
     if(this.e.mutator==='overcharge-brawl')for(const b of this.birds)b.ult=65;
+    if(this.journey)prepareBattle(this);
     if(this.story&&run.level==='easy')this.supply('heal',user.x+320);
   }
   add(f,side,order,wave=0){
     const id=this.birds.length,e=this.e,t=this.tuning,user=id===0;
     const b=fighter(id,f.type,this.arena,side);
     const boss=!!side&&(identity(f,order)||this.rush&&order===0);
-    const intensity=(this.run.intensity-5)*.055;
+    const intensity=((this.run.intensity??5)-5)*.055;
     const easy=this.run.level==='easy', hard=this.run.level==='hard';
-    const stamina=user?(this.story?(easy?215:hard?145:175)*clamp(t.hp,.9,1.55):this.rush?195:145):side?
+    let stamina=user?(this.story?(easy?215:hard?145:175)*clamp(t.hp,.9,1.55):this.rush?195:145):side?
       f.health*(this.story?clamp(t.eh,.66,1.14)*(easy?.75:hard?1.1:1):this.rush?.72:1+intensity):
       f.health*(this.story?clamp(t.ah,.8,1.4):1);
-    const force=user?1.16:side?(f.power||f.powerMult)*(this.story?clamp(t.ep,.68,1.2)*(easy?.48:hard?.84:.65):
+    let force=user?1.16:side?(f.power||f.powerMult)*(this.story?clamp(t.ep,.68,1.2)*(easy?.48:hard?.84:.65):
       this.rush?.71:.68+intensity):.76*(f.power||f.powerMult)*clamp(t?.ap||1,.8,1.3);
+    if(this.journey){
+      // Preserve encounter-relative stamina and power on the web combat scale.
+      if(user){
+        stamina=(e.player?.health||100)*(easy?1.85:hard?1.2:1.45);
+        force*=e.player?.powerMult||1;
+      }else if(side)force*=easy?.72:hard?1.15:1;
+    }
     const size=boss?1.34:e.style==='miniature-flock'&&side?.76:e.mutator==='titan-rumble'?1.14:1;
     const lives=user?(this.story?(easy?3:hard?1:2):e.stocks||1):1;
     Object.assign(b,{hp:Math.round(stamina),stocks:lives,boss,size,wave,order,skinKey:f.skinKey,
@@ -153,6 +165,9 @@ export class SoloMatch extends Match {
   }
   hit(b,o,damage,force,angle,type){
     if(o===this.ghost||b.side===o.side)return;
+    if(b.rage)damage*=1.35;
+    if(b.sizeTime&&b.size>1){damage*=1.18;force*=1.2;}
+    if(this.e.finale==='united'&&o.boss&&b.id)force*=.52;
     if(this.e.mutator==='rage-frenzy')damage*=1+.38*b.percent/b.hp;
     super.hit(b,o,damage,force*(o.boss?.75:.91),angle,type);
   }
@@ -393,17 +408,14 @@ export class SoloMatch extends Match {
       const kind=this.e.twist==='medic-cache'||this.ticks%900===300?'heal':'ult';
       this.supply(kind,hero.x+220*hero.facing);
     }
+    if(hero.sizeTime&&!--hero.sizeTime)hero.size=1;
+    if(hero.rage)hero.rage--;
     this.items=this.items.filter(p=>{
-      if(active(hero)&&distance(hero,p)<94){
-        this.pickup(hero);
-        if(p.kind==='heal')hero.percent=Math.max(0,hero.percent-32);
-        else if(p.kind==='speed')hero.haste=195;
-        else hero.ult=Math.min(100,hero.ult+35);
-        this.emit('spawn',hero);return false;
-      }
+      if(active(hero)&&distance(hero,p)<94){useItem(this,hero,p.kind);return false;}
       return --p.life>0;
     });
     if(!boss||this.finalCore&&this.phase!==4)return;
+    if(this.e.finale){finaleTick(this,boss);return;}
     const live=this.foes.reduce((n,b)=>n+(living(b)?Math.max(0,b.hp-b.percent):0),0);
     const ratio=live/this.foes.reduce((n,b)=>n+b.hp,0);
     const rebirth=this.e.style==='phoenix-rebirth';
@@ -502,7 +514,10 @@ export class SoloMatch extends Match {
     for(const f of this.forts)if(f&&(--f.life<=0||f.hp<=0))this.breakFort(f.id);
     this.challenge();
     for(const b of live)if(b.percent>=b.hp||this.arena.outside(b))this.ko(b);
-    if(!living(hero)){this.finish(false,'Out of stamina');return;}
+    if(!living(hero)){
+      if(!this.journey||!this.friends.some(living)){this.finish(false,'Out of stamina');return;}
+      this.goal='Your allies are still fighting';
+    }
     if(this.job?.[2]==='defend'){this.defend();return;}
     if(this.wave+1<this.waves.length&&this.foes.every(b=>!living(b))){
       this.wave++;
