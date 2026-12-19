@@ -1,6 +1,6 @@
 import { VersusMatch } from './versus-match.js';
 import { setupBattles } from './battle-ui.js';
-import { fighterSlot, rulesFor, checkpointed, standings } from './battles.js';
+import { fighterSlot, rulesFor, checkpointed, standings, seriesScore } from './battles.js';
 import { HZ, LEFT, RIGHT, UP, DOWN, GRAB, ATTACK, SPECIAL, TAUNT } from './match.js';
 import { Renderer, splash } from './graphics.js';
 import { selection, setupPicker, updateMenu, playable } from './selection.js';
@@ -175,9 +175,11 @@ function panel(next) {
     $('retry').textContent='Restart from checkpoint';
   }else{
     const event=checkpointed(game.run);
-    const done=event&&standings(game.run).champion!==null;
+    const board=event&&standings(game.run);
+    const done=board&&board.champion!==null;
+    const stageResult=game.rules.wins>1?seriesScore(game.run,board):event?game.caption:'Match over';
     $('result').textContent=over?game.winnerName+' wins!':'Paused';
-    $('outcome').textContent=over?(event?game.caption:'Match over'):game.arena.data.name;
+    $('outcome').textContent=over?stageResult:game.arena.data.name;
     const scores=game.birds.map((b,i)=>{
       const value=b.stocks+(b.stocks===1?' stock':' stocks');
       return game.names[i]+' '+value+(b.hp&&b.stocks?' / '+Math.max(0,b.hp-b.percent)+' HP':'');
@@ -320,7 +322,7 @@ window.addEventListener('pagehide',()=>{if(game&&state==='play')book.flush(game)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)blurred();});
 window.addEventListener('resize',resize);
 window.addEventListener('pageshow',resize);
-// Only the active pair and stage need full-resolution art. An older download
+// Only the active lineup and stage need full-resolution art. An older download
 // can finish after a second selection without replacing the new match.
 let generation=0;
 async function load(){

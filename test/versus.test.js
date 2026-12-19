@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {birds,stages} from '../src/catalog.js';
 import {Journal} from '../src/progress.js';
 import {buy,packs,available} from '../src/rewards.js';
-import {presets,rulesFor,validRules,eligible,fighterSlot,prepareRun,bout,standings,seedOrder,mutators} from '../src/battles.js';
+import {presets,rulesFor,validRules,eligible,fighterSlot,prepareRun,bout,standings,seedOrder,mutators,seriesScore,championName} from '../src/battles.js';
 import {VersusMatch} from '../src/versus-match.js';
 import {HZ,LEFT,RIGHT,UP,SPECIAL,meter} from '../src/match.js';
 
@@ -128,6 +128,7 @@ test('a team series resumes with the same map and controller assignments and pay
   const r=j.createBattle(c,22);
   const m=win(j,r);j.versus(m);assert.equal(j.data.coins,100);
   assert.deepEqual(standings(r).wins.slice(0,2),[1,0]);
+  assert.match(seriesScore(r),/1 – 0/);
   const again=new Journal(d),next=again.data.versus.runs.battle;
   assert.deepEqual(bout(next),bout(r));
   win(again,next,1);win(again,next);
@@ -136,6 +137,14 @@ test('a team series resumes with the same map and controller assignments and pay
   assert.equal(again.data.coins,300);
   const quick=again.createBattle(config());const fight=win(again,quick);again.versus(fight);
   assert.equal(again.data.coins,360);
+});
+test('mirror series and bracket champions identify the winning slot',()=>{
+  for(const [mode,n,name] of [['battle',4,'P3 Eagle'],['bracket',8,'#3 Eagle']]){
+    const c=config(mode,n,presets[1]);
+    c.slots[2].key='eagle';
+    const run=prepareRun(c,everyone);
+    assert.equal(championName(run,2),name);
+  }
 });
 test('3v3 and 5v5 require distinct unlocked picks, including Random',()=>{
   const d=disk(),j=new Journal(d),c=config('squad',10);

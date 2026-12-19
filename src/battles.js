@@ -129,8 +129,18 @@ export function bout(run){
   if(board.champion!==null)throw Error('Event finished');
   return {...board,slots:board.ids.map(i=>run.slots[i]),teams:run.teams,rules:run.rules};
 }
+export function entrantName(run,id){
+  const slot=run.slots[id],name=labelFor(slot);
+  if(!run.slots.some((s,i)=>i!==id&&labelFor(s)===name))return name;
+  const tag=run.mode==='bracket'?'#':slot.cpu?'C':'P';
+  return tag+(id+1)+' '+name;
+}
 export function championName(run,winner){
-  return run.teams||run.mode==='squad'?teamName(winner):labelFor(run.slots[winner]);
+  return run.teams||run.mode==='squad'?teamName(winner):entrantName(run,winner);
+}
+export function seriesScore(run,board=standings(run)){
+  const scores=board.wins.slice(0,run.teams?2:run.slots.length);
+  return 'First to '+run.rules.wins+'   •   '+scores.join(' – ');
 }
 export function recordBout(data,run,match){
   if(match?.recorded||checkpointed(run)&&data.versus.runs[run.mode]!==run)return false;

@@ -484,8 +484,12 @@ function battleHud(c,w,h,match,images,touch){
     poly(c,team,[-142,-50,152,-50,151,-41,-143,-41]);
     poly(c,team,[-142,-44,-64,-44,-78,45,-151,45]);
     c.drawImage(images[b.id+'hero'],-166,-58,118,118);
-    const title=match.names[b.id].toUpperCase();
-    label(c,title,-50,-21,Math.min(23,290/title.length),white,'left','Barlow',0);
+    const full=match.names[b.id].toUpperCase();
+    const title=full.length>14?full.slice(0,13)+'…':full;
+    c.font='italic 900 23px Barlow,sans-serif';
+    const width=match.teamMode?122:144;
+    const points=23*Math.min(1,width/Math.max(1,c.measureText(title).width));
+    label(c,title,-50,-21,points,white,'left','Barlow',0);
     const value=b.hp?Math.max(0,b.hp-b.percent)+' HP':Math.round(b.percent)+'%';
     const color=b.hp?(b.percent>b.hp*.7?'#ff694d':'#7bffbb'):b.percent>95?'#ff7253':white;
     label(c,b.stocks?value:'OUT',-50,12,36,color,'left');

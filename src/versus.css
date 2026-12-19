@@ -32,7 +32,7 @@
 #battleLab :is(select,input):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .labFighters{display:grid;grid-template-columns:repeat(var(--num),minmax(0,1fr));gap:.62em;margin:.6em auto 0;max-width:calc(var(--num)*17em)}
 .labSlot,.presetTile,.labTeam,.boutPreview,.seedPair,.labChampion{min-width:0;background:linear-gradient(155deg,#253d61,#12223e);border:2px solid #415e87;border-radius:.75em;box-shadow:0 .24em 0 #0a1327}
-.labSlot{padding:.55em;display:flex;flex-direction:column;gap:.46em;--team:#ff6756}
+.labSlot{container-type:inline-size;padding:.55em;display:flex;flex-direction:column;gap:.46em;--team:#ff6756}
 .labSlot[data-side="1"]{--team:#4ab7ff}
 .labSlot[data-side="2"]{--team:#43dbaf}
 .labSlot[data-side="3"]{--team:#cd8dff}
@@ -42,9 +42,9 @@
 .labPortrait{position:relative;flex-direction:column;padding:0;overflow:hidden;border-radius:.5em;border:2px solid #56779b;background:radial-gradient(ellipse at 55% 100%,color-mix(in srgb,var(--team),#122340 30%),#0d1f3d 91%);gap:0}
 .labPortrait img,.stand img{width:100%;height:clamp(90px,17dvh,210px);object-fit:contain;filter:drop-shadow(0 3px 1px #07142699)}
 .labPortrait i{position:absolute;top:0;left:0;padding:.2em .45em;background:var(--team);color:#091835;font:italic 900 .83em Barlow,sans-serif;border-radius:0 0 .45em}
-.labPortrait span{display:grid;place-content:center;min-height:2em;padding:.28em .12em;width:100%;font:italic 900 1.1em/1 Barlow,sans-serif;background:#0c1933}
+.labPortrait span{display:grid;place-content:center;overflow-wrap:anywhere;min-height:2em;padding:.28em .12em;width:100%;font:italic 900 1.1em/1 Barlow,sans-serif;background:#0c1933}
 .mystery{display:grid;place-items:center;height:clamp(90px,17dvh,210px);color:var(--gold);font:400 3em Bangers,sans-serif}
-.labFighters.many .labPortrait :is(img,.mystery){height:clamp(70px,10dvh,136px)}
+.bracketSlots .labPortrait :is(img,.mystery){height:clamp(70px,10dvh,136px)}
 .labSlot .labRow{gap:.22em;flex-wrap:nowrap;margin-top:auto}
 .labSlot .labBtn{flex:1;padding:.02em .12em .13em;font:700 1.5em/1 Barlow,sans-serif;border-radius:.3em}
 .labSquads{display:grid;grid-template-columns:1fr 1fr;gap:1em}
@@ -54,11 +54,18 @@
 .labTeam>.labSub,.labTeam>.labRow>.labSub{font-size:1.08em;color:#ffac98}
 .labTeam:nth-child(2) :is(.labRow>.labSub,.labSub){color:#97d8ff}
 .labTeam .labField .labSub{display:none}
-.labTeam .labPortrait span{font-size:.93em;min-height:2.55em}
+.labTeam .labPortrait span{font-size:.93em;min-height:2.4em}
+@supports (width:1cqi){
+  .labSlot .labPortrait span{font-size:min(1.1em,14.2cqi)}
+  .labTeam .labPortrait span,.labTeam .stand b{font-size:min(.93em,14.2cqi)}
+}
+.labSlot .labPortrait span,.labSlot.stand b{overflow-wrap:anywhere;text-align:center}
+.labTitle>div,.boutPreview>div,.labChampion>div{min-width:0}
+.labNote,.labTitle,.labChampion,.boutPreview,#result,#stats{overflow-wrap:anywhere}
 .labTeam .labSlot{padding:.34em;gap:.37em}
 .labTeam .labFighters{gap:.32em}
 .labTeam :is(.labPortrait img,.mystery,.stand img){height:clamp(80px,min(14dvh,9vw),163px)}
-.labFoot{position:sticky;bottom:-1.6em;background:#101e37f7;padding:.9em .6em 1em;margin:1.1em -.6em -1.2em;z-index:2;border-top:2px solid #40587e}
+.labFoot{position:sticky;bottom:-1.6em;background:#101e37;padding:.9em .6em 1em;margin:1.1em -.6em -1.2em;z-index:2;border-top:2px solid #40587e}
 .labFoot .labNote{margin:0;max-width:62ch}
 .labFoot .labRow{justify-content:flex-end;flex:none}
 #battleLab .primary{font-size:1.85em;min-width:6.4em;padding:.25em .9em;white-space:nowrap}
@@ -125,7 +132,7 @@
   .labTeam{padding:.5em}
   .labTeam .labSlot{padding:.19em}
   .labTeam .labField{font-size:.86em}
-  .labTeam .labPortrait span{font-size:.84em}
+  .labTeam .labPortrait span{font-size:min(.84em,14.2cqi)}
   .labTeam :is(.labPortrait img,.mystery,.stand img){height:65px}
   .labTeam .labPortrait i{font-size:.7em}
   .labFoot{flex-wrap:wrap;justify-content:center;bottom:-.92em;margin-bottom:-.8em}

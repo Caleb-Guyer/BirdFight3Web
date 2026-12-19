@@ -2,7 +2,7 @@ import {birds,stages} from './catalog.js';
 import {byKey,look,imageFor,skins} from './rewards.js';
 import {lockCard} from './unlock-ui.js';
 import {selection} from './selection.js';
-import {modes,formats,presets,rulesFor,summary,timeLabel,cleanName,teamName,labelFor,fighterSlot,
+import {modes,formats,presets,rulesFor,summary,timeLabel,cleanName,teamName,labelFor,entrantName,fighterSlot,
   eligible,checkpointed,standings,bout,championName,roundName} from './battles.js';
 
 const $=id=>document.getElementById(id);
@@ -46,7 +46,7 @@ function details(r){
     '  •  Ultimates '+(r.ultimates?'on':'off')+'  •  '+r.damage+'% damage  •  '+r.launch+'% launch'+
     (r.wins>1?'  •  First to '+r.wins:'')+(r.mutators?'  •  Random mutator':'');
 }
-const controller=(name,cpu,fn)=>field(name,[[0,'Human'],...range(1,9).map(n=>[n,'CPU '+n])],cpu,fn);
+const controller=(name,cpu,fn)=>field(name,[[0,'Human'],...range(1,9).map(n=>[n,'CPU Lv. '+n])],cpu,fn);
 const modeHelp={
   battle:'Free-for-all or teams  /  2–4 fighters',
   squad:'Flock Strike  /  Ordered teams',
@@ -58,7 +58,7 @@ export function setupBattles(book,api){
   const vault=()=>book.data.vault;
   const unlocked=()=>birds.filter(b=>vault().birds.includes(b.key)).map(b=>b.key);
   const drafts={};
-  let page='battle',view='setup',config,active,returnTo='battle';
+  let page='battle',view='setup',config,returnTo='battle';
   const back=fn=>btn('‹ Back',fn);
   function error(message){
     $('labAlert').hidden=!message;$('labAlert').textContent=message||'';
@@ -163,12 +163,11 @@ export function setupBattles(book,api){
     const {slots,mode}=config,bracket=mode==='bracket',squad=mode==='squad';
     const team=i<slots.length/2?0:1;
     const number=squad?i%(slots.length/2)+1:i+1;
-    const tag=bracket?'Seed '+number:squad?'#'+number:(s.cpu?'CPU ':'P')+number;
+    const tag=bracket?'Seed '+number:squad?'#'+number:(s.cpu?'C':'P')+number;
     const tile=btn(face(s),()=>editFighter(i),'labPortrait');
     tile.dataset.slot=i;tile.setAttribute('aria-label','Change fighter '+(i+1)+', '+labelFor(s));
     tile.append(el('span','',labelFor({...s,name:''})),el('i','',tag));
     const wrap=box('labSlot',tile);
-    wrap.style.setProperty('--side',String(squad?team:config.teams?s.team:i%4));
     wrap.dataset.side=squad?team:config.teams?s.team:i%4;
     const ss=skins.filter(k=>k.bird===s.key&&vault().owned.includes(k.key));
     const outfit=field('Skin '+(i+1),[['','Original'],...ss.map(k=>[k.key,k.name])],s.skin,key=>{
@@ -217,7 +216,7 @@ export function setupBattles(book,api){
         list.forEach(s=>s.cpu=n);setup();
       })),row));
     }else{
-      groups.classList.toggle('many',slots.length>=8);
+      groups.classList.toggle('bracketSlots',bracket);
       groups.style.setProperty('--num',Math.min(slots.length,bracket?8:4));
       groups.append(...slots.map(card));
     }
@@ -233,14 +232,14 @@ export function setupBattles(book,api){
     }
   }
   function launch(rules){
-    if(prefs.runs[page]&&view!=='replace'){
+    if(prefs.runs[page]&&(page!=='battle'||rules.wins>1)&&view!=='replace'){
       view='replace';
       render(title('Replace saved run?',modes[page]),note('Starting over will replace the previous checkpoint for this mode.'),
         line(btn('Keep playing',()=>board(prefs.runs[page])),btn('Replace run',()=>launch(rules))));
       return;
     }
     try{
-      active=book.createBattle({...config,rules});
+      const active=book.createBattle({...config,rules});
       refresh();
       if(checkpointed(active))board(active);else play(active);
     }catch(e){error(e.message);}
@@ -256,10 +255,10 @@ export function setupBattles(book,api){
     page='rules';view='rules';
     const grid=box('presetGrid');
     const copy=[
-      'The original three-stock battle.',
+      'Three stocks, items and stage hazards.',
       'First to three. No items or stage hazards.',
       'One random mutator per match and frequent drops.',
-      'Stamina Clash • Drain the other side’s HP or score a ring-out.',
+      'Drain the other side’s HP or score a ring-out.',
       'Double launch force with 150% damage.'
     ];
     for(const [i,r] of [...presets,...prefs.slots].entries()){
@@ -367,7 +366,7 @@ export function setupBattles(book,api){
     return panel;
   }
   function board(run){
-    active=run;page=run.mode;view='board';
+    page=run.mode;view='board';
     config=drafts[page]??=fresh(page);
     const b=standings(run),done=b.champion!==null,slots=run.slots,bracket=page==='bracket',squad=page==='squad';
     const actions=line(btn(done?'New setup':'Start fresh',()=>{
@@ -393,8 +392,8 @@ export function setupBattles(book,api){
         controls.prepend(btn('Simulate',()=>{if(book.simulate(run))board(run);},'labBtn','simulateBout'));
       }
       const preview=box('boutPreview',pic('thumbs/'+stage.key+'.png'),box('',sub(b.title+'  /  '+stage.name),
-        el('h3','',next.slots.map(s=>labelFor(s)).join(' vs ')),
-        note(next.slots.map((s,i)=>(s.cpu?'CPU '+s.cpu:'P'+(i+1))+' · '+labelFor(s)).join('   /   '))),controls);
+        el('h3','',next.ids.map(id=>entrantName(run,id)).join(' vs ')),
+        note(next.slots.map((s,i)=>(s.cpu?'CPU Lv. '+s.cpu:'P'+(i+1))+' · '+labelFor(s)).join('   /   '))),controls);
       list.push(preview);
       if(b.carry)list.push(note(teamName(b.carry.team)+' carries '+b.carry.stocks+(b.carry.stocks===1?' stock and ':' stocks and ')+
         (run.rules.hp?(run.rules.hp-b.carry.percent)+' HP':b.carry.percent+'% damage')+' into the next bout.'));
@@ -409,7 +408,7 @@ export function setupBattles(book,api){
       }
       list.push(rows);
     }
-    if(run.history.length)list.push(note('Winners  •  '+run.history.map(h=>labelFor(slots[h.winner])+(h.simulated?' (sim)':'')).join('  /  ')));
+    if(run.history.length)list.push(note('Winners  •  '+run.history.map(h=>entrantName(run,h.winner)+(h.simulated?' (sim)':'')).join('  /  ')));
     render(...list);refresh();
   }
   for(const tab of $('battleTabs').children)tab.onclick=()=>show(tab.dataset.fight);

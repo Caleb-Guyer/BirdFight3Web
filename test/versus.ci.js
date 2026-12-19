@@ -83,6 +83,7 @@ export async function checkVersus(open,capture){
   await choose('[aria-label="Team B"]',0);
   await tab('rules');await page.click('#editRules0');await choose('#rule-type',0);
   await page.click('#saveRules');await shot('squad-five');
+  assert.ok(await page.locator('.labPortrait span').evaluateAll(names=>names.every(el=>el.scrollWidth<=el.clientWidth+1)));
   await page.click('#startEvent');await page.click('#playBout');await page.waitForSelector('#arena:visible');
   await page.keyboard.down('ArrowRight');
   await page.waitForSelector('#overlay:visible',{timeout:18000});await page.keyboard.up('ArrowRight');
@@ -93,6 +94,12 @@ export async function checkVersus(open,capture){
   await page.reload();await page.click('#openSquad');
   assert.match(await page.textContent('#labBody'),/Team A carries 1/);
   await tab('battle');assert.match(await page.textContent('#labBody'),/80 HP/);
+  // A single battle can be played without replacing the paused series.
+  await page.click('#newEvent');await choose('#ruleChoice',4);await page.click('#startEvent');
+  await page.waitForSelector('#arena:visible');await page.keyboard.press('Escape');
+  assert.match(await page.textContent('#stats'),/2 stocks/);
+  await page.click('#menu');await tab('battle');await page.waitForSelector('.seriesScores');
+  assert.match(await page.textContent('#labBody'),/80 HP/);
   await page.close();
 
   const phone=await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true});

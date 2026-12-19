@@ -1,6 +1,6 @@
 import {Match,fighter,profiles,clamp,HZ,UP} from './match.js';
 import {effects} from './moves.js';
-import {bout,mutators,labelFor,teamName} from './battles.js';
+import {bout,mutators,entrantName,teamName,seriesScore} from './battles.js';
 
 const holding=b=>['hold','carry'].includes(b?.move?.type);
 const heavy=b=>['rush','slide','fall','flop','sovereign','throw'].includes(b.move?.type);
@@ -48,12 +48,8 @@ export class VersusMatch extends Match{
       const {team,stocks,percent}=plan.carry;
       Object.assign(this.birds[team],{stocks,percent});
     }
-    this.names=this.slots.map((s,i)=>{
-      const name=labelFor(s);
-      return this.slots.filter(f=>labelFor(f)===name).length>1?this.birds[i].tag+' '+name:name;
-    });
-    this.caption=run.mode==='battle'?r.wins>1?'First to '+r.wins+'   •   '+plan.wins.slice(0,run.teams?2:this.slots.length).join(' – '):
-      r.name:plan.title;
+    this.names=plan.ids.map(id=>entrantName(run,id));
+    this.caption=run.mode!=='battle'?plan.title:r.wins>1?seriesScore(run,plan):r.name;
   }
   spawn(i,stocks){
     const b=fighter(i,this.keys[i],this.arena),s=this.slots[i];
