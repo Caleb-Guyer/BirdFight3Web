@@ -29,6 +29,8 @@ try {
   await page.click('header .controls');
   await capture(page,'guide');
   await page.keyboard.press('Escape');
+  await page.waitForSelector('#guide:hidden');
+  await page.waitForSelector('#fight:focus');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#arena:visible');
   await page.waitForTimeout(850);

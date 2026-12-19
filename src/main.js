@@ -151,6 +151,8 @@ guide.addEventListener('click',event=>{
   if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)guide.close();
 });
 document.querySelectorAll('.controls').forEach(btn=>btn.onclick=()=>{
+  // Native dialogs restore focus to the active element on close.
+  if(state==='home') $('fight').focus({preventScroll:true});
   sound('click'); guide.showModal(); guide.scrollTop=0;
 });
 document.querySelectorAll('.sound').forEach(btn=>btn.onclick=()=>{
