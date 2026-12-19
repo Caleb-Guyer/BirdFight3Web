@@ -161,7 +161,7 @@ function panel(next) {
     $('outcome').textContent=game.plan.title;
     $('stats').textContent=result?.info||game.goal;
     $('resume').textContent=result?.next||'Resume';
-    $('menu').textContent=modeNames[solo.mode];
+    $('menu').textContent=['cup','trial'].includes(solo.mode)?'Challenges':modeNames[solo.mode];
     $('retry').textContent='Restart from checkpoint';
   }else $('retry').textContent='Restart fight';
   const delta=book.data.coins-game.startCoins;
@@ -172,7 +172,12 @@ function panel(next) {
   $('resume').focus({preventScroll:true});
 }
 function back(){
-  if(game.solo){leaveMatch();solo.change(solo.mode);return;}
+  if(game.solo){
+    leaveMatch();
+    if(['cup','trial'].includes(solo.mode))solo.hub();
+    else solo.change(solo.mode);
+    return;
+  }
   state='home';clearInput();audioState();
   $('battle').hidden=true; $('home').hidden=false;
   splash($('burst')); sound('click');
@@ -340,11 +345,15 @@ const solo=setupSolo({
     const id=++generation;
     const next=new SoloMatch(run,Math.floor(Math.random()*4294967296));
     const sheets={};
+    // The echo relay temporarily replaces the core. Keep the original
+    // boss sheet ready even when resuming in the middle of that relay.
     const outfits=next.birds.map(b=>{
-      const s=b.id?byKey.get(b.skinKey):look(book.data,b.key);
-      return s?.bird===b.key?s:null;
+      const key=next.keys[b.id];
+      const skin=b.reflection?next.e.enemies[0].skinKey:b.skinKey;
+      const s=b.id?byKey.get(skin):look(book.data,key);
+      return s?.bird===key?s:null;
     });
-    const keys=new Set(next.birds.map(b=>outfits[b.id]?.key||b.key));
+    const keys=new Set(next.keys.map((key,i)=>outfits[i]?.key||key));
     const fetchArt=async file=>{
       const img=new Image();img.src='assets/'+file;
       await img.decode();return img;
@@ -357,6 +366,7 @@ const solo=setupSolo({
       await Promise.all(birds.filter(b=>!keys.has(b.key)).map(async b=>{sheets[b.key]=await fetchArt('icons/'+b.key+'.png');}));
     }
     if(generation!==id||state!=='solo')return;
+    if($('vault').open){solo.present();return;}
     if(guide.open)guide.close();
     game=next;
     renderer=new Renderer($('arena'),{sheets,island,outfits,names:next.birds.map(b=>b.title)});

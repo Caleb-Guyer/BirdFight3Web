@@ -115,7 +115,7 @@ export function setupVault(book,api){
     }
     const first=p.name==='Ascendant'?'The first card is Legendary while any remain. ':'';
     render(top(p.name+' Pack',p.count+(p.count===1?' card':' cards')+'  /  '+count+' new skins available',back(shop)),
-      block('offer',buyPanel,block('offerPool',note(first+'Each card draws a different unowned skin. Extra slots pay '+p.coins.map(([n])=>fmt(n)).sort((a,b)=>Number(a)-Number(b)).join(' / ')+' coins.'),grid)));
+      block('offer',buyPanel,block('offerPool',note(p.count===1?'Open this pack for one of the unowned skins below.':first+'Each card draws a different unowned skin. Extra slots pay '+p.coins.map(([n])=>fmt(n)).sort((a,b)=>Number(a)-Number(b)).join(' / ')+' coins.'),grid)));
   }
   function reveal(title,rewards,done){
     api.sound('win');
