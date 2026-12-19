@@ -319,6 +319,103 @@ try {
   assert.equal((await disk(late)).story.runs.the_null_rock.part,'escape');
   await late.close();
 
+  // The old profile has no vault. Import in the same isolated context,
+  // claim its earned rewards, buy and equip a card, then reload again.
+  const store=await open({viewport:{width:1440,height:900}});
+  const vaultShot=async(page,name)=>{
+    await page.evaluate(async()=>{
+      await Promise.all([...document.querySelectorAll('#vault img')].map(img=>img.decode()));
+      await document.fonts.ready;
+    });
+    await capture(page,name);
+  };
+  await store.evaluate(async()=>{
+    const {Journal,missions,SAVE_KEY}=await import('./src/progress.js');
+    const legacy=new Journal(localStorage).data;
+    delete legacy.vault;
+    legacy.coins=3570;legacy.story.cleared=missions.slice(0,16).map(m=>m.id);
+    legacy.classic.records.goose={clears:1,best:72100};
+    localStorage.setItem(SAVE_KEY,JSON.stringify(legacy));
+  });
+  await store.reload();
+  await store.click('#achievements');
+  await vaultShot(store,'achievements');
+  await store.click('[data-award="25"] button');
+  assert.ok((await disk(store)).vault.owned.includes('STORM_PIGEON'));
+  await store.click('#vaultTabs [data-page=awards]');await store.click('#claimAll');
+  await store.click('#vaultTabs [data-page=shop]');
+  const before=(await disk(store)).coins;
+  await vaultShot(store,'shop');
+  await store.click('[data-pack="0"]');
+  await vaultShot(store,'offer');
+  await store.click('#purchase');
+  await vaultShot(store,'new-skin');
+  await store.click('.prize button');
+  const purchased=await disk(store);
+  assert.equal(purchased.coins,before-550);
+  assert.equal(purchased.vault.opened,1);
+  const unlocked=purchased.vault.owned.at(-1);
+  assert.ok(Object.values(purchased.vault.gear[0]).includes(unlocked));
+  await store.reload();
+  await store.click('#shop');
+  await store.click('[data-page=skins]');
+  await vaultShot(store,'skins');
+  assert.equal(await store.getAttribute('[data-skin="'+unlocked+'"]','aria-pressed'),'true');
+  await store.click('[data-skin=SKY_KING_EAGLE]');
+  await store.click('#equip');
+  await vaultShot(store,'equipped');
+  await store.click('#exitVault');
+  await store.waitForSelector('.portrait.left img[src*="sky-king-eagle"]');
+  await store.waitForSelector('#fight:enabled');await capture(store,'king-menu');
+  await store.click('#player2');
+  await store.click('[data-choice=eagle]');
+  await store.click('#pickSkin');
+  await store.waitForSelector('#vault[open]');
+  await store.click('#exitVault');
+  await store.click('#done');
+  await store.click('#fight');
+  await store.waitForSelector('#arena:visible');
+  await store.waitForTimeout(2950);
+  await store.keyboard.press('t');
+  await store.waitForTimeout(230);
+  await capture(store,'king-mirror');
+  await store.keyboard.press('Escape');
+  await store.click('#menu');
+  await store.click('#shop');
+  await store.click('[data-page=challenges]');
+  await vaultShot(store,'challenges');
+  await store.click('[data-challenge=trial]');
+  await store.click('#launchSolo');
+  await store.waitForSelector('#arena:visible');
+  await store.waitForTimeout(2190);
+  await capture(store,'trial');
+  await store.keyboard.press('Escape');await store.click('#menu');
+  await store.click('[data-challenge=cup]');
+  await soloShot(store,'tournament');
+  const after=await disk(store);
+  assert.equal(after.vault.runs.trial.index,0);
+  assert.equal(after.vault.runs.cup.bracket.length,8);
+  assert.equal(after.coins,purchased.coins);
+  assert.equal(after.story.cleared.length,16);
+  await store.close();
+
+  const pocket=await open({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  await pocket.tap('#shop');await vaultShot(pocket,'pocket-shop');
+  await pocket.tap('[data-pack="4"]');
+  assert.equal(await pocket.isEnabled('#purchase'),false);
+  await vaultShot(pocket,'pocket-locked');
+  await pocket.tap('[data-page=awards]');await vaultShot(pocket,'pocket-awards');
+  await pocket.tap('[data-page=skins]');await vaultShot(pocket,'pocket-skins');
+  await pocket.tap('[data-skin=CITY_PIGEON]');await pocket.tap('#equip');
+  await pocket.reload();await pocket.tap('#player1');
+  await pocket.tap('[data-choice=pigeon]');await pocket.tap('#pickSkin');
+  assert.equal(await pocket.getAttribute('[data-skin=CITY_PIGEON]','aria-pressed'),'true');
+  await pocket.tap('#exitVault');await pocket.tap('#done');
+  await pocket.waitForSelector('.portrait.left img[src*="city-pigeon"]');
+  await pocket.setViewportSize({width:844,height:390});
+  await pocket.tap('#shop');await vaultShot(pocket,'shop-horizontal');
+  await pocket.close();
+
   // Render every spawn with the real assets at the same aspect ratio as play.
   // Keep the full-size images short-lived and retain only the small review grids.
   const gallery=await open({viewport:{width:1440,height:810}});

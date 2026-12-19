@@ -1,0 +1,55 @@
+import {birds} from './catalog.js';
+export const challengeNames={trial:'Ashfall Trial',cup:'Tournament'};
+const opponent=(type,title,health,powerMult,speedMult,skinKey)=>({type,title,health,powerMult,speedMult,skinKey});
+const ashfall=(name,briefing,time,cpuLevel,mutator,twist,enemies,bossFight=false)=>({
+  name,briefing,timerFrames:time*60,cpuLevel,mutator,twist,enemies,bossFight,stage:'main-ashfall-cathedral',stocks:1
+});
+const stages=[
+  ashfall('Geyser Rite','Ride the phoenix geysers, hold the center altar and defeat the ember duelist.',85,5,'turbo-brawl','storm-lifts',
+    [opponent('falcon','Ember Duelist',118,1.06,1.10,'DUNE_FALCON')]),
+  ashfall('Cinder Crosswind','Split the two fast wings diving through the smoke. Watch for shock drops.',95,6,'overcharge-brawl','shock-drops',
+    [opponent('roadrunner','Cinder Runner',104,1,1.18,'MIRAGE_ROADRUNNER'),opponent('hummingbird','Spark Courier',88,.94,1.24,'SUNFLARE_HUMMINGBIRD')]),
+  ashfall('Ashen Mirror','Survive the nova and prove the rebirth belongs to you.',110,8,'rage-frenzy','overcharge-fury',
+    [opponent('phoenix','Ashen Phoenix',280,1.27,1.08,'ASHEN_SOVEREIGN_PHOENIX')],true)
+];
+export function challengePlan(run){
+  if(run.mode==='trial')return stages[run.index];
+  const rival=birds.find(b=>b.key===run.bracket[1]);
+  return {name:['Quarterfinal','Semifinal','Championship'][run.index],
+    briefing:'Beat '+rival.name+' to '+(run.index===2?'win the tournament.':'advance. One loss ends your run.'),
+    stage:['main-battlefield','main-vibrant-jungle','main-skycliffs'][run.index],
+    timerFrames:90*60,cpuLevel:4+run.index*2,stocks:1,enemies:[opponent(rival.key,rival.name,145,1,1)]};
+}
+export function createChallenge(mode,hero,random=Math.random){
+  if(!Object.hasOwn(challengeNames,mode)||!birds.some(b=>b.key===hero))throw Error('Unknown challenge');
+  const run={mode,hero:mode==='trial'?'phoenix':hero,part:'fight',index:0,level:'normal',phase:0,echo:0,intensity:5,deaths:0,elapsed:0};
+  if(mode==='cup'){
+    const list=birds.map(b=>b.key).filter(key=>key!==hero);
+    run.bracket=[hero];
+    while(run.bracket.length<8)run.bracket.push(list.splice(Math.floor(random()*list.length),1)[0]);
+  }
+  return run;
+}
+export function resolveChallenge(d,r,m,random=Math.random){
+  const v=d.vault;
+  r.elapsed+=m.ticks;
+  if(m.winner!==0){
+    r.deaths++;
+    if(r.mode==='trial'&&r.deaths<3)return;
+    r.part='out';
+  }else if(r.index===2){
+    r.part='done';
+    if(r.mode==='trial')r.payout=v.trials++?160:650;
+    else {v.cups++;r.payout=235;}
+    d.coins+=r.payout;
+  }else{
+    r.index++;
+    if(r.mode==='cup'){
+      const next=[r.hero];
+      for(let i=2;i<r.bracket.length;i+=2)next.push(r.bracket[i+Number(random()>=.5)]);
+      r.bracket=next;
+    }
+    return;
+  }
+  delete v.runs[r.mode];
+}

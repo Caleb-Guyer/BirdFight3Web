@@ -69,6 +69,8 @@ export class Arena {
     if(key==='main-prison')for(const x of [-1740,1740])this.levers.push({x,y:0,cool:0});
     this.plates=key==='main-resonance-hall'?[-1620,0,1620]:[];
     this.gates=key==='main-worldseam'?[-1550,1550]:[];
+    const pickup={'main-city':[11,'NEON'],'main-skycliffs':[13,'THERMAL'],'main-vibrant-jungle':[16,'VINE']}[key];
+    if(pickup)this.boost={id:pickup[0],name:pickup[1],cool:150};
     this.banks=key==='main-frostbite-fjord'?[
       {x:-1295,w:190,h:66,hp:42},{x:-5,w:250,h:76,hp:54},{x:1230,w:220,h:68,hp:48}
     ]:[];
@@ -122,6 +124,10 @@ export class Arena {
       for(const b of game.birds)if(b.floor===p){b.x+=dx;b.y+=dy;}
     }
     for(const n of [...this.nectar,...this.levers])if(n.cool)n.cool--;
+    if(this.boost&&this.boost.cool&&!--this.boost.cool){
+      const start=this.starts[Math.floor(game.ticks/300)%2];
+      this.boost.x=start.x;this.boost.y=start.y-54;
+    }
     for(const f of this.fields){
       const dt=game.ticks-f.delay;
       f.phase=dt<0?-1:dt%f.period;
@@ -134,11 +140,22 @@ export class Arena {
       if(b.respawn||b.held||b.ledge)continue;
       const o=game.target(b);
       for(const k of ['wind','portal','shock','haste','plateWait'])if(b[k])b[k]--;
+      const boost=this.boost;
+      if(boost&&!boost.cool&&Math.hypot(b.x-boost.x,b.y-40-boost.y)<71){
+        boost.cool=300;game.pickup(b,boost.id);
+        if(boost.id===11)b.haste=195;
+        else{
+          b.floor=null;b.double=b.canRise=true;b.flight=0;
+          b.vy=boost.id===13?-28:-17;
+          if(boost.id===16)b.vx=b.facing*14;
+        }
+        game.emit('spawn',b);
+      }
       for(const v of this.vents)if(abs(b.x-v.x)<v.w/2 && abs(b.y-v.y)<85 && !b.wind && b.vy<-1) {
         b.wind=62;b.vy=Math.min(b.vy,-27);b.double=true;b.canRise=true;game.emit('lift',b);
       }
       for(const n of this.nectar)if(!n.cool && Math.hypot(b.x-n.x,b.y-40-n.y)<64) {
-        n.cool=370;
+        n.cool=370;game.pickup(b);
         if(n.speed)b.haste=195;
         else {b.flight=0;b.canRise=b.double=true;b.percent=Math.max(0,b.percent-10);}
         game.emit('spawn',b);
@@ -178,6 +195,7 @@ export class Arena {
       for(const f of this.fields)if(f.phase>=f.warning && f.phase<f.warning+f.live &&
         abs(b.x-f.x)<f.w/2+23 && abs(b.y-40-f.y)<f.h/2+30){
         const damage=this.key==='variant-obsidian-foundry'||this.data.base==='stormglass-refinery'?8:9;
+        if(f.kind==='fire'&&this.data.base==='ashfall-cathedral'&&!b.shock&&!b.invuln&&!b.guarding)b.geyser=true;
         this.hurt(game,b,damage,f.kind==='fire'?-24:f.kind==='press'?-8:-11);
       }
       for(const bank of this.banks)if(bank.hp>0 && b.y>=-bank.h && b.y<72){

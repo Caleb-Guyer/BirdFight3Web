@@ -1,10 +1,13 @@
 import {story,classic,rush,swift,heavy,scenes,prologue,epilogue} from './episodes.js';
+import {newVault,validVault,reconcile,buy,claim,equip,awards,earned} from './rewards.js';
+import {challengePlan,challengeNames,createChallenge,resolveChallenge} from './challenges.js';
 export const missions=story.flatMap(act=>act.missions);
 export const levels=['easy','normal','hard'];
 export const SAVE_KEY='birdfight3-web.campaigns.v1';
 export const modes=['story','classic','rush'];
 const byId=new Map(missions.map((m,i)=>[m.id,i]));
 export function encounter(run){
+  if(Object.hasOwn(challengeNames,run.mode))return challengePlan(run);
   if(run.mode==='story')return missions[run.index];
   if(run.mode==='rush')return rush[run.index];
   if(run.hero==='shoebill'&&run.index===3&&run.trail)return run.trail==='swift'?swift:heavy;
@@ -40,12 +43,13 @@ export function pages(run){
     return [{art:scene.id+'-'+i,title:l.speaker,text:l.text,subtitle:scene.title,song}];
   });
 }
-const fresh=()=>({version:1,coins:0,story:{cleared:[],recruits:[],runs:{},level:'normal',last:'dead_air'},
+const fresh=()=>({version:1,coins:0,vault:newVault(),story:{cleared:[],recruits:[],runs:{},level:'normal',last:'dead_air'},
   classic:{runs:{},records:{},last:'pigeon'},rush:{runs:{},records:{},last:'eagle'}});
 const address=r=>r.mode==='story'?missions[r.index].id:r.hero;
 const bounded=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
 function verify(d){
   if(d?.version!==1||!bounded(d.coins,1e10)||!levels.includes(d.story.level))return false;
+  if(d.vault!==undefined&&!validVault(d.vault))return false;
   const s=d.story;
   if(!byId.has(s.last)||!Array.isArray(s.cleared)||!Array.isArray(s.recruits)||
       s.cleared.some((id,i)=>missions[i]?.id!==id)||s.recruits.some(x=>!Object.hasOwn(classic,x)))return false;
@@ -83,24 +87,98 @@ function verify(d){
 // audio, held keys or transient combat objects enter the browser's storage.
 export class Journal{
   constructor(storage){
-    this.data=fresh();this.status='saved';this.storage=storage;
+    this.data=fresh();this.status='saved';this.storage=storage;this.listeners=new Set();
     try{
       this.raw=storage.getItem(SAVE_KEY);
       if(this.raw!==null){
         const d=JSON.parse(this.raw);
         if(!verify(d))throw new Error('Unknown save');
-        this.data=d;
+        // A v1 save made before the shop has coins and route records already.
+        d.vault??=newVault();this.data=d;
       }
     }catch{this.status=this.raw?'invalid':'unavailable';}
+    reconcile(this.data);
+    this.unlocked=new Set(awards.filter(a=>earned(this.data.vault,a)).map(a=>a.id));
   }
-  save(){
-    if(this.status!=='saved')return;
+  notify(){
+    const fresh=awards.filter(a=>!this.unlocked.has(a.id)&&earned(this.data.vault,a));
+    for(const a of fresh)this.unlocked.add(a.id);
+    for(const fn of this.listeners)fn(fresh);
+  }
+  persist(data){
+    if(this.status!=='saved')return false;
     try{
       // Do not let an older tab overwrite a more recent checkpoint.
       if(this.storage.getItem(SAVE_KEY)!==this.raw){this.status='conflict';return;}
-      const next=JSON.stringify(this.data);
-      this.storage.setItem(SAVE_KEY,next);this.raw=next;
-    }catch{this.status='unavailable';}
+      const next=JSON.stringify(data);
+      if(next!==this.raw)this.storage.setItem(SAVE_KEY,next);
+      this.raw=next;return true;
+    }catch{this.status='unavailable';return false;}
+  }
+  save(){
+    reconcile(this.data);
+    this.persist(this.data);this.notify();
+  }
+  // Write the cost and every resulting unlock together. Storage failures
+  // and stale tabs leave the live wallet and pending claims unchanged.
+  trade(action,...args){
+    if(![buy,claim,equip].includes(action)||this.status!=='saved')return null;
+    const candidate={...this.data,vault:structuredClone(this.data.vault)};
+    candidate.vault.runs=this.data.vault.runs;
+    const result=action(candidate,...args);
+    if(!result||!validVault(candidate.vault))return null;
+    if(!this.persist(candidate)){this.notify();return null;}
+    this.data.vault=candidate.vault;this.data.coins=candidate.coins;this.notify();
+    return result;
+  }
+  challenge(mode,hero){
+    const run=createChallenge(mode,hero);
+    this.data.vault.runs[mode]=run;this.save();return run;
+  }
+  // Long-running counters use deltas. Single-match goals keep a personal
+  // best. Flushing on pause or pagehide cannot count an event twice.
+  collect(match,finished=false){
+    if(!match.feats||match.accounted)return false;
+    const counts=this.data.vault.counts;
+    let changed=false;
+    function add(i,n,best=false){
+      const value=Math.min(awards[i].goal,best?Math.max(n,counts[i]):counts[i]+n);
+      if(value!==counts[i]){counts[i]=value;changed=true;}
+    }
+    for(const state of match.feats){
+      for(const [key,value] of Object.entries(state.totals)){
+        const i=Number(key);
+        if([1,3,6].includes(i))add(i,value,true);
+        else add(i,value-(state.saved[i]||0));
+        state.saved[i]=value;
+      }
+    }
+    if(finished){
+      match.accounted=true;
+      if(match.winner===0||!match.solo&&match.mode==='local'){
+        const winner=match.birds[match.winner],stage=match.arena.data.base;
+        if(!match.escape&&!match.duel&&!match.job){
+          if(match.solo?match.remaining<20:winner.stocks===1&&winner.percent>=100)add(9,1);
+          const id={city:12,skycliffs:15,'vibrant-jungle':17}[stage];
+          if(id)add(id,1);
+          if(stage==='ashfall-cathedral'){
+            add(30,1);add(32,1);if(winner.key==='phoenix')add(33,1);
+          }
+        }
+        if(!match.story){
+          const players=match.solo?1+match.friends.length+Math.max(0,...match.waves.map(w=>w.length)):2;
+          match.coinsWon=40+10*players+(match.solo&&match.run.mode!=='cup'?60:0);
+          this.data.coins+=match.coinsWon;changed=true;
+        }
+      }
+    }
+    return changed;
+  }
+  flush(match){
+    if(this.collect(match))this.save();
+  }
+  versus(match){
+    if(this.collect(match,true))this.save();
   }
   start(mode,index,hero,level='normal'){
     const r={mode,index,hero,level,phase:0,echo:0,line:0,elapsed:0,score:0,deaths:0,continues:0,bonus:0,intensity:5,
@@ -135,9 +213,13 @@ export class Journal{
   }
   resolve(r,match){
     if(r.part!=='fight'&&r.part!=='escape')return;
+    if(match.accounted)return;
+    this.collect(match,true);
+    if(Object.hasOwn(challengeNames,r.mode)){resolveChallenge(this.data,r,match);this.save();return;}
     const won=match.winner===0, e=encounter(r);
     if(r.mode==='story'){
       if(won)this.setPart(r,r.part==='escape'?'epilogue':'post');
+      else this.save();
       return;
     }
     r.elapsed+=match.ticks;

@@ -1,17 +1,24 @@
-import { Match, HZ, LEFT, RIGHT, UP, DOWN, GRAB, ATTACK, SPECIAL } from './match.js';
+import { Match, HZ, LEFT, RIGHT, UP, DOWN, GRAB, ATTACK, SPECIAL, TAUNT } from './match.js';
 import { Renderer, splash } from './graphics.js';
 import { selection, setupPicker, updateMenu } from './selection.js';
 import { SoloMatch, modeNames } from './solo-match.js';
 import { setupSolo } from './solo-ui.js';
 import { birds } from './catalog.js';
+import { Journal } from './progress.js';
+import { setupVault } from './vault.js';
+import { byKey,look,imageFor } from './rewards.js';
 import { battlefield } from './arena.js';
 
 const $ = id=>document.getElementById(id);
+let storage;
+try{storage=window.localStorage;}catch{}
+const book=new Journal(storage);
+selection.profile=book.data;
 const labels={easy:'CPU Easy',normal:'CPU Normal',hard:'CPU Hard',local:'Player 2'};
 const modes=Object.keys(labels);
 const bindings=[
-  {KeyA:LEFT,KeyD:RIGHT,KeyW:UP,KeyS:DOWN,KeyR:GRAB,ShiftLeft:SPECIAL,ShiftRight:SPECIAL,Space:ATTACK},
-  {ArrowLeft:LEFT,ArrowRight:RIGHT,ArrowUp:UP,ArrowDown:DOWN,Backspace:GRAB,Slash:SPECIAL,Enter:ATTACK}
+  {KeyA:LEFT,KeyD:RIGHT,KeyW:UP,KeyS:DOWN,KeyR:GRAB,KeyT:TAUNT,ShiftLeft:SPECIAL,ShiftRight:SPECIAL,Space:ATTACK},
+  {ArrowLeft:LEFT,ArrowRight:RIGHT,ArrowUp:UP,ArrowDown:DOWN,Backspace:GRAB,Period:TAUNT,Slash:SPECIAL,Enter:ATTACK}
 ];
 let mode='normal', state='home', game, renderer, countdown=0, then=0, accumulator=0;
 let held=new Set(), touches=new Map(), taps=[0,0], messageTimer;
@@ -92,6 +99,7 @@ function frame(now) {
     const checkpoint=game.checkpoint;
     game.step(frozen?0:read(0),frozen?0:read(1));
     if(game.solo&&game.checkpoint!==checkpoint)solo.checkpoint(game);
+    if(!frozen&&game.ticks%90===0&&game.winner===null)book.flush(game);
     for(const event of game.events) {
       renderer.effect(event);
       sound(event.kind==='hit'&&event.detail.speed<13?'light':event.kind);
@@ -122,6 +130,7 @@ function beginMatch(){
   renderer.resize();renderer.reset();
   countdown=game.solo?110:164;
   if(music.hasAttribute('src'))music.currentTime=0;
+  game.startCoins=book.data.coins;
   sound('click');
   play();
 }
@@ -137,6 +146,8 @@ function panel(next) {
   state=next;clearInput();audioState();
   $('overlay').hidden=false; $('tools').hidden=true; $('touch').hidden=true;
   const over=next==='over';
+  if(!over||game.duel)book.flush(game);
+  else if(!game.solo)book.versus(game);
   const [a,b]=game.birds;
   const names=renderer.images.names;
   $('result').textContent=over&&!game.solo?names[game.winner]+' wins!':'Paused';
@@ -153,7 +164,11 @@ function panel(next) {
     $('menu').textContent=modeNames[solo.mode];
     $('retry').textContent='Restart from checkpoint';
   }else $('retry').textContent='Restart fight';
-  $('retry').hidden=over||game.solo&&solo.mode==='rush';
+  const delta=book.data.coins-game.startCoins;
+  $('earnings').hidden=!over||(!delta&&book.status==='saved');
+  $('earnings').textContent=(delta?'+'+delta.toLocaleString()+' Bird Coins':'')+
+    (book.status==='saved'?'':'  •  Progress is only saved in this tab');
+  $('retry').hidden=over||game.solo&&['rush','trial','cup'].includes(solo.mode);
   $('resume').focus({preventScroll:true});
 }
 function back(){
@@ -216,7 +231,7 @@ document.addEventListener('fullscreenchange',()=>{
   icon('.zoom',full?'small':'full',full?'Exit full screen':'Full screen');resize();
 });
 window.addEventListener('keydown',event=>{
-  if(guide.open||$('pick').open||event.altKey||event.metaKey||event.ctrlKey)return;
+  if(guide.open||$('pick').open||$('vault').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
   if(state==='solo'){solo.keys(event);return;}
   if(state==='home'){
@@ -263,6 +278,7 @@ function blurred(){
   if(state==='play')panel('pause');
 }
 window.addEventListener('blur',blurred);
+window.addEventListener('pagehide',()=>{if(game&&state==='play')book.flush(game);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)blurred();});
 window.addEventListener('resize',resize);
 window.addEventListener('pageshow',resize);
@@ -272,6 +288,7 @@ let generation=0;
 async function load(){
   const ticket=++generation;
   const {pair,stage}=selection;
+  const outfits=pair.map((b,i)=>look(book.data,b.key,i));
   const fight=$('fight'),title=fight.querySelector('span');
   fight.disabled=true;title.textContent='Loading…';renderer=null;
   const pending=new Map();
@@ -285,13 +302,13 @@ async function load(){
   }
   try{
     const [left,right,lHero,rHero,island]=await Promise.all([
-      ...pair.map(b=>image(b.key+'.png')),
-      ...pair.map(b=>image(b.key+'-hero.png')),
+      ...pair.map((b,i)=>image(imageFor(outfits[i],b.key,'skins'))),
+      ...pair.map((b,i)=>image(imageFor(outfits[i],b.key,'heroes'))),
       image(stage.key===battlefield?'island.png':'stages/'+stage.key+'.jpg'),
       document.fonts.ready
     ]);
     if(ticket!==generation)return;
-    renderer=new Renderer($('arena'),{0:left,1:right,'0hero':lHero,'1hero':rHero,island});
+    renderer=new Renderer($('arena'),{0:left,1:right,'0hero':lHero,'1hero':rHero,island,outfits});
     title.textContent='Fight!';fight.onclick=start;
   }catch{
     if(ticket!==generation)return;
@@ -308,6 +325,7 @@ function leaveMatch(){
 }
 const solo=setupSolo({
   error:message,
+  challenges:()=>vault.show('challenges'),
   music(song){sceneSong=song;audioState();},
   change(next){
     generation++;clearInput();sound('click');
@@ -322,14 +340,18 @@ const solo=setupSolo({
     const id=++generation;
     const next=new SoloMatch(run,Math.floor(Math.random()*4294967296));
     const sheets={};
-    const keys=new Set(next.keys);
+    const outfits=next.birds.map(b=>{
+      const s=b.id?byKey.get(b.skinKey):look(book.data,b.key);
+      return s?.bird===b.key?s:null;
+    });
+    const keys=new Set(next.birds.map(b=>outfits[b.id]?.key||b.key));
     const fetchArt=async file=>{
       const img=new Image();img.src='assets/'+file;
       await img.decode();return img;
     };
     const [island]=await Promise.all([
       fetchArt(next.arena.classic?'island.png':'stages/'+next.arena.key+'.jpg'),
-      ...[...keys].map(async key=>{sheets[key]=await fetchArt(key+'.png');})
+      ...[...keys].map(async key=>{sheets[key]=await fetchArt(imageFor(byKey.get(key),key,'skins'));})
     ]);
     if(next.finalCore){
       await Promise.all(birds.filter(b=>!keys.has(b.key)).map(async b=>{sheets[b.key]=await fetchArt('icons/'+b.key+'.png');}));
@@ -337,10 +359,18 @@ const solo=setupSolo({
     if(generation!==id||state!=='solo')return;
     if(guide.open)guide.close();
     game=next;
-    renderer=new Renderer($('arena'),{sheets,island,names:next.birds.map(b=>b.title)});
+    renderer=new Renderer($('arena'),{sheets,island,outfits,names:next.birds.map(b=>b.title)});
     $('battle').setAttribute('aria-label',next.plan.title+' — '+next.goal);
     beginMatch();
   }
+},book);
+const vault=setupVault(book,{
+  change(mode){solo.change(mode);},
+  refresh(){
+    if(state==='home'){updateMenu();load();}
+    else if(state==='solo')solo.refresh();
+  },
+  sound
 });
-setupPicker(load,()=>sound('click'));
+setupPicker(load,()=>sound('click'),vault.wardrobe);
 audioState();resize();load();

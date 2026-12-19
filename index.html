@@ -10,9 +10,11 @@
   <link rel="preload" href="assets/fonts/bangers-Bangers-Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="solo.css">
+  <link rel="stylesheet" href="vault.css">
 </head>
 <body>
 <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="cupIcon" viewBox="0 0 24 24"><path d="M7 3h10v5q0 7-5 7T7 8zM7 5H2q0 6 6 6m9-6h5q0 6-6 6m-4 4v5m-4 1h8"/></symbol>
   <symbol id="volume" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
   <symbol id="muted" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6"/></symbol>
   <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
@@ -35,7 +37,9 @@
         <button data-mode="classic" aria-pressed="false">Classic</button>
         <button data-mode="rush" aria-pressed="false">Boss Rush</button>
       </nav>
-      <nav>
+      <nav id="utilities" aria-label="Rewards and settings">
+        <button class="tool" id="shop" aria-haspopup="dialog"><img src="assets/vault/coin.png" alt=""><span>Shop</span><b id="wallet">0</b></button>
+        <button class="tool" id="achievements" title="Achievements" aria-label="Achievements" aria-haspopup="dialog"><svg><use href="#cupIcon"/></svg><b id="pending" hidden></b></button>
         <button class="tool controls" aria-label="Controls"><svg><use href="#keyboard"/></svg><span>Controls</span></button>
         <button class="tool sound" aria-label="Mute audio"><svg><use href="#volume"/></svg></button>
         <button class="tool zoom" aria-label="Full screen"><svg><use href="#full"/></svg></button>
@@ -77,6 +81,7 @@
   <section id="battle" hidden aria-label="Battlefield match">
     <canvas id="arena" aria-label="Knock the other fighter off the stage to win. Each fighter has three stocks."></canvas>
     <nav id="tools">
+      <button class="tool" data-key="64" aria-label="Taunt">Taunt</button>
       <button class="tool sound" aria-label="Mute audio"><svg><use href="#volume"/></svg></button>
       <button class="tool zoom" aria-label="Full screen"><svg><use href="#full"/></svg></button>
       <button class="tool" id="pauseButton" aria-label="Pause match"><svg><use href="#pause"/></svg></button>
@@ -92,6 +97,7 @@
       <div class="modal">
         <p id="outcome"></p><h2 id="result" aria-live="polite">Paused</h2>
         <p id="stats"></p>
+        <div id="earnings" hidden></div>
         <button class="primary" id="resume">Resume</button>
         <button class="secondary controls">Controls</button>
         <button class="secondary" id="retry">Restart fight</button>
@@ -109,9 +115,25 @@
     <div id="summary">
       <div aria-live="polite"><strong id="fighterTitle"></strong><span id="role"></span>
         <span id="finisher"></span></div>
+      <button class="tool" id="pickSkin" aria-haspopup="dialog">Skins</button>
       <button class="primary" id="done">Done<svg><use href="#next"/></svg></button>
     </div>
   </dialog>
+  <dialog id="vault" aria-label="Shop and rewards">
+    <div class="vaultHead">
+      <nav aria-label="Collection" id="vaultTabs">
+        <button data-page="shop">Shop</button>
+        <button data-page="skins">Skins</button>
+        <button data-page="awards">Achievements</button>
+        <button data-page="challenges">Challenges</button>
+      </nav>
+      <div class="balance" title="Bird Coins"><img src="assets/vault/coin.png" alt="Bird Coins"><span id="funds"></span></div>
+      <button class="tool" id="exitVault" aria-label="Close shop and rewards"><svg><use href="#x"/></svg></button>
+    </div>
+    <div id="vaultAlert" role="status" hidden></div>
+    <div id="vaultBody"></div>
+  </dialog>
+  <div id="toast" hidden role="status"></div>
   <dialog id="guide" aria-labelledby="helpTitle">
     <button class="tool" id="closeGuide" aria-label="Close controls"><svg><use href="#x"/></svg></button>
     <h2 id="helpTitle">Controls</h2>
@@ -126,6 +148,7 @@
         <tr><td>Special</td><td>Shift</td><td>/</td></tr>
         <tr><td>Shield / fast fall</td><td>S</td><td>↓</td></tr>
         <tr><td>Grab / throw</td><td>R</td><td>Backspace</td></tr>
+        <tr><td>Taunt</td><td>T</td><td>.</td></tr>
       </tbody>
     </table>
     <p><strong>Esc</strong> pauses the fight. Press down and jump to drop from a perch. Hold a direction and attack to charge a stronger hit.</p>

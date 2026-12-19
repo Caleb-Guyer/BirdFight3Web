@@ -1,0 +1,188 @@
+/* Rewards and collection */
+#utilities{gap:clamp(5px,.63vw,13px)}
+#utilities .controls span{display:none}
+#utilities .controls{padding:0 .53em}
+#shop,#achievements{color:var(--gold);position:relative}
+#shop{gap:.32em;padding-inline:.65em;background:#302a22;border-color:#967332}
+#shop img,.price img,.balance img,.vBtn img,.prizeText img{width:1.42em;height:1.42em;object-fit:contain}
+#shop b{font-weight:900;font-style:italic;color:white}
+#pending{position:absolute;top:-.55em;right:-.57em;background:#ed414c;border:2px solid var(--ink);border-radius:1em;font-size:.82em;color:white;line-height:1.34em;min-width:1.6em;padding:0 .24em}
+#earnings{color:var(--gold);font-style:italic;font-weight:900}
+#pickSkin{margin-left:auto;flex:none;color:var(--gold);font-size:.9em}
+#tools [data-key]{display:none;touch-action:none}
+#toast{position:fixed;top:13%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:1em;background:#0d1a36f5;border:2px solid #ffdd40;color:white;border-radius:14px;padding:.58em 1.4em .58em .58em;z-index:9;box-shadow:0 5px 0 #080e21ad;pointer-events:none;font-size:clamp(12px,1.5vw,22px);width:max-content;max-width:94vw}
+#toast img{width:3.2em}
+#toast strong{display:block;font-size:1.2em}
+#toast .vaultLabel{color:var(--gold)}
+@media (pointer:coarse){#tools [data-key]{display:flex}}
+@media (max-width:1100px) and (orientation:landscape){
+  header{padding-inline:2.7vw}
+  #utilities .tool{font-size:clamp(11px,min(1.55vw,3.3dvh),16px);min-width:2.58em;padding-inline:.45em}
+  #modes{font-size:min(1.5vw,3.4dvh)}
+  #modes button{padding-inline:.58em}
+}
+@media (orientation:portrait){
+  #utilities .tool{font-size:clamp(10.5px,3vw,19px);min-width:2.5em;padding-inline:.42em}
+  #utilities{gap:1.14vw}
+  #shop b{display:none}
+  #shop{gap:.14em}
+  header h1{font-size:5.45vw}
+  #pickSkin{height:2.6em;padding:0 .45em}
+}
+@media (max-width:650px) and (orientation:landscape){
+  #shop b{display:none}
+  #utilities .tool{min-width:2.3em;font-size:1.8vw}
+  #modes{font-size:1.66vw}
+}
+#vault{padding:0;width:min(94vw,1320px);height:min(88dvh,860px);max-width:none;overflow:hidden;background:radial-gradient(ellipse at 50% 90%,#2d476c9c,transparent 75%),repeating-linear-gradient(120deg,transparent 0 23px,#ffffff03 23px 25px),#111f3b;font-size:clamp(14px,min(1.32vw,2.13dvh),22px)}
+#vault[open]{display:flex;flex-direction:column}
+#vault button{transition:transform .15s,filter .15s,background .15s}
+#vault button:focus-visible{outline-offset:1px}
+#vault button:disabled{cursor:default}
+#vault h2{font-size:3em;line-height:1;transform:rotate(-1deg);margin:.09em 0 .06em;letter-spacing:.025em}
+#vault h3{font-size:1.9em;letter-spacing:.02em;margin:0;line-height:1.05}
+.vaultHead,.vaultTop,.vaultActions,.storeFoot,.price,.balance,.prizeText,.vCenter,.meter{display:flex;align-items:center;gap:.65em}
+.vaultHead{background:var(--ink);padding:.9em 1.3em;border-bottom:2px solid #415579;justify-content:space-between;flex:none}
+#vaultTabs{gap:.35em}
+#vaultTabs button{border-radius:9px;padding:.68em .92em;font:italic 900 1.05em/1 Barlow,sans-serif;text-transform:uppercase;color:#c1d2ee}
+#vaultTabs button[aria-pressed=true],#vault .vBtn.gold{color:var(--ink);background:var(--gold);box-shadow:inset 0 -.19em #ffa415}
+#vaultTabs button:hover{background:#36496a}
+#exitVault{font-size:.9em}
+.balance{gap:.34em;font:italic 900 1.24em Barlow,sans-serif;color:var(--gold);margin-left:auto}
+#vaultAlert{background:#522939;color:#ffdfae;padding:.65em 1.4em}
+#vaultBody{padding:1.4em 2em 1.7em;overflow:auto;outline:0;scrollbar-width:thin;scrollbar-color:#6785ad #0a1327;overscroll-behavior:contain;min-height:0;flex:1}
+.vaultTop{justify-content:space-between;margin-bottom:1.25em;flex-wrap:wrap}
+.vaultLabel{display:block;text-transform:uppercase;letter-spacing:.09em;color:#a7d4ff;font-size:.78em;font-weight:900;font-style:italic}
+.vaultNote{color:#d0def6;margin:0;line-height:1.4;text-wrap:pretty}
+.vaultActions{flex-wrap:wrap;gap:.55em}
+#vault .vBtn,.vaultSelect{padding:.62em 1em .72em;background:#243c60;border-radius:9px;border:1px solid #526e94;box-shadow:inset 0 -.17em #101d30;color:white;font:italic 900 1em/1.1 Barlow,sans-serif}
+#vault .vBtn.gold{border-color:#ffdf41}
+#vault .gold:disabled{filter:saturate(.45);opacity:.6}
+#vault .vBtn:enabled:hover,.packSlot:hover .vBtn{filter:brightness(1.22)}
+.vaultSelect{max-width:100%;padding:.55em .5em .65em}
+.shelves,.skinGrid,.lootGrid,.achList,.challengeGrid,.skinView,.offer{display:grid;gap:.9em}
+.shelves{grid-template-columns:repeat(5,minmax(0,1fr));padding-top:.5em}
+.packSlot,.skinSlot,.loot,.badge,.prize,.challengeTile{background:linear-gradient(165deg,#233b60,#12223f);border:2px solid #40597d;box-shadow:0 5px 0 #0a152c;border-radius:14px;min-width:0}
+.packSlot,.skinSlot,.loot,.prize,.buyPanel,.skinNotes,.badgeStatus,.challengeText{display:flex;flex-direction:column;align-items:center;gap:.72em}
+.packSlot{gap:.63em;padding:1.08em .58em .92em}
+.packSlot:hover,.skinSlot:enabled:hover,.loot:hover{transform:translateY(-3px);border-color:var(--tone,var(--gold))}
+.wrapper{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;isolation:isolate;width:90%;max-width:24dvh;aspect-ratio:.7;background:repeating-linear-gradient(90deg,#19233662 0 2%,transparent 2% 5%) top/100% 5% no-repeat,repeating-linear-gradient(90deg,#19233662 0 2%,transparent 2% 5%) bottom/100% 5% no-repeat,linear-gradient(125deg,#fff6,transparent 28%,#12233a50 45%,transparent 61%),var(--tone);border-radius:3%;box-shadow:0 5px 0 #050d22b0,inset 0 0 0 2px #ffffff66;transform:rotate(-3deg);margin:.25em 0 .52em;container-type:inline-size}
+.wrapper::before{content:'';position:absolute;inset:6% 3%;background:radial-gradient(circle at center,#ffffff30,#0a142db0 74%),repeating-conic-gradient(#192d4a75 0 10deg,transparent 10deg 20deg);z-index:-1}
+.wrapper .vaultLabel{position:absolute;top:9%;color:var(--ink);background:var(--tone);padding:.24em .6em;border-radius:6px;font-size:8cqw}
+.wrapper img{position:absolute;top:9%;width:106%;height:63%;object-fit:contain;filter:drop-shadow(0 5px 0 #040f2650)}
+.wrapper strong,.wrapper b{position:absolute;top:63%;width:100%;text-align:center;background:#091429ed;color:white;font:400 18cqw/1.22 Bangers,sans-serif;letter-spacing:.04em;transform:skewY(-4deg)}
+.wrapper b{top:80%;font:italic 900 8cqw/1 Barlow,sans-serif;letter-spacing:.14em;color:var(--tone);background:none}
+.price{font:italic 900 1.34em/1 Barlow;color:var(--gold);gap:.3em}
+.price img{width:1.22em;height:1.22em}
+.storeFoot{margin-top:1.6em;justify-content:space-between}
+.storeFoot .vBtn{flex:none}
+.offer{grid-template-columns:.85fr 2fr;align-items:start;gap:1.6em}
+.buyPanel{padding:.6em;text-align:center;position:sticky;top:0}
+.buyPanel .wrapper{max-width:min(11em,24dvh)}
+.offerPool{min-width:0}
+.lootGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:.68em;margin-top:1em}
+.loot,.skinSlot{overflow:hidden;padding:0 0 .62em;gap:.45em;justify-content:flex-start}
+.loot{font-size:.83em}
+.skinArt{display:grid;place-items:center;width:100%;aspect-ratio:1.48;background:radial-gradient(ellipse at center bottom,color-mix(in srgb,var(--tone,#67b8ff) 47%,#203959),#203959 85%);overflow:hidden}
+.skinArt img{width:100%;height:100%;max-height:100%;object-fit:contain;min-height:0;filter:drop-shadow(0 4px 0 #08163342)}
+.loot.has{opacity:.6;position:relative}
+.loot.has:after{content:'✓';color:var(--gold);position:absolute;top:.25em;right:.25em}
+.loot b,.skinSlot b{padding:0 .35em;line-height:1.07}
+.vCenter{justify-content:center;margin-top:1.3em}
+.prizes{display:flex;flex-wrap:wrap;justify-content:center;gap:1em}
+.prize{padding:1.1em 1.1em 1.3em;text-align:center;width:min(17em,100%);justify-content:center}
+.prize .skinArt,.skinView .skinArt,.challengeTile .skinArt{aspect-ratio:1.22;border-radius:12px}
+.coinPrize>img{width:48%}
+@media(prefers-reduced-motion:no-preference){
+  .prize{animation:revealPrize .35s cubic-bezier(.2,.65,.35,1.35) both}
+  .prize:nth-child(2){animation-delay:.12s}.prize:nth-child(3){animation-delay:.24s}
+  @keyframes revealPrize{from{transform:scale(.76) translateY(8%);opacity:0}}
+}
+.skinGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+.skinSlot{font-size:.95em;border-bottom-color:var(--tone,#b2d6fc);gap:.52em}
+.skinSlot .vaultLabel{color:var(--tone,#b2d6fc);letter-spacing:.04em;margin-top:auto}
+.skinSlot[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.skinSlot[aria-pressed=true] .vaultLabel{color:var(--gold)}
+.skinSlot.locked .skinArt img{opacity:.75}
+.skinSlot.locked:hover .skinArt img{opacity:1}
+.skinView{grid-template-columns:1fr 1fr;gap:2.2em;align-items:center;margin-top:1em}
+.skinView .skinArt{max-height:51dvh}
+.skinNotes,.challengeText{align-items:flex-start;gap:1.1em}
+.achList,.challengeGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.badge{display:grid;grid-template-columns:4em 1fr 6.1em;align-items:center;gap:.86em;padding:1em}
+.badge.ready{border-color:var(--gold)}
+.badge.paid{border-color:#4cb69a}
+.badge>img{width:100%}
+#vault .badge h3{font:italic 900 1.1em/1.06 Barlow,sans-serif;letter-spacing:0;margin-bottom:.22em}
+.badge .vaultNote{font-size:.9em}
+.badgeStatus{font-size:.91em;text-align:center}
+.badgeStatus .vaultLabel{color:#73ecc1}
+.meter{margin-top:.55em;gap:.5em}
+.meter progress{display:block;flex:1;min-width:0;max-width:100%;width:auto;height:.54em;accent-color:var(--gold);border-radius:4px;overflow:hidden}
+.meter b{font-size:.76em;color:#badaff;white-space:nowrap}
+.prizeText{justify-content:center;color:var(--gold);font-style:italic;font-weight:900;line-height:1.1;gap:.36em}
+.prizeText img[src*="icons"]{width:2.7em;height:2.5em}
+.prizeText:has(img[src*="icons"]){flex-direction:column;font-size:.9em}
+.jumpLink{font-style:italic;color:var(--gold);margin-top:.32em;padding:0}
+.challengeTile{display:flex;flex-direction:column;padding:1em;gap:1.25em}
+.challengeTile .skinArt{aspect-ratio:2.8}
+.challengeText{height:100%;gap:.66em}
+.challengeText .vaultActions{margin-top:auto}
+@media (max-width:1050px){
+  #vaultBody{padding:1em 1.35em 1.4em}
+  .shelves{gap:.57em}.packSlot{padding:.7em .4em}
+  .badge{grid-template-columns:3.1em 1fr 5.3em;gap:.6em;padding:.82em}
+  .skinGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .lootGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #vaultTabs button{padding:.7em .54em}
+}
+@media (max-width:800px){
+  .achList{grid-template-columns:1fr}
+  .shelves{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .skinGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .vaultTop{margin-bottom:.9em}
+  #vault h2{font-size:2.38em}
+  #vaultTabs button{font-size:.92em}
+}
+@media(max-height:560px) and (orientation:landscape){
+  #vault{font-size:clamp(11px,3dvh,15px);height:95dvh;width:96vw}
+  .vaultHead{padding:.42em 1em}
+  #vaultBody{padding:.76em 1.2em 1em}
+  #vault h2{font-size:2.26em}
+  .shelves{grid-template-columns:repeat(5,minmax(0,1fr));padding:0}
+  .packSlot{padding:.4em .2em;gap:.36em}
+  .packSlot .wrapper{max-width:21dvh}
+  .prize{width:30%;padding:.55em}
+  #vault .vBtn{padding:.48em .76em .58em}
+  .challengeTile{flex-direction:row;align-items:flex-start;gap:.8em}
+  .challengeTile .skinArt{aspect-ratio:1;width:26%;flex:none}
+  .skinGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(max-width:680px) and (orientation:portrait), (max-width:550px){
+  #vault{width:97vw;height:94dvh;max-height:96dvh;border-radius:15px;font-size:clamp(12px,3.54vw,16px)}
+  .vaultHead{flex-wrap:wrap;padding:.6em .7em .52em;gap:.28em .7em}
+  .balance{margin-left:0}
+  #vaultTabs{width:100%;order:3;gap:2px}
+  #vaultTabs button{flex:1;padding:.76em .26em;font-size:clamp(9px,2.86vw,15px)}
+  #vaultBody{padding:1em .81em 1.4em}
+  .shelves,.skinView,.challengeGrid{grid-template-columns:1fr 1fr;gap:.9em}
+  .skinView,.challengeGrid,.offer{grid-template-columns:1fr}
+  .skinView .skinArt{max-height:30dvh;aspect-ratio:1.45}
+  .skinNotes{gap:.8em}
+  .skinGrid,.lootGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.58em}
+  .skinSlot{font-size:.91em}
+  .skinSlot .vaultLabel{font-size:.74em}
+  .loot{font-size:.92em}
+  .storeFoot{flex-wrap:wrap}
+  .vaultTop .vaultActions{width:100%;gap:.38em}
+  .vaultSelect{flex:1;max-width:100%;min-width:0;padding-inline:.15em;font-size:.94em}
+  .buyPanel{position:static;display:grid;grid-template-columns:30% 1fr;gap:.5em 1em;align-items:end}
+  .buyPanel .wrapper{grid-row:span 2;max-width:8.5em}
+  .buyPanel .vaultNote{align-self:start}
+  .badge{grid-template-columns:3em 1fr 4.95em;gap:.64em;padding:.75em}
+  .prizes{gap:.55em}.prize{padding:.84em;width:100%;gap:.52em;flex-direction:row;flex-wrap:wrap}
+  .prize .skinArt{width:35%}.prize>.vaultLabel{width:100%}
+  #vault .prize h3{font-size:1.5em;max-width:53%}
+  .prize .vBtn{width:90%}.coinPrize>img{width:20%}
+  .challengeTile .skinArt{aspect-ratio:2.2}
+}

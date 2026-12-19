@@ -18,6 +18,26 @@ Progress saves automatically in this browser on this device. Return to the same 
 
 Saves use local storage under `birdfight3-web.campaigns.v1`. Clearing site data removes them. Private browsing can discard them when you close the window. A warning appears if saving fails or another tab has changed the save. There is no account, cloud sync or desktop save import.
 
+## Shop, skins and achievements
+
+Choose **Shop** beside the coin in the top bar. The trophy shows how many rewards are waiting. Win a two-player Versus match for 60 Bird Coins. Solo combat rounds, campaign milestones, challenges and claimed achievements also pay coins.
+
+| Pack | Bird Coins | Cards |
+| --- | ---: | ---: |
+| Street | 550 | 1 |
+| Rooftop | 1,100 | 2 |
+| Skyline | 2,100 | 2 |
+| Nebula | 3,400 | 3 |
+| Ascendant | 5,700 | 3 |
+
+Select a pack to inspect all eligible skins before buying. Each slot gives a different unowned skin while any remain. Extra slots grant coins. Ascendant prioritizes a Legendary. Completed packs close for purchases. All 23 fighters and 47 stages stay available in the web edition.
+
+- **Skins** lists the 50 costumes and their unlock conditions. City Pigeon, Sky King Eagle and Old Sparrow are available immediately. Equip separately for P1 and P2/CPU. Solo uses P1. You can also open **Skins** from the fighter picker to restore the original appearance.
+- **Achievements** tracks 35 goals. Claim one or all earned rewards. Already-owned rewards, including fighters and stages, pay their Bird Coin equivalent. Classic clears and Story milestones can also grant skins directly.
+- **Challenges** includes the three-fight Ashfall Trial for Ashen Sovereign Phoenix and a single-elimination tournament with eight birds for Bracket Boss. The web campaign substitutes The Still Sky milestones for the separate desktop Adventure and Episode goals. Check each achievement for its exact objective.
+
+Old web saves retain coins and runs. Previous Story, Classic and Boss Rush records count toward their milestones. Combat counters start with this update. A purchase, claim or equipment change is saved before it appears. If a newer save exists in another tab, reload to prevent overwriting that progress.
+
 ## Versus
 
 1. Click or tap either portrait. Switch between the two player tabs to change both fighters and select **Done**. Mirror matches and random picks are supported. Escape or the close button cancels the draft.
@@ -36,6 +56,7 @@ Each side starts with three stocks. A higher damage percentage means more knockb
 | Attack | Space | Enter |
 | Special | Shift | / |
 | Grab and throw | R | Backspace |
+| Taunt | T | Period |
 
 Press Esc or P to pause. Down and jump together drop through a perch. Hold a direction while attacking for a stronger charged strike. Grab beats shield. Time a shield just before impact to parry.
 
@@ -56,7 +77,7 @@ This standalone JavaScript and Canvas edition uses the desktop fighter stats, ar
 
 Each fighter has four directional specials and an ultimate. The simulation runs at 60 Hz independently of rendering. Combat, move timing, the camera, CPU and stage hazards are browser adaptations. Most backgrounds are snapshots of the desktop artwork with interactive elements drawn over them. Story, Boss Rush and Classic layouts can also be played individually as versus matches.
 
-Campaigns use the desktop scripts, routes and encounter data. Illustrated panels with dialogue and music stand in for animated scenes. The web version adapts encounter balance, boss behavior, bonus objectives and item drops to this combat engine. Bird Coins track rewards locally. The desktop shop, controllers, online play and replay import are outside this edition.
+Campaigns use the desktop scripts, routes and encounter data. Illustrated panels with dialogue and music stand in for animated scenes. The web version adapts encounter balance, boss behavior, bonus objectives and item drops to this combat engine. Classic continues keep their web score penalty and are free. The shop uses in-game coins only. Controllers, online play and replay import are outside this edition.
 
 ## Development
 

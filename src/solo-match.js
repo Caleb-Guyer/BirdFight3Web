@@ -2,6 +2,7 @@ import { Match, fighter, clamp, LEFT, RIGHT, UP, DOWN, ATTACK, SPECIAL } from '.
 import { effects } from './moves.js';
 import { birds } from './catalog.js';
 import { encounter } from './progress.js';
+import { challengeNames } from './challenges.js';
 
 const abs=Math.abs;
 const distance=(b,p)=>Math.hypot(b.x-p.x,b.y-p.y);
@@ -48,7 +49,7 @@ export function encounterRoster(e){
 const identity=(e,i)=>e.boss||/Boss:|^Giant:/.test(e.title)||i===0&&e.health>=200;
 const nullCore='the_null_rock';
 const commands=['Call • Neutral + Special','Toss • Side + Special','Lift • Up + Special','Recall • Down + Special'];
-export const modeNames={story:'Story Mode',classic:'Classic Mode',rush:'Boss Rush'};
+export const modeNames={story:'Story Mode',classic:'Classic Mode',rush:'Boss Rush',...challengeNames};
 export function fightPlan(run){
   const e=encounter(run);
   if(run.part==='escape')return {title:'Cave escape',stage:'main-cave',song:'music-escape.mp3',
@@ -66,7 +67,7 @@ export function fightPlan(run){
 export class SoloMatch extends Match {
   constructor(run,seed=31){
     const plan=fightPlan(run),e=encounter(run);
-    const level=run.mode==='classic'?clamp(e.cpuLevel+run.intensity-5,1,9):run.mode==='rush'?e.cpuLevel:0;
+    const level=run.mode==='classic'?clamp(e.cpuLevel+run.intensity-5,1,9):run.mode==='rush'||Object.hasOwn(challengeNames,run.mode)?e.cpuLevel:0;
     super(level?(level<4?'easy':level>6?'hard':'normal'):run.level,seed,[plan.hero],plan.stage);
     this.solo=true;this.run={...run};this.plan=plan;this.e=e;
     this.story=run.mode==='story';this.rush=run.mode==='rush';this.escape=run.part==='escape';
@@ -110,7 +111,7 @@ export class SoloMatch extends Match {
       this.rush?.71:.68+intensity):.76*(f.power||f.powerMult)*clamp(t?.ap||1,.8,1.3);
     const size=boss?1.34:e.style==='miniature-flock'&&side?.76:e.mutator==='titan-rumble'?1.14:1;
     const lives=user?(this.story?(easy?3:hard?1:2):e.stocks||1):1;
-    Object.assign(b,{hp:Math.round(stamina),stocks:lives,boss,size,wave,order,
+    Object.assign(b,{hp:Math.round(stamina),stocks:lives,boss,size,wave,order,skinKey:f.skinKey,
       title:(f.name||f.title||b.profile.name).replace(/^(EX Boss|Ally|Elite|Boss|Giant): /,''),
       profile:{...b.profile,dealt:b.profile.dealt*force,
         speed:b.profile.speed*(f.speed||f.speedMult||1)*(this.rush&&side?.88:1)*(e.mutator==='turbo-brawl'?1.12:1)}});
@@ -394,6 +395,7 @@ export class SoloMatch extends Match {
     }
     this.items=this.items.filter(p=>{
       if(active(hero)&&distance(hero,p)<94){
+        this.pickup(hero);
         if(p.kind==='heal')hero.percent=Math.max(0,hero.percent-32);
         else if(p.kind==='speed')hero.haste=195;
         else hero.ult=Math.min(100,hero.ult+35);

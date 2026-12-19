@@ -1,5 +1,6 @@
 import { birds, stages } from './catalog.js';
 
+import {look,imageFor} from './rewards.js';
 const $=id=>document.getElementById(id);
 const pick=$('pick'), cards=$('cards'), tabs=$('tabs');
 const categories=[...new Set(stages.map(s=>s.category))];
@@ -44,7 +45,7 @@ export function updateMenu(){
     const seat=$('player'+(i+1));
     seat.querySelector('.name span').textContent=b.name;
     seat.style.setProperty('--fit',Math.min(1,9/(b.name.length+.5)));
-    const hero='assets/'+b.key+'-hero.png';
+    const hero='assets/'+imageFor(look(selection.profile,b.key,i),b.key,'heroes');
     if(portraits[i].getAttribute('src')!==hero)portraits[i].src=hero;
   }
   updateGuide(pair);
@@ -68,14 +69,16 @@ function button(text,action){
   btn.textContent=text;btn.onclick=action;
   return btn;
 }
-export function setupPicker(onChange,click){
+export function setupPicker(onChange,click,wardrobe){
   let fighter,slot,draft,category;
   const player=i=>i?$('rival').textContent:'P1';
   function mark(){
     if(fighter){
       const bird=draft[slot];
       $('fighterTitle').textContent=bird.name;
-      $('role').textContent=bird.role;
+      const worn=look(selection.profile,bird.key,slot);
+      $('role').textContent=worn?.name||bird.role;
+      $('pickSkin').onclick=()=>wardrobe(bird.key,slot,mark);
       $('finisher').textContent='★ '+bird.moves[4];
       draft.forEach((b,i)=>{
         const tab=tabs.children[i];
@@ -89,6 +92,11 @@ export function setupPicker(onChange,click){
       const key=card.dataset.choice;
       card.setAttribute('aria-pressed',key===(fighter?draft[slot]:selection.stage).key);
       if(fighter){
+        const img=card.querySelector('img');
+        if(img){
+          const src='assets/'+imageFor(look(selection.profile,key,slot),key,'icons');
+          if(img.getAttribute('src')!==src)img.src=src;
+        }
         const ids=draft.flatMap((b,i)=>b.key===key?[player(i)]:[]);
         card.dataset.badge=ids.join(' + ');
       }

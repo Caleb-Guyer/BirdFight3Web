@@ -6,6 +6,8 @@ The 23 fighters use the default vector bodies, exported offscreen through the or
 
 The Still Sky, Classic Mode and Boss Rush use the desktop game’s writing, encounter lineups, mission data and routes. The 81 dialogue scenes, storybook art and 23 Classic endings use stills rendered offscreen from the original artwork. Campaign music and result cues come from the same desktop soundtrack.
 
+The 50 alternate costumes and 35 achievement icons in the shop are offscreen renders from the desktop game, including the bundled Premium Pigeon atlas and the stock photo Eagle and Turkey art. The packs, reward values, Bird Coin icon and unlock descriptions are adapted from its shop and Bird Book.
+
 The 19 stage tracks are public-domain or CC0 music from the desktop soundtrack, including “Strength of the Titans” on Battlefield. The sound effects are original procedural sounds from the desktop version. See the [desktop audio credits](https://github.com/Caleb-Guyer/BirdFight3/blob/26bbc033b8767460fc8e57ee2d82eae0b021a43e/CREDITS-AUDIO.md).
 
 [Bangers](assets/fonts/bangers-OFL.txt) and [Barlow](assets/fonts/barlow-OFL.txt) are bundled under the SIL Open Font License. Font files are from the [Google Fonts repository](https://github.com/google/fonts).

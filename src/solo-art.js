@@ -115,13 +115,14 @@ export function soloHud(c,w,h,m,touch,cam){
     m.targetPoint&&m.total?'Target '+(m.count+1)+' / '+m.total:
     m.waves.length>1?'Wave '+(m.wave+1)+' / '+m.waves.length:
     m.story?'Phase '+(m.phase+1)+' / '+m.e.phases.length:
+    ['trial','cup'].includes(m.run.mode)?'Round '+(m.run.index+1)+'/3':
     m.rush?'Boss '+(m.run.index===6?'EX':(m.run.index+1)+'/6'):'Round '+(m.run.index+1)+'/8';
   if(m.job?.[2]==='defend'&&!m.foes.some(b=>b.stocks>0))
     detail='Next wave in '+Math.ceil(((m.wave+1)*720-m.ticks)/60)+'s';
   if(m.finalCore&&m.phase===2)detail='Echo '+(m.count+1)+' / '+m.total;
   if(m.job?.[2]==='bells')detail='2 · 4 · 1 · 3';
   text(c,m.goal,w*.5,cy-size*.55,size,'white',mw-15);
-  const lives=m.rush?3-m.run.deaths:player.stocks;
+  const lives=m.rush||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
   const suffix=m.job||m.escape?'':'   •   '+lives+(lives===1?' life':' lives');
   text(c,time+'   •   '+detail+suffix,w*.5,cy+size*.56,size*.93,m.time<600?red:gold,mw-16);
   const p=m.targetPoint;

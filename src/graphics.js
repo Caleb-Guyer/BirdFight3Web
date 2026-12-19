@@ -148,7 +148,7 @@ function sky(c,w,h,t,cam) {
     poly(c,'#21394d88',[sx-k,sy-flap,sx,sy,sx+k,sy-flap,sx,sy+k*.4]);
   }
 }
-function drawBird(c,b,img,t,mode) {
+function drawBird(c,b,img,t,mode,outfit) {
   const move=b.move,kind=move?.type;
   let row=b.stun?4:!b.floor?(b.vy<0?2:5):Math.abs(b.vx)>1?1:0;
   if(b.guarding || b.held || kind==='windup'||kind==='charge'||kind==='focus'||kind==='counter') row=8;
@@ -160,14 +160,21 @@ function drawBird(c,b,img,t,mode) {
   c.save(); c.translate(b.x,b.y-40);
   if(b.invuln && !kind && t%8<4) c.globalAlpha=.54;
   if(b.flash>2)c.filter='brightness(2.1) saturate(.25)';
-  const scale=(b.size||1)/b.profile.extent;
+  if(kind==='taunt'){
+    const q= Math.sin(move.t*Math.PI/44);
+    c.translate(0,-30*q);c.rotate(.25*q*Math.sin(move.t*.35));
+  }
+  const scale=(b.size||1)/(outfit?.extent||b.profile.extent);
   c.scale(b.facing*scale,scale);
   if(b.hang)c.rotate(Math.PI);
   if(b.stun>16)c.rotate(-Math.min(1,b.stun/42));
   if(b.reflection&&img.width<1000){
     c.filter='hue-rotate(215deg) saturate(1.5)';
     c.drawImage(img,-85,-66,170,132);
-  }else c.drawImage(img,frame*400,row*400,400,400,-160,-160,320,320);
+  }else{
+    const n=outfit?img.width/8:400;
+    c.drawImage(img,frame*n,row*n,n,n,-160,-160,320,320);
+  }
   c.restore();
   if(b.guarding) {
     circle(c,b.parry?'#fffbd988':'#7fddff4d',b.x,b.y-40,64);
@@ -265,6 +272,13 @@ function terrain(c,a,t) {
       poly(c,'#daffff',[v.x-w,y,v.x,y-20,v.x+w,y,v.x,y-8]);
     }
     c.globalAlpha=1;
+  }
+  if(a.boost&&!a.boost.cool){
+    const {x,y,id,name}=a.boost,color=id===11?'#ff87ee':id===13?'#69d6ff':'#77f28a';
+    circle(c,ink,x,y,39);ring(c,x,y,34+Math.sin(t*4)*3,5,color);
+    label(c,id===11?'»':id===13?'↑':'V',x,y,43,color,'center','Barlow',0);
+    c.fillStyle=ink;c.fillRect(x-55,y-79,110,30);
+    label(c,name,x,y-64,21,color,'center','Barlow',0);
   }
   for(const n of a.nectar)if(!n.cool){
     const color=n.speed?gold:'#83ffcb';
@@ -552,7 +566,9 @@ export class Renderer {
           poly(c,i===1?(b.id?'#8af5ffe0':'#ffde4fae'):'#fff8',[b.x,y-5,b.x-b.vx*(7+i*2),y-b.vy*(7+i*2),b.x,y+6]);
         }
       }
-      drawBird(c,b,game.solo?images.sheets[b.key]:images[b.id],game.ticks+countdown,game.mode);
+      const outfit=!b.reflection&&images.outfits?.[b.id];
+      const sprite=game.solo?images.sheets[outfit?.key||b.key]:images[b.id];
+      drawBird(c,b,sprite,game.ticks+countdown,game.mode,outfit);
     }
     if(game.solo)flockLabels(c,alive);
     for(const p of this.fx){

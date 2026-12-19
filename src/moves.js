@@ -141,7 +141,10 @@ function down(g,b,o,key){
       break;
     case 'falcon':b.vy=b.floor?-11:14;b.floor=null;skill(b,'plunge',68,{damage:19,force:16,angle:1.15,reach:90,delay:6});break;
     case 'hummingbird':place(b,'nectar');break;
-    case 'turkey':place(b,'feast');break;
+    case 'turkey':
+      if(b.floor)place(b,'feast');
+      else {b.vy=20;skill(b,'plunge',72,{damage:16,force:13,angle:1.15,reach:99});}
+      break;
     case 'rooster':b.followers=Math.min(4,b.followers+g.objects.filter(p=>p.kind==='chick'&&p.id===b.id).length);
       g.objects=g.objects.filter(p=>p.kind!=='chick'||p.id!==b.id);swing(b,5+b.followers*2,9,150,{radial:true});break;
     case 'roadrunner':place(b,'road',300);break;
@@ -354,8 +357,9 @@ export function skillContact(g,b,o,m,hits) {
 export function onLand(g,b) {
   b.airCut=false;
   if(b.move?.type==='plunge'){
+    if(b.key==='turkey')g.record(b,3);
     const struck=b.move.lastWave!==undefined;
-    swing(b,16,14,162,{radial:true,delay:0,active:4,hit:struck});
+    swing(b,16,14,162,{radial:true,delay:0,active:4,hit:struck,landedPlunge:true});
     g.emit('slam',b);
   }
 }
@@ -375,6 +379,7 @@ export function onDamage(g,b,o,type) {
   if(type==='crystal')o.brittle=160;
   if(o.brittle&&type==='drive'){o.brittle=0;o.percent+=11;}
   if(!m?.skill)return;
+  if(b.key==='pelican'&&(type==='plunge'||m.landedPlunge&&type==='sweep'))g.record(b,18);
   if(m.steal)heal(b,10);
   if(m.snare)b.cargo=Math.min(3,b.cargo+1);
   if(m.brake){m.duration=m.t+1;b.vx*=.2;if(m.fuel)b.resource+=17;}
@@ -394,6 +399,10 @@ export function effects(g){
     if(--a.life<=0){b.anchor=null;continue;}
     const d=distance(o,a),owner=distance(b,a);
     if(a.kind==='lounge'&&d<182)b.copy=o.key;
+    if(a.kind==='lounge'&&owner<182&&a.age%24===0&&b.percent>0){
+      const n=Math.min(2,b.percent);heal(b,n);g.record(b,5,Math.round(n*10));
+    }
+    if(a.kind==='lotus'&&owner<156)g.record(b,4);
     if(a.kind==='road'&&owner<240){b.momentum=100;b.haste=28;}
     if((a.kind==='lotus'||a.kind==='node')&&owner<156)b.resource=Math.min(100,b.resource+1.9);
     if(a.kind==='bone'&&a.age===62){

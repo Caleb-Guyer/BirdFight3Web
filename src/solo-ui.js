@@ -1,6 +1,8 @@
 import {birds,stages} from './catalog.js';
 import {story,classic,rush,swift,heavy} from './episodes.js';
-import {Journal,missions,levels,encounter,clock,pages} from './progress.js';
+import {imageFor,look,byKey} from './rewards.js';
+import {challengeNames} from './challenges.js';
+import {missions,levels,encounter,clock,pages} from './progress.js';
 import {fightPlan,modeNames} from './solo-match.js';
 import {updateGuide} from './selection.js';
 
@@ -8,7 +10,12 @@ const $=id=>document.getElementById(id);
 const getBird=key=>birds.find(b=>b.key===key);
 const getStage=key=>stages.find(s=>s.key===key);
 const image=(source,alt='')=>{const i=new Image();i.alt=alt;i.src='assets/'+source;return i;};
-const icon=key=>image('icons/'+key+'.png');
+let profile;
+function picture(key,folder='icons'){
+  const i=image(imageFor(look(profile,key),key,folder));
+  i.dataset.outfit=key;i.dataset.folder=folder;return i;
+}
+const icon=key=>picture(key);
 function el(tag,css,...kids){
   const n=document.createElement(tag);
   if(css)n.className=css;
@@ -43,17 +50,23 @@ function lineup(...squads){
     const group=block('squad');
     for(const b of team){
       const name=b.title||b.name||getBird(b.type).name;
-      const i=icon(b.type);i.alt=name;i.title=name;group.append(i);
+      const i=b.player?icon(b.type):image(imageFor(byKey.get(b.skinKey),b.type,'icons'));i.alt=name;i.title=name;group.append(i);
     }
     if(row.childElementCount)row.append(el('b','','VS'));
     row.append(group);
   }
   return row;
 }
-export function setupSolo(api){
-  let storage;
-  try{storage=window.localStorage;}catch{}
-  const book=new Journal(storage),data=book.data,root=$('journey');
+export function setupSolo(api,book){
+  const data=book.data,root=$('journey');profile=data;
+  function refresh(){
+    for(const img of root.querySelectorAll('img[data-outfit]')){
+      const {outfit,folder}=img.dataset;
+      img.src='assets/'+imageFor(look(data,outfit),outfit,folder);
+    }
+    const wallet=root.querySelector('.saveInfo span:last-child');
+    if(wallet)wallet.textContent=data.coins.toLocaleString()+' Bird Coins';
+  }
   let mode='versus',hero,mission,level,run,reading=false;
   const states={unavailable:'Storage unavailable. Progress lasts only in this tab.',
     conflict:'Another tab changed your progress. Reload to use its save. This tab has stopped saving.',
@@ -73,6 +86,11 @@ export function setupSolo(api){
     for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.mode===next);
     root.hidden=next==='versus';$('home').classList.toggle('solo',!root.hidden);
     if(root.hidden){root.replaceChildren();return;}
+    if(Object.hasOwn(challengeNames,next)){
+      run=data.vault.runs[next];
+      if(!run){change('versus');api.challenges();return;}
+      hero=run.hero;present();return;
+    }
     hero=data[mode].last;
     if(mode==='story'){
       mission=missions.find(m=>m.id===data.story.last)||missions[0];
@@ -88,7 +106,9 @@ export function setupSolo(api){
   }
   function hub(){
     api.cancelLaunch();api.music(null);run=null;
-    if(mode==='story')storyHub();
+    if(Object.hasOwn(challengeNames,mode)){
+      change('versus');api.challenges();
+    }else if(mode==='story')storyHub();
     else routeHub();
   }
   function start(){
@@ -172,7 +192,7 @@ export function setupSolo(api){
     },s);
     const title=rushMode?'Boss Rush':'Classic Mode';
     const side=block('rosterSide',label(Object.keys(s.records).length+' / 23 cleared'),heading(title),grid);
-    const photo=block('routePhoto',image(hero+'-hero.png'));
+    const photo=block('routePhoto',picture(hero,'heroes'));
     const track=block('routeTrack');
     const total=rushMode?(round===6?7:6):8;
     for(let i=0;i<total;i++){
@@ -211,18 +231,19 @@ export function setupSolo(api){
     controls(plan);
     const stage=getStage(plan.stage),foes=plan.waves.flat();
     const lead=block('arenaLead',image((plan.stage==='main-battlefield'?'thumbs/':'stages/')+stage.key+(plan.stage==='main-battlefield'?'.png':'.jpg')),
-      lineup([{type:plan.hero},...plan.allies],foes.slice(0,4)),label(escape?'The Still Sky':stage.name));
+      lineup([{type:plan.hero,player:true},...plan.allies],foes.slice(0,4)),label(escape?'The Still Sky':stage.name));
     const action=btn('Fight!',async()=>{
       action.disabled=true;action.textContent='Loading…';
       try{await api.launch(run);}
       catch{if(!action.isConnected)return;action.disabled=false;action.textContent='Retry';api.error('Could not load this encounter. Check your connection and retry.');}
     },'primary','launchSolo');
     if(escape)action.textContent='Run!';
-    const extra=mode==='story'?levels.find(l=>l===run.level):mode==='rush'?
+    const extra=Object.hasOwn(challengeNames,mode)?'Round '+(run.index+1)+' of 3'+(mode==='trial'?'  /  '+(3-run.deaths)+' lives':''):mode==='story'?levels.find(l=>l===run.level):mode==='rush'?
       (3-run.deaths)+' lives  /  '+clock(run.elapsed):'Intensity '+run.intensity.toFixed(1)+'  /  '+run.score+' pts';
     const details=block('roundBody',label(modeNames[mode]+'   /   '+extra),heading(plan.title),
       note(escape?'Pigeon has 65 seconds. Keep moving and double jump over the taller rocks.':e.briefing),
       el('div','goal',plan.goal));
+    if(mode==='cup')details.append(lineup(...Array.from({length:run.bracket.length/2},(_,i)=>run.bracket.slice(2*i,2*i+2).map(type=>({type})))));
     if(!escape&&e.phases)details.append(note('Phase '+(run.phase+1)+' of '+e.phases.length+' • '+(e.phases[run.phase].objective==='survive'?'Keep one life until time runs out.':'Follow the gold arrows to your objective.')));
     else if(!escape)details.append(note((plan.waves.length>1?plan.waves.length+' waves • ':'')+clock(e.timerFrames)+(e.bonus?' • Bonus round. Your run continues on timeout.':' • Knock out every rival or deplete their HP.')));
     details.append(block('actions',action,btn('Back',hub)));
@@ -257,13 +278,15 @@ export function setupSolo(api){
   function summary(){
     api.music(null);
     const fail=run.part==='out',storyMode=mode==='story',e=encounter(run);
-    const title=fail?'Run over':storyMode?run.index===39?'The Still Sky complete':'Mission clear':mode==='rush'?'Rank '+run.rank:'Route complete';
+    const special=Object.hasOwn(challengeNames,mode);
+    const title=fail?'Run over':special?mode==='cup'?'Champion!':'Trial complete':storyMode?run.index===39?'The Still Sky complete':'Mission clear':mode==='rush'?'Rank '+run.rank:'Route complete';
     const msg=fail?'Cleared '+run.index+' encounters in '+clock(run.elapsed)+'.':
+      special?'+'+run.payout+' Bird Coins'+(mode==='trial'?' • Ashen Sovereign Phoenix':' • Bracket Boss'):
       storyMode?e.title+(e.recruit?' • Recruited '+getBird(e.recruit).name:''):
       mode==='rush'?clock(run.elapsed)+' • '+run.deaths+' losses'+(run.index===6?' • EX cleared':''):
       classic[hero].name+' • '+run.final.toLocaleString()+' points';
     const next=storyMode&&run.index<39;
-    const action=btn(next?'Next mission':'Return',()=>{if(next)chooseMission(missions[run.index+1]);else change(mode);},'primary','finishSolo');
+    const action=btn(next?'Next mission':'Return',()=>{if(special)hub();else if(next)chooseMission(missions[run.index+1]);else change(mode);},'primary','finishSolo');
     mount(block('confirmSolo',label(modeNames[mode]),heading(title),lineup([{type:hero}]),note(msg),action),action,true);
   }
   function checkpoint(match){
@@ -279,7 +302,9 @@ export function setupSolo(api){
     if(book.status!=='saved')api.error(states[book.status]);
     const subtitle=match.duel?'Duel unlocked':lost?'Run over':failed&&bonus?'Bonus ended':failed?'Try again':match.escape?'Escaped!':'Victory!';
     let info=match.reason;
-    if(mode==='rush')info+='  •  '+(3-run.deaths)+' lives  •  '+clock(run.elapsed);
+    if(mode==='trial')info+='  •  '+(3-run.deaths)+' lives';
+    else if(mode==='cup')info+=failed?'  •  Eliminated':'  •  Round '+(match.run.index+1);
+    else if(mode==='rush')info+='  •  '+(3-run.deaths)+' lives  •  '+clock(run.elapsed);
     else if(mode==='classic')info+=failed&&!bonus?'  •  −5,000 final score per continue':'  •  '+run.score.toLocaleString()+' points';
     else if(failed&&!match.escape)info+='  •  Phase '+(run.phase+1);
     return {subtitle,info,next:lost?'Results':failed&&!bonus?'Retry':'Continue'};
@@ -295,5 +320,5 @@ export function setupSolo(api){
       event.preventDefault();if(!event.repeat)root.querySelector('[data-default]')?.click();
     }
   }
-  return {hub,present,keys,checkpoint,resolve,change,get mode(){return mode;}};
+  return {hub,present,keys,checkpoint,resolve,change,refresh,get mode(){return mode;}};
 }

@@ -3,7 +3,7 @@ import { birds } from './catalog.js';
 import { useMove, advanceMove, skillContact, effects, deflect, onDamage, onLand } from './moves.js';
 // A fighter's position is the midpoint between their feet. All times are ticks.
 export const HZ = 60, LIMIT = 150 * HZ, STOCKS = 3;
-export const LEFT = 1, RIGHT = 2, UP = 4, ATTACK = 8, SPECIAL = 16, DOWN = 32, GRAB = 256;
+export const LEFT = 1, RIGHT = 2, UP = 4, ATTACK = 8, SPECIAL = 16, DOWN = 32, TAUNT = 64, GRAB = 256;
 export const platforms=new Arena().floors;
 export const profiles=Object.fromEntries(birds.map(b=>[b.key,b]));
 export const clamp = (v, lo, hi) => Math.min(hi,Math.max(lo,v));
@@ -62,6 +62,16 @@ export class Match {
     this.freeze=0;
     this.winner=null;
     this.overtime=false;
+    this.feats=[0,1].map(()=>({totals:{},saved:{},eliminated:new Set()}));
+  }
+  record(b,id,amount=1){
+    if(b.id!==0&&(this.solo||this.mode!=='local'||b.id!==1))return;
+    const totals=this.feats[b.id].totals;
+    totals[id]=(totals[id]||0)+amount;
+  }
+  pickup(b,kind){
+    this.record(b,6);
+    if(kind)this.record(b,kind);
   }
   target(b){return this.birds[1-b.id];}
   get fort(){return this.forts[1]||this.forts[0];}
@@ -278,7 +288,13 @@ export class Match {
       return;
     }
     if(b.lag) { b.vx*=.88; return; }
+    if((pressed&TAUNT)&&b.floor&&!b.jump&&!b.guarding){
+      b.vx=0;start(b,'taunt',44);this.record(b,8);this.emit('swing',b);
+      return;
+    }
     if(b.jump && --b.jump===0) {
+      if(this.arena.data.base==='city'&&b.y<this.arena.bottom-500)this.record(b,10);
+      if(this.arena.data.base==='skycliffs'&&b.y<=-1000)this.record(b,14);
       b.vy=-p.jump; b.floor=null; b.coyote=0;
       this.emit('jump',b);
     }
@@ -494,6 +510,7 @@ export class Match {
         b.y=p.y; b.vy=0; b.floor=p;
         resetAir(b);
         if(!wasOn) {
+          if(b.geyser){if(!this.arena.outside(b)&&(!b.hp||b.percent<b.hp))this.record(b,31);b.geyser=false;}
           onLand(this,b);
           if(['fall','flop'].includes(b.move?.type)) {
             start(b,'slam',18,{hit:b.move.hit}); this.emit('slam',b);
@@ -576,6 +593,7 @@ export class Match {
     const passive=b.key!=='eagle'?1:b.y<-720?1.3:b.y<-320?1.1:1;
     const dealt=Math.max(1,Math.round(damage*b.profile.dealt*o.profile.taken*passive));
     o.percent+=dealt;
+    o.lastHit={id:b.id,tick:this.ticks};
     o.hang=0;
     onDamage(this,b,o,type);
     if(!['sovereign','comet'].includes(type)) meter(b,dealt*.83);
@@ -628,6 +646,17 @@ export class Match {
     });
   }
   ko(b) {
+    if(b.y>this.arena.bottom+510)this.record(b,7);
+    const by=b.lastHit&&this.birds[b.lastHit.id];
+    if(by&&by.side!==b.side&&this.ticks-b.lastHit.tick<=480&&(by.id===0||this.mode==='local')){
+      this.record(by,0);this.record(by,1);
+      if(b.stocks===1){
+        const set=this.feats[by.id].eliminated;
+        set.add(b.id);
+        if(this.birds.every(o=>o.side===by.side||set.has(o.id)))this.record(by,2);
+      }
+    }
+    b.lastHit=null;b.geyser=false;
     this.emit('ko',b);
     if(this.forts[b.id]) this.breakFort(b.id);
     this.objects=this.objects.filter(e=>e.id!==b.id);
