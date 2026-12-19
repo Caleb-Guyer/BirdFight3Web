@@ -29,7 +29,7 @@ export function adventureScreens(api,book,ui,solo){
       const skin=named?speakerSkins[named.title]:key==='hummingbird'?'CLASSIC_SKIN_HUMMINGBIRD':
         key==='pigeon'&&beacon?'BEACON_PIGEON':null;
       const pic=portrait(key,skin);
-      pic.className='cast '+side+(page.side&&page.side!==side?' listening':'');
+      pic.className='cast '+side+(r.mode==='adventure'&&page.side!==side?' listening':'');
       return pic;
     }
     return block('duo cutscene',stageArt(e.stage),actor('left'),actor('right'));
@@ -48,6 +48,7 @@ export function adventureScreens(api,book,ui,solo){
   function options(r,returnTo){
     const t=data[r.mode][r.route],allowed=choices(r.route,t,r.index);
     function update(hero,level){
+      api.cancelLaunch();
       t.hero=r.hero=hero;t.level=r.level=level;
       book.save();returnTo();
     }

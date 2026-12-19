@@ -150,14 +150,15 @@ function sky(c,w,h,t,cam) {
 }
 function drawBird(c,b,img,t,mode,outfit) {
   const move=b.move,kind=move?.type;
-  let row=b.stun?4:!b.floor?(b.vy<0?2:5):Math.abs(b.vx)>1?1:0;
+  let row=b.stun?4:!b.floor?(b.vy<=0?2:5):Math.abs(b.vx)>1?1:0;
   if(b.guarding || b.held || kind==='windup'||kind==='charge'||kind==='focus'||kind==='counter') row=8;
   if(['attack','grab','hold','cast','build','slam','sweep','stare','carry'].includes(kind)) row=3;
   if(['rush','slide','drive'].includes(kind)) row=6;
   if(['rise','rocket','lift'].includes(kind)) row=7;
   if(['fall','flop','sovereign','plunge'].includes(kind))row=5;
   const frame=row===3?clamp(Math.floor(move.t*.51),0,7):Math.floor(t/(row===0?6:2.5))%8;
-  c.save(); c.translate(b.x,b.y-40);
+  const height=outfit?.key==='NULL_ROCK_VULTURE'?51*(b.size||1):40;
+  c.save(); c.translate(b.x,b.y-height);
   if(b.invuln && !kind && t%8<4) c.globalAlpha=.54;
   if(b.flash>2)c.filter='brightness(2.1) saturate(.25)';
   if(kind==='taunt'){
@@ -221,6 +222,7 @@ function flockLabels(c,alive){
     const name=b.id?b.title:'P1';
     const width=Math.max(57,Math.min(180,name.length*12+16));
     let y=b.y-(b.guarding||Math.abs(b.vy)>2?171:145)-(b.boss?32:0);
+    if(b.skinKey==='NULL_ROCK_VULTURE')y=b.y-((b.size||1)*136+34);
     for(const p of placed){
       if(Math.abs(b.x-p.x)<(p.width+width)/2+5&&Math.abs(y-p.y)<46)y=p.y-46;
     }
@@ -567,7 +569,7 @@ export class Renderer {
         }
       }
       const outfit=!b.reflection&&images.outfits?.[b.id];
-      const sprite=game.solo?images.sheets[outfit?.key||b.key]:images[b.id];
+      const sprite=game.solo?(b.ascended&&images.sheets.ascended)||images.sheets[outfit?.key||b.key]:images[b.id];
       drawBird(c,b,sprite,game.ticks+countdown,game.mode,outfit);
     }
     if(game.solo)flockLabels(c,alive.length>8?alive.filter(b=>!b.id||b.side):alive);

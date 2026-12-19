@@ -52,6 +52,7 @@ test('all 51 desktop battles, supporting fighters and 392 Adventure lines have p
     }
   }
   assert.equal(lines,392);
+  asset('vault/skins/true-null-rock.png');
 });
 
 test('chapter selection, forced leads, recruits, difficulty, loss, replay and line restoration stay local to each route',()=>{
@@ -183,6 +184,7 @@ test('team battles, arena additions and both scripted finales follow the roster 
   assert.equal(m.friends.length,20);assert.equal(new Set(m.birds.filter(b=>!b.side).map(b=>b.key)).size,21);
   assert.equal(m.foes[0].hp,1000);
   m.foes[0].percent=505;m.challenge();assert.equal(m.foes[0].title,'True Null Rock');
+  assert.equal(m.foes[0].ascended,true);
   const power=m.foes[0].profile.dealt;m.challenge();assert.equal(m.foes[0].profile.dealt,power);
   const storm=new SoloMatch(fresh('tempest',11)),n=storm.arena.vents.length;
   storm.foes[0].percent=storm.foes[0].hp*.8;storm.challenge();storm.challenge();

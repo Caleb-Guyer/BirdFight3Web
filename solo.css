@@ -209,7 +209,8 @@
 .preview>b{color:var(--gold);font:400 clamp(40px,5vw,100px)/1 Bangers,sans-serif;transform:rotate(-12deg);-webkit-text-stroke:.095em var(--ink);paint-order:stroke fill;text-shadow:.04em .07em 0 var(--ink)}
 .cutscene{aspect-ratio:1.69;border:2px solid #556f92;box-shadow:0 .4em 0 var(--ink)}
 .cutscene .cast{height:94%;top:54%}
-.cutscene .listening{opacity:.77;height:84%;top:59%;filter:brightness(.68) drop-shadow(0 3px 0 #06153390)}
+.cutscene .listening{height:84%;top:59%;filter:brightness(.68) drop-shadow(0 3px 0 #06153390)}
+.briefing .squad:last-child:not(:only-child) img{transform:scaleX(-1)}
 .squad:has(img:nth-child(10)){grid-template-columns:repeat(5,minmax(0,1fr));width:53%}
 .squad:has(img:nth-child(10)) img{height:clamp(24px,6.7dvh,74px);filter:drop-shadow(1px 1px white) drop-shadow(-1px -1px white)}
 @media(max-width:1100px) and (orientation:landscape){
@@ -225,7 +226,9 @@
   #journey .adventurePane h2{font-size:clamp(27px,8vw,57px)}
   .adventurePane .actPanel{gap:.56em}
   .adventurePane{gap:1em}
-  .adventurePane .missionPanel{gap:.52em}
+  .adventurePane .missionPanel{gap:.5em}
+  .adventurePane .missionPanel .actions{margin:.1em 0}
+  .adventurePane .chapter{padding-block:.27em}
   .adventurePane .note{font-size:.95em}
   .preview{height:clamp(105px,15dvh,230px)}
   .routeOptions .segments button{padding-inline:.5em}

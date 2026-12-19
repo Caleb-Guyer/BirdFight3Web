@@ -89,7 +89,7 @@ export function finaleTick(m,boss){
       case 'The Crown goes feral':
         unleash(boss,1.28,1.12);m.flock(boss,5);m.darkWave=170;break;
       case 'True Null Rock':
-        boss.title=name;boss.size*=1.18;unleash(boss,1.34,1.18);
+        boss.title=name;boss.ascended=true;boss.size*=1.18;unleash(boss,1.34,1.18);
         boss.invuln=220;m.emit('spawn',boss);break;
       case 'Void shell':case 'Void shell II':case 'Divine shell':
         boss.invuln=at===.84?135:at===.66?153:189;

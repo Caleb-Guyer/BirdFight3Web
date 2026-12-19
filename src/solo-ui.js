@@ -5,7 +5,6 @@ import {challengeNames} from './challenges.js';
 import {missions,levels,encounter,clock,pages} from './progress.js';
 import {fightPlan,modeNames} from './solo-match.js';
 import {updateGuide} from './selection.js';
-
 import {isJourney} from './adventure.js';
 import {adventureScreens} from './adventure-ui.js';
 import {soloElements} from './solo-elements.js';
@@ -17,6 +16,7 @@ export function setupSolo(api,book){
   const {getBird,getStage,image,picture,icon,el,block,note,label,heading,btn,buttons,roster,lineup}=ui;
   const trips=adventureScreens(api,book,ui,{mount,hub,controls,show(r){run=r;present();}});
   function refresh(){
+    if(isJourney(mode)&&run?.part==='done'){trips.summary(run);return;}
     for(const img of root.querySelectorAll('img[data-outfit]')){
       const {outfit,folder}=img.dataset;
       img.src='assets/'+imageFor(look(data,outfit),outfit,folder);
@@ -199,7 +199,8 @@ export function setupSolo(api,book){
     if(escape)action.textContent='Run!';
     const extra=isJourney(mode)?trips.subtitle(run):Object.hasOwn(challengeNames,mode)?'Round '+(run.index+1)+' of 3'+(mode==='trial'?'  /  '+(3-run.deaths)+' lives':''):mode==='story'?levels.find(l=>l===run.level):mode==='rush'?
       (3-run.deaths)+' lives  /  '+clock(run.elapsed):'Intensity '+run.intensity.toFixed(1)+'  /  '+run.score+' pts';
-    const details=block('roundBody',label(modeNames[mode]+'   /   '+extra),heading(plan.title),
+    const details=block('roundBody',label(isJourney(mode)?extra:modeNames[mode]+'   /   '+extra),
+      heading(isJourney(mode)?plan.title.replace(/^(Battle|Chapter) \d+: /,''):plan.title),
       note(escape?'Pigeon has 65 seconds. Keep moving and double jump over the taller rocks.':e.briefing),
       el('div','goal',plan.goal));
     if(mode==='cup')details.append(lineup(...Array.from({length:run.bracket.length/2},(_,i)=>run.bracket.slice(2*i,2*i+2).map(type=>({type})))));
@@ -220,8 +221,9 @@ export function setupSolo(api,book){
     const art=journey?trips.dialogue(run,page,list):block('sceneArt',image('story/'+page.art+'.jpg'));
     const bookPage=run.part==='opening'||run.part==='epilogue'||run.part==='credits';
     const kicker=page.subtitle||({opening:'Prologue',epilogue:'Epilogue',credits:'Credits',ending:'Classic ending'})[run.part];
-    const body=block('sceneBody',label(kicker+'   /   '+pos+' of '+list.length),heading(page.title),
-      el('p','dialogue',page.text),block('actions',back,next,skip));
+    const single=journey&&list.length===1;
+    const body=block('sceneBody',label(single?kicker:kicker+'   /   '+pos+' of '+list.length),heading(page.title),
+      el('p','dialogue',page.text),single?block('actions',next,btn('Chapter select',hub,'linkBtn')):block('actions',back,next,skip));
     mount(block('reader'+(bookPage?' bookPage':''),art,body),next,true);
     reading=true;
     if(!journey&&pos<list.length)image('story/'+list[pos].art+'.jpg');

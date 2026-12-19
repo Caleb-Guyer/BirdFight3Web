@@ -364,6 +364,7 @@ const solo=setupSolo({
       fetchArt(next.arena.classic?'island.png':'stages/'+next.arena.key+'.jpg'),
       ...[...keys].map(async key=>{sheets[key]=await fetchArt(imageFor(byKey.get(key),key,'skins'));})
     ]);
+    if(next.e.finale==='united')sheets.ascended=await fetchArt('vault/skins/true-null-rock.png');
     if(next.finalCore){
       await Promise.all(birds.filter(b=>!keys.has(b.key)).map(async b=>{sheets[b.key]=await fetchArt('icons/'+b.key+'.png');}));
     }

@@ -386,7 +386,8 @@ try {
   await trip.click('#skipToFight');await soloShot(trip,'united-lineup');
   await trip.click('#launchSolo');
   await trip.waitForSelector('#arena:visible',{timeout:25000});
-  await trip.waitForTimeout(2210);await capture(trip,'united');
+  await trip.waitForTimeout(1650);await capture(trip,'united');
+  await trip.waitForTimeout(3600);await capture(trip,'united-combat');
   await trip.close();
 
   const tripPhone=await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
