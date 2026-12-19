@@ -6,10 +6,13 @@ export const cardArt=(key,large=false)=>isBird(key)?large?key+'-hero.png':'icons
 export function showCard(key,owned=false){
   const dialog=$('unlockInfo'),bird=isBird(key);
   $('unlockTitle').textContent=content(key).name;
-  $('unlockStatus').textContent=(owned?'Unlocked':'Locked')+'  /  '+(bird?'Fighter':'Stage');
-  $('unlockArt').src='assets/'+cardArt(key,true);
+  const ways=requirements(key);
+  const status=owned?'Unlocked':ways.length===1?'How to unlock':'Unlock options';
+  $('unlockStatus').textContent=(bird?'Fighter':'Stage')+'  /  '+status;
+  // The guide is thumbnail-sized. Reuse art the picker has already loaded.
+  $('unlockArt').src='assets/'+cardArt(key);
   $('unlockArt').classList.toggle('arena',!bird);
-  $('unlockWays').replaceChildren(...requirements(key).map(text=>{
+  $('unlockWays').replaceChildren(...ways.map(text=>{
     const item=document.createElement('li');item.textContent=text;return item;
   }));
   dialog.showModal();

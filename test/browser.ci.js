@@ -81,6 +81,11 @@ try {
   await page.click('#unlockBack');
   await page.locator('#tabs button').last().click();
   assert.equal(await page.isDisabled('[data-choice=random]'),true);
+  await page.locator('#cards button').first().focus();
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.getAttribute('#cards :focus','data-choice'),'variant-eye-of-the-supercell');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.getAttribute('#cards :focus','data-choice'),'variant-rooftop-relay');
   await page.click('[data-choice=variant-heartbloom-sanctuary]');
   assert.match(await page.textContent('#unlockWays'),/Hummingbird/);
   await page.click('#unlockBack');await page.click('#cancelPick');
@@ -237,6 +242,8 @@ try {
   await mobile.tap('#player2');
   await mobile.tap('[data-choice="titmouse"]');
   assert.match(await mobile.textContent('#unlockWays'),/Hummingbird/);
+  await mobile.locator('#unlockArt').evaluate(img=>img.decode());
+  assert.equal(await mobile.getAttribute('#unlockArt','src'),'assets/icons/titmouse.png');
   await capture(mobile,'unlock-mobile');
   await mobile.tap('#unlockBack');await mobile.tap('#cancelPick');
   await mobile.evaluate(async()=>{
@@ -275,6 +282,7 @@ try {
   await capture(mobile,'landscape-stages');
   await mobile.tap('[data-choice="random"]');
   await mobile.waitForSelector('#fight:enabled');
+  assert.equal(await mobile.textContent('#stage strong'),'Heartbloom Sanctuary');
   await mobile.close();
 
   // Campaign checks run in a separate browser context with a fresh origin store.

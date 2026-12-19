@@ -187,7 +187,7 @@ export function setupPicker(onChange,click,wardrobe){
     const offset={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[e.key];
     if(!offset)return;
     e.preventDefault();
-    const buttons=[...row.children],i=buttons.indexOf(e.target);
+    const buttons=[...row.children].filter(b=>!b.disabled),i=buttons.indexOf(e.target);
     buttons[(i+offset+buttons.length)%buttons.length].focus();
   });
   updateMenu();

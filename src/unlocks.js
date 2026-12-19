@@ -84,7 +84,10 @@ export function requirements(key){
   for(const [hero,list] of Object.entries(classicRewards)){
     if(list.includes(key))hints.push('Clear Classic with '+content(hero).name+'.');
   }
-  for(const a of awards)if(a.bird===key||a.stage===key)hints.push('Claim '+a.name+'. '+a.text);
+  for(const a of awards)if(a.bird===key||a.stage===key){
+    const objective=a.id===20?'Complete Main Adventure Chapter 2':a.text.replace(/\.$/,'');
+    hints.push(objective+' and claim '+a.name+'.');
+  }
   if(birdCards.includes(key)||stageCards.includes(key))hints.push('Find this card in a Rooftop, Skyline, Nebula or Ascendant pack.');
   return hints;
 }

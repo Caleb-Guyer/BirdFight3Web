@@ -17,6 +17,7 @@ export function setupSolo(api,book){
   const trips=adventureScreens(api,book,ui,{mount,hub,controls,show(r){run=r;present();}});
   function refresh(){
     if(!run&&root.querySelector('.routePane,.adventurePane')){hub();return;}
+    if(mode==='adventure'&&run?.part==='fight'&&root.querySelector('.briefing')){present();return;}
     if(isJourney(mode)&&run?.part==='done'){trips.summary(run);return;}
     for(const img of root.querySelectorAll('img[data-outfit]')){
       const {outfit,folder}=img.dataset;
