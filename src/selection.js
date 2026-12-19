@@ -105,9 +105,10 @@ export function setupPicker(onChange,click){
       if(item){
         const icon=new Image();
         icon.alt='';icon.draggable=false;
-        card.setAttribute('aria-busy','true');
-        icon.onload=icon.onerror=()=>card.removeAttribute('aria-busy');
+        const slow=setTimeout(()=>card.setAttribute('aria-busy','true'),180);
+        const ready=()=>{clearTimeout(slow);card.removeAttribute('aria-busy');};
         icon.src='assets/'+(fighter?'icons/':'thumbs/')+item.key+'.png';
+        icon.decode().then(ready,ready);
         card.append(icon);
       }else{
         const icon=document.createElement('i');icon.textContent='?';icon.setAttribute('aria-hidden','true');card.append(icon);

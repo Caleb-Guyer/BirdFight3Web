@@ -27,6 +27,7 @@ async function checkPreviews(page){
     return previews.filter(img=>img.naturalWidth>0&&img.naturalHeight>0).length;
   });
   assert.equal(count,await page.locator('#cards button').count()-1);
+  await page.waitForSelector('#cards [aria-busy=true]',{state:'detached'});
 }
 async function capture(page,name) {
   if(name.includes('roster')||name.includes('stages'))await checkPreviews(page);
