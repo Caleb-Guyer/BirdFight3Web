@@ -402,7 +402,7 @@ export class Match {
     if(type==='fortress') {
       if(m.t>=8 && (m.t-8)%21===0 && m.t<=113) {
         const x=clamp(o.x,b.x-320,b.x+320);
-        this.shots.push({id:b.id,kind:'comet',x,y:o.y-510,vx:0,vy:0,r:45,life:55,damage:13,force:12});
+        this.shots.push({id:b.id,kind:'comet',x,y:o.y-510,goal:o.y,vx:0,vy:0,r:45,life:55,damage:13,force:12});
         this.emit('ice',b);
       }
     } else if(type==='rush') {
@@ -549,7 +549,11 @@ export class Match {
         this.hit(b,o,s.damage,s.force,-.52,s.kind);
         return false;
       }
-      if(s.vy>=0) {
+      // Fortress waves target the victim's level, passing through higher perches.
+      if(s.kind==='comet' && s.y+s.r>=s.goal) {
+        this.emit('ice',b,'',s.x,s.goal); return false;
+      }
+      if(s.vy>=0 && s.kind!=='comet') {
         const p=surface(s.x,prev+s.r);
         if(p && s.y+s.r>=p.y && prev+s.r<=p.y+.01) {
           if(s.kind==='ice'||s.kind==='ball') {s.y=p.y-s.r;s.vy=0;}

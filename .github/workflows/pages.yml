@@ -1,0 +1,57 @@
+name: Test and publish Bird Fight 3
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bird-fight-pages
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check simulation
+        run: npm test
+      - name: Play a match in isolated headless Chrome
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          node test/serve.js &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node test/browser.ci.js
+      - name: Save browser captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-captures
+          path: captures/
+          retention-days: 5
+          if-no-files-found: warn
+      - name: Collect static game
+        run: |
+          mkdir _site
+          cp -r index.html style.css src assets LICENSE CREDITS.md _site/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deploy
