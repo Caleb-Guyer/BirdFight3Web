@@ -1,0 +1,11 @@
+{
+  "name": "birdfight3-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/match.test.js",
+    "start": "node test/serve.js"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10182d">
+  <meta name="description" content="Play Bird Fight 3 in your browser. Battle as Eagle against Penguin on Battlefield, solo or with a friend.">
+  <title>Bird Fight 3 • Battlefield</title>
+  <link rel="icon" type="image/png" href="assets/eagle-hero.png">
+  <link rel="preload" href="assets/fonts/bangers-Bangers-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="volume" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  <symbol id="muted" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6"/></symbol>
+  <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+  <symbol id="small" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+  <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M8 15.5h8"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke-width="3.5"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="5"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" stroke-width="3"/></symbol>
+  <symbol id="go" viewBox="0 0 24 24"><path d="M5 3v18l15-9Z" fill="currentColor"/></symbol>
+  <symbol id="feather" viewBox="0 0 58 44"><path d="M1 3h54L42 16H14zm13 17h29L32 30H24zm11 14h12l-4 7z" stroke="none" fill="currentColor"/></symbol>
+</svg>
+<main id="game">
+  <div id="home">
+    <header>
+      <h1><svg><use href="#feather"/></svg>Bird Fight <em>3</em></h1>
+      <nav>
+        <button class="tool controls"><svg><use href="#keyboard"/></svg><span>Controls</span></button>
+        <button class="tool sound" aria-label="Mute audio"><svg><use href="#volume"/></svg></button>
+        <button class="tool zoom" aria-label="Full screen"><svg><use href="#full"/></svg></button>
+      </nav>
+    </header>
+    <section id="splash" aria-label="Eagle versus Penguin">
+      <canvas id="burst" aria-hidden="true"></canvas>
+      <div class="portrait left"><img src="assets/eagle-hero.png" alt="" draggable="false"></div>
+      <div class="portrait right"><img src="assets/penguin-hero.png" alt="" draggable="false"></div>
+      <div class="name red"><b>P1</b> Eagle</div>
+      <div class="name blue"><b id="rival">CPU</b> Penguin</div>
+      <div id="versus">VS</div>
+    </section>
+    <section id="setup" aria-label="Match settings">
+      <div class="stage">
+        <img src="assets/battlefield.png" alt="">
+        <div><strong>Battlefield</strong><p>3 stocks <i></i> 2:30</p></div>
+      </div>
+      <div id="launch">
+        <button id="fight" class="primary" disabled><svg><use href="#go"/></svg><span>Fight!</span></button>
+        <div class="hint"><kbd>Enter</kbd> to start</div>
+      </div>
+      <div class="choose">
+        <small>Opponent</small>
+        <div class="options"><button id="prev" aria-label="Previous opponent"><svg><use href="#next"/></svg></button>
+          <strong id="level" aria-live="polite">CPU Normal</strong>
+        <button id="nextMode" aria-label="Next opponent"><svg><use href="#next"/></svg></button></div>
+      </div>
+    </section>
+  </div>
+  <section id="battle" hidden aria-label="Battlefield match">
+    <canvas id="arena" aria-label="Knock the other fighter off the stage to win. Each fighter has three stocks."></canvas>
+    <nav id="tools">
+      <button class="tool sound" aria-label="Mute audio"><svg><use href="#volume"/></svg></button>
+      <button class="tool zoom" aria-label="Full screen"><svg><use href="#full"/></svg></button>
+      <button class="tool" id="pauseButton" aria-label="Pause match"><svg><use href="#pause"/></svg></button>
+    </nav>
+    <div id="touch">
+      <div class="pad">
+        <button data-key="4" aria-label="Jump">▲</button><button data-key="1" aria-label="Left">◀</button>
+        <button data-key="2" aria-label="Right">▶</button><button data-key="32" aria-label="Guard or drop">▼</button>
+      </div>
+      <div class="moves"><button data-key="256">Grab</button><button data-key="16">Skill</button><button data-key="8">Hit</button></div>
+    </div>
+    <div class="veil" id="overlay" hidden>
+      <div class="modal">
+        <p id="outcome"></p><h2 id="result" aria-live="polite">Paused</h2>
+        <p id="stats"></p>
+        <button class="primary" id="resume">Resume</button>
+        <button class="secondary controls">Controls</button>
+        <button class="secondary" id="retry">Restart fight</button>
+        <button class="secondary" id="menu">Main menu</button>
+      </div>
+    </div>
+  </section>
+  <dialog id="guide" aria-labelledby="helpTitle">
+    <button class="tool" id="closeGuide" aria-label="Close controls"><svg><use href="#x"/></svg></button>
+    <h2 id="helpTitle">Controls</h2>
+    <p>Knock your rival off the island three times. The higher their damage, the farther they fly.</p>
+    <table>
+      <thead><tr><th>Action</th><th>Eagle • P1</th><th>Penguin • P2</th></tr></thead>
+      <tbody>
+        <tr><td>Move / double-tap to dash</td><td>A &nbsp; D</td><td>← &nbsp; →</td></tr>
+        <tr><td>Jump / jump again in air</td><td>W</td><td>↑</td></tr>
+        <tr><td>Attack</td><td>Space</td><td>Enter</td></tr>
+        <tr><td>Special</td><td>Shift</td><td>/</td></tr>
+        <tr><td>Shield / fast fall</td><td>S</td><td>↓</td></tr>
+        <tr><td>Grab / throw</td><td>R</td><td>Backspace</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Esc</strong> pauses the fight. Press down and jump to drop from a perch. Hold a direction and attack to charge a stronger hit.</p>
+    <h3>Specials</h3>
+    <table class="skills">
+      <thead><tr><th>Direction</th><th>Eagle</th><th>Penguin</th></tr></thead>
+      <tbody><tr><td>Neutral</td><td>Egg Volley</td><td>Belly Slide</td></tr>
+        <tr><td>Side</td><td>Talon Rush</td><td>Iceberg</td></tr>
+        <tr><td>Up</td><td>Skyrise</td><td>Rocket Flop</td></tr>
+        <tr><td>Down</td><td>Heavenfall</td><td>Snow Fort</td></tr>
+      </tbody>
+    </table>
+    <p>Use Up + Special to recover. Charge Eagle’s eggs and rush or Penguin’s slide by holding Special. Launch a Snow Fort with Side + Special.</p>
+    <p><strong>Full gold meter</strong> activates your ultimate on the next Special. Steer Eagle’s target and release to dive. Penguin calls down a storm of ice.</p>
+    <p class="mobileHelp">On touchscreens, use the arrows to move and jump. The down arrow shields. Hit attacks and Skill uses your special.</p>
+  </dialog>
+  <div id="message" role="status" hidden></div>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
