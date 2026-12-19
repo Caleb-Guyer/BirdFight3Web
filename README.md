@@ -68,24 +68,35 @@ Earlier web saves retain coins, runs, owned outfits and paid claims. The game cr
 ## Versus
 
 1. Click or tap either portrait. Switch between the two player tabs to change both fighters and select **Done**. Mirror matches and random picks are supported. Escape or the close button cancels the draft.
-2. Select **Change stage** to browse 21 main arenas, 2 Story arenas, 7 Boss Rush arenas, and 17 Classic layouts. Selecting an unlocked thumbnail applies it. Random picks from unlocked stages in the current category.
+2. Select **Change stage** to browse 21 main arenas, 2 Story arenas, 7 Boss Rush arenas, and 17 Classic layouts. Selecting an unlocked thumbnail applies it. Random uses unlocked stages in the current category and selected ruleset.
 3. Select CPU Easy, Normal or Hard, or cycle to Player 2. Press **Fight!** or Enter. **Controls** lists the selected birds’ moves and tips.
 
-Each side starts with three stocks. A higher damage percentage means more knockback. Ring out your rival to take a stock. At 2:30, more stocks wins, followed by lower damage. A tie triggers sudden death.
+Standard Smash starts with three stocks and a 2:30 clock. Ring out a rival to take a stock. Higher damage increases knockback. At time, the game compares remaining stocks, remaining health or lower damage, damage dealt and falls. Tied leaders enter sudden death.
+
+Select **Modes & rules** in Versus or use the **Squad Strike** shortcut.
+
+- **Bird Battle** supports 2–4 fighters in free-for-all or on two teams. Select a portrait, skin, human or CPU level 1–9 and team for each slot. Pick a fixed arena or Random. Pick **Competitive** for a first-to-three series on a two-minute clock with items and hazards off.
+- **Squad Strike** (Flock Strike on desktop) uses ordered squads of three or five. Both sides need distinct unlocked birds, so 5 vs 5 requires ten. Use the arrows to reorder. **Elimination** carries the winner's stocks and damage into the next bout. **Relay** refreshes the winner. **Best of** rotates both lineups until a side wins the majority.
+- **Roost Bracket** runs a seeded 4, 8 or 16 entrant tournament. Set names and controller assignments, move seeds or shuffle the field. A human championship counts toward Bracket Boss. In either event, watch CPU-only bouts or simulate them using the entrants' CPU levels.
+- **Wild Rules** includes **Build-a-Brawl**, **Stamina Clash** (one stock and 150 HP) and **Launchstorm** (two stocks, two minutes, 200% launch and 150% damage). **Power-Up Chaos** rolls one of Rage Frenzy, Titan Rumble, Overcharge Brawl, Crow Surge and Turbo Brawl. Its drop interval is four seconds.
+
+Build-a-Brawl saves three named custom rulesets. Set 1–5 stocks, 50–500 HP in stamina, 1–10 minutes, 4–20 seconds between item rolls, 50–200% launch and damage, 1–5 wins and the default CPU level. Toggle items, hazards, ultimates, friendly fire and mutators. Choose main stages, variants or all for random selection and exclude individual stages. Exclusions leave manual picks available. Squad and bracket events use single bouts, with a fixed main arena or a random stage from the selected pool. Copy Stamina or Launchstorm into a custom slot for these events.
+
+The browser saves one active series, squad and bracket separately. A green dot marks an unfinished run. Reopen its tab to continue. Leaving during a bout restarts that bout. A human win earns 60–80 Bird Coins according to player count plus 20 for a series round. A human squad champion earns another 190 or 250 coins. A human bracket champion earns another 155, 235 or 395.
 
 ## Controls
 
-| Action | P1 | P2 |
-| --- | --- | --- |
-| Move or double-tap to dash | A / D | Left / Right |
-| Jump or double jump | W | Up |
-| Shield or fast fall | S | Down |
-| Attack | Space | Enter |
-| Special | Shift | / |
-| Grab and throw | R | Backspace |
-| Taunt | T | Period |
+| Action | P1 | P2 | P3 | P4 |
+| --- | --- | --- | --- | --- |
+| Move or double-tap to dash | A / D | Left / Right | F / H | J / L |
+| Jump or double jump | W | Up | T | I |
+| Shield or fast fall | S | Down | G | K |
+| Attack | Space | Enter | Y | O |
+| Special | Shift | / | U | P |
+| Grab and throw | R | Backspace | N | Semicolon |
+| Taunt | E | Period or Num 4 | Num 5 | Num 6 |
 
-Press Esc or P to pause. Down and jump together drop through a perch. Hold a direction while attacking for a stronger charged strike. Grab beats shield. Time a shield just before impact to parry.
+Esc pauses. P also pauses when P4 is inactive, and T taunts for P1 when P3 is inactive. Touch controls operate the first human slot. Down and jump together drop through a perch. Hold a direction while attacking for a stronger charged strike. Grab beats shield. Time a shield just before impact to parry.
 
 The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield after unlocking it through Story Keeper or a pack.
 
@@ -100,7 +111,7 @@ Hold Special to charge Eagle’s eggs or rush and Penguin’s slide. Up + Specia
 
 ## Scope
 
-This standalone JavaScript and Canvas edition uses the desktop fighter stats, artwork, platform geometry, stage music and default keyboard layout. The match loader fetches animation sheets for the chosen fighters and artwork for the chosen stage. Touch controls operate P1.
+This standalone JavaScript and Canvas edition uses the desktop fighter stats, artwork, platform geometry, stage music and default keyboard layout. The match loader fetches animation sheets for the chosen fighters and artwork for the chosen stage.
 
 Each fighter has four directional specials and an ultimate. The simulation runs at 60 Hz independently of rendering. Combat, move timing, the camera, CPU and stage hazards are browser adaptations. Most backgrounds are snapshots of the desktop artwork with interactive elements drawn over them. Story, Boss Rush and Classic layouts can also be played individually as versus matches.
 

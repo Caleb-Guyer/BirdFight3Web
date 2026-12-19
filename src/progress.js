@@ -2,6 +2,7 @@ import {story,classic,rush,swift,heavy,scenes,prologue,epilogue} from './episode
 import {isJourney,journeys,routePages,newRoutes,validRoutes,beginRoute,resolveRoute,turnRoute} from './adventure.js';
 import {newVault,upgradeVault,validVault,reconcile,buy,claim,equip,awards,earned} from './rewards.js';
 import {challengePlan,challengeNames,createChallenge,resolveChallenge} from './challenges.js';
+import {newBattles,validBattles,recordBout,checkpointed,prepareRun} from './battles.js';
 export const missions=story.flatMap(act=>act.missions);
 export const levels=['easy','normal','hard'];
 export const SAVE_KEY='birdfight3-web.campaigns.v1';
@@ -46,14 +47,14 @@ export function pages(run){
     return [{art:scene.id+'-'+i,title:l.speaker,text:l.text,subtitle:scene.title,song}];
   });
 }
-const fresh=()=>({version:1,coins:0,vault:newVault(),adventure:newRoutes('adventure'),episodes:newRoutes('episodes'),
+const fresh=()=>({version:1,coins:0,vault:newVault(),versus:newBattles(),adventure:newRoutes('adventure'),episodes:newRoutes('episodes'),
   story:{cleared:[],recruits:[],runs:{},level:'normal',last:'dead_air'},
   classic:{runs:{},records:{},last:'pigeon'},rush:{runs:{},records:{},last:'eagle'}});
 const address=r=>r.mode==='story'?missions[r.index].id:r.hero;
 const bounded=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
 function verify(d){
   if(d?.version!==1||!bounded(d.coins,1e10)||!levels.includes(d.story.level))return false;
-  if(!validVault(d.vault)||!validRoutes('adventure',d.adventure,d.vault)||!validRoutes('episodes',d.episodes))return false;
+  if(!validVault(d.vault)||!validBattles(d.versus,d.vault)||!validRoutes('adventure',d.adventure,d.vault)||!validRoutes('episodes',d.episodes))return false;
   const s=d.story;
   if(!byId.has(s.last)||!Array.isArray(s.cleared)||!Array.isArray(s.recruits)||
       s.cleared.some((id,i)=>missions[i]?.id!==id)||s.recruits.some(x=>!Object.hasOwn(classic,x)))return false;
@@ -100,6 +101,7 @@ export class Journal{
         if(d.vault===undefined)d.vault=newVault();
         else if([1,2].includes(d.vault.version))upgradeVault(d.vault);
         for(const mode of ['adventure','episodes'])if(d[mode]===undefined)d[mode]=newRoutes(mode);
+        if(d.versus===undefined)d.versus=newBattles();
         if(!verify(d))throw new Error('Unknown save');
         this.data=d;
       }
@@ -168,7 +170,7 @@ export class Journal{
     }
     if(finished){
       match.accounted=true;
-      if(match.winner===0||!match.solo&&match.mode==='local'){
+      if(match.humanWin??(match.winner===0||!match.solo&&match.mode==='local')){
         const winner=match.birds[match.winner],stage=match.arena.data.base;
         if(!match.escape&&!match.duel&&!match.job){
           if(match.solo?match.remaining<20:winner.stocks===1&&winner.percent>=100)add(9,1);
@@ -181,7 +183,7 @@ export class Journal{
         if(!match.story){
           const players=match.solo?1+match.friends.length+Math.max(0,...match.waves.map(w=>w.length)):2;
           const bonus=match.solo?({adventure:40,episodes:30,cup:0}[match.run.mode]??60):0;
-          match.coinsWon=40+10*players+bonus;
+          match.coinsWon=40+10*(match.slots?.length||players)+bonus+(match.rules?.wins>1?20:0);
           this.data.coins+=match.coinsWon;changed=true;
         }
       }
@@ -191,8 +193,20 @@ export class Journal{
   flush(match){
     if(this.collect(match))this.save();
   }
+  createBattle(config,seed){
+    const run=prepareRun(config,this.data.vault,seed);
+    if(checkpointed(run)){this.data.versus.runs[run.mode]=run;this.save();}
+    return run;
+  }
+  simulate(run){
+    if(!recordBout(this.data,run,null))return false;
+    this.save();return true;
+  }
   versus(match){
-    if(this.collect(match,true))this.save();
+    if(!match.solo&&match.run){
+      if(!recordBout(this.data,match.run,match))return;
+      this.collect(match,true);this.save();
+    }else if(this.collect(match,true))this.save();
   }
   startRoute(key,index,hero,level){
     const r=beginRoute(this.data,key,index,hero,level);

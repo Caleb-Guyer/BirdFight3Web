@@ -1,0 +1,148 @@
+/* Local fight setup uses the same artwork, colours and type as the quick duel. */
+#versusActions{position:absolute;z-index:1;display:flex;gap:.26em;top:3%;left:50%;transform:translateX(-50%) skewX(-5deg);background:var(--ink);border-radius:.62em;padding:.28em;box-shadow:0 .22em #070d23a8;font-size:clamp(13px,min(1.22vw,2.2dvh),25px)}
+#versusActions button{padding:.6em .86em;border-radius:.44em;font:italic 900 1em/1 Barlow,sans-serif;text-transform:uppercase;white-space:nowrap;background:#253957}
+#versusActions button:hover{background:#3b5277}
+#versusActions button:last-child{background:var(--gold);color:var(--ink)}
+#versusActions svg{color:var(--gold);width:1em;height:1em}
+#versusActions button:last-child svg{color:var(--ink);width:.7em}
+.resumeDot::after{content:'';display:inline-block;width:.52em;aspect-ratio:1;border-radius:50%;background:#38faba;box-shadow:0 0 0 2px var(--ink)}
+#battleLab{width:min(96vw,1460px);max-width:96vw;max-height:94dvh;padding:0;overflow:hidden;background:radial-gradient(ellipse at 20% -20%,#273e66,transparent 86%),#101d37;font-size:clamp(14px,min(1.37vw,2.17dvh),22px)}
+#battleLab[open]{display:flex;flex-direction:column}
+.labHead,.labRow,.labTitle,.labFoot,.boutPreview,.labChampion,.seedLine{display:flex;align-items:center;gap:.65em}
+.labHead,.labTitle,.labFoot{justify-content:space-between}
+.labHead{flex:none;padding:.8em 1.25em;background:#09142b;border-bottom:2px solid #425578}
+.labHead .tool{font-size:1em}
+#battleTabs{display:flex;gap:.35em}
+#battleTabs button,.labBtn{font:italic 900 1em/1 Barlow,sans-serif;text-transform:uppercase;border:2px solid #495f83;padding:.76em 1em;border-radius:.52em;background:#203252;white-space:nowrap}
+#battleTabs button[aria-pressed=true],.labBtn.goldBtn,.presetTile[data-selected=true] .labBtn:first-child{background:var(--gold);border-color:#fff4a7;color:var(--ink)}
+#battleLab button:enabled:hover{border-color:#fff;filter:brightness(1.14)}
+#battleLab button:disabled,#battleLab select:disabled{opacity:.48;cursor:default}
+#labBody{padding:1.35em 1.6em 1.6em;overflow:auto;overscroll-behavior:contain;outline:none;min-height:0;scrollbar-color:#587298 #0c1b37}
+#labAlert{background:#591d32;padding:.72em 1em;color:white;text-align:center;border-top:1px solid #ff8c77;flex:none}
+.labRow{flex-wrap:wrap}
+.labTitle{margin-bottom:1.05em}
+#battleLab h2{font-size:clamp(34px,3em,68px);margin:.1em 0;overflow-wrap:anywhere}
+#battleLab h3{font-size:1.72em;letter-spacing:.045em;margin:.12em 0;overflow-wrap:anywhere}
+.labSub{display:block;letter-spacing:.065em;color:#9bd5ff;font:italic 900 .8em/1.2 Barlow,sans-serif;text-transform:uppercase}
+.labNote{font-size:.94em;line-height:1.32;margin:.82em 0;color:#c3d6ed;text-wrap:pretty}
+.labSettings,.ruleFields,.presetGrid,.excludeList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.76em}
+.labField{display:flex;flex-direction:column;gap:.3em;min-width:0}
+.labField select,.labField input{width:100%;min-height:2.6em;min-width:0;color:#fff;background:#0c1b35;border:1.5px solid #597596;border-radius:.46em;font:700 1em Barlow,sans-serif;padding:.44em .55em;text-overflow:ellipsis}
+.labField select{cursor:pointer}
+#battleLab :is(select,input):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.labFighters{display:grid;grid-template-columns:repeat(var(--num),minmax(0,1fr));gap:.62em;margin:.6em auto 0;max-width:calc(var(--num)*17em)}
+.labSlot,.presetTile,.labTeam,.boutPreview,.seedPair,.labChampion{min-width:0;background:linear-gradient(155deg,#253d61,#12223e);border:2px solid #415e87;border-radius:.75em;box-shadow:0 .24em 0 #0a1327}
+.labSlot{padding:.55em;display:flex;flex-direction:column;gap:.46em;--team:#ff6756}
+.labSlot[data-side="1"]{--team:#4ab7ff}
+.labSlot[data-side="2"]{--team:#43dbaf}
+.labSlot[data-side="3"]{--team:#cd8dff}
+.labSlot .labField .labSub{display:none}
+.labSlot .labField{font-size:.92em}
+.labSlot :is(select,input){padding:.35em;min-height:2.35em}
+.labPortrait{position:relative;flex-direction:column;padding:0;overflow:hidden;border-radius:.5em;border:2px solid #56779b;background:radial-gradient(ellipse at 55% 100%,color-mix(in srgb,var(--team),#122340 30%),#0d1f3d 91%);gap:0}
+.labPortrait img,.stand img{width:100%;height:clamp(90px,17dvh,210px);object-fit:contain;filter:drop-shadow(0 3px 1px #07142699)}
+.labPortrait i{position:absolute;top:0;left:0;padding:.2em .45em;background:var(--team);color:#091835;font:italic 900 .83em Barlow,sans-serif;border-radius:0 0 .45em}
+.labPortrait span{display:grid;place-content:center;min-height:2em;padding:.28em .12em;width:100%;font:italic 900 1.1em/1 Barlow,sans-serif;background:#0c1933}
+.mystery{display:grid;place-items:center;height:clamp(90px,17dvh,210px);color:var(--gold);font:400 3em Bangers,sans-serif}
+.labFighters.many .labPortrait :is(img,.mystery){height:clamp(70px,10dvh,136px)}
+.labSlot .labRow{gap:.22em;flex-wrap:nowrap;margin-top:auto}
+.labSlot .labBtn{flex:1;padding:.02em .12em .13em;font:700 1.5em/1 Barlow,sans-serif;border-radius:.3em}
+.labSquads{display:grid;grid-template-columns:1fr 1fr;gap:1em}
+.labTeam{padding:.75em;min-width:0;border-top-color:#ff7764}
+.labTeam:nth-child(2){border-top-color:#50bdff}
+.labTeam>.labRow{justify-content:space-between}
+.labTeam>.labSub,.labTeam>.labRow>.labSub{font-size:1.08em;color:#ffac98}
+.labTeam:nth-child(2) :is(.labRow>.labSub,.labSub){color:#97d8ff}
+.labTeam .labField .labSub{display:none}
+.labTeam .labPortrait span{font-size:.93em;min-height:2.55em}
+.labTeam .labSlot{padding:.34em;gap:.37em}
+.labTeam .labFighters{gap:.32em}
+.labTeam :is(.labPortrait img,.mystery,.stand img){height:clamp(80px,min(14dvh,9vw),163px)}
+.labFoot{position:sticky;bottom:-1.6em;background:#101e37f7;padding:.9em .6em 1em;margin:1.1em -.6em -1.2em;z-index:2;border-top:2px solid #40587e}
+.labFoot .labNote{margin:0;max-width:62ch}
+.labFoot .labRow{justify-content:flex-end;flex:none}
+#battleLab .primary{font-size:1.85em;min-width:6.4em;padding:.25em .9em;white-space:nowrap}
+.labBirds .birdCard .mystery{position:static;display:grid;place-items:center;font:400 2.9em Bangers,sans-serif;background:none;height:9.6dvh;padding:0}
+.labSlot input::placeholder{color:#a4bbd6}
+.labBirds{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6em}
+.presetTile{padding:1em;display:flex;flex-direction:column;gap:.42em;border-top:4px solid #5aace8}
+.presetTile .labNote{margin:0 0 .5em;font-size:.87em}
+.presetTile[data-selected=true],.upNext{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.presetTile .labRow{margin-top:auto;gap:.36em}
+.presetTile .labBtn{font-size:.86em;padding:.66em .74em}
+.labChecks{display:flex;flex-wrap:wrap;gap:.6em;margin:1.3em 0}
+.labChecks label,.excludeList label{display:flex;align-items:center;gap:.35em;cursor:pointer}
+.labChecks label{border:1px solid #456489;border-radius:.46em;padding:.63em .82em;background:#11223f}
+.labChecks label:has(:checked){background:#174059;border-color:#4acbbb}
+#battleLab input[type=checkbox]{width:1.24em;height:1.24em;accent-color:var(--gold);flex:none}
+.labExclude summary{cursor:pointer;color:var(--gold);padding:.5em 0}
+.excludeList{font-size:.9em}
+.boutPreview,.labChampion{padding:1.2em;gap:1.2em;justify-content:flex-start;flex-wrap:wrap;margin:1em 0;border-left:.36em solid var(--gold)}
+.boutPreview>img,.labChampion>img{width:8em;height:5em;border-radius:.48em;object-fit:cover}
+.labChampion>img{object-fit:contain}
+.boutPreview>.labRow{margin-left:auto}
+.boutPreview p,.labChampion p{margin:0}
+.stand{align-items:center;text-align:center;justify-content:flex-end}
+.stand b{font-size:.92em}
+.stand .labSub{margin-top:auto}
+.bracketView,.seriesScores{display:flex;align-items:stretch;gap:.8em;overflow:auto;padding:.25em .25em .7em}
+.seriesScores{flex-wrap:wrap;text-align:center}
+.seriesScores>div{flex:1;min-width:9em}
+.seriesScores .labRow{justify-content:center}
+.seriesScores img{width:5em;object-fit:contain}
+.roundColumn{display:flex;flex-direction:column;gap:.55em;justify-content:space-around;min-width:13em;flex:1;max-width:26em}
+.seedPair{padding:.33em .55em}
+.seedLine{font-size:.95em;gap:.46em}
+.seedLine img{width:2.64em;height:2em;object-fit:contain}
+.seedLine b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+.won b{color:var(--gold)}
+.lost{opacity:.55}
+#guide{width:min(96vw,43rem)}
+#guide table:first-of-type td:first-child{width:32%}
+#guide table:first-of-type{font-size:.93em}
+@media (max-width:1120px){
+  .presetGrid,.ruleFields,.excludeList{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .labSquads{grid-template-columns:1fr}
+  .labFighters{grid-template-columns:repeat(min(4,var(--num)),minmax(0,1fr))}
+  .labTeam .labFighters{grid-template-columns:repeat(var(--num),minmax(0,1fr))}
+  .labPortrait img,.mystery{height:105px}
+}
+@media (orientation:portrait){
+  #versusActions{top:5%;left:auto;right:4%;transform:skewX(-5deg);flex-direction:column;font-size:clamp(11px,2.95vw,18px)}
+  #versusActions button{padding:.8em .7em}
+}
+@media (max-width:750px){
+  #labBody{padding:.92em}
+  #battleLab{border-radius:15px}
+  .labHead{padding:.55em}
+  #battleTabs{display:grid;grid-template-columns:1fr 1fr;flex:1}
+  #battleTabs button{font-size:.87em;padding:.63em .3em}
+  .labTitle{flex-wrap:wrap;margin-bottom:.8em}
+  #battleLab h2{font-size:2.24em}
+  .labSettings,.ruleFields,.presetGrid,.excludeList{grid-template-columns:1fr 1fr;gap:.65em}
+  .labFighters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .labSquads .labFighters{grid-template-columns:repeat(3,minmax(0,1fr));gap:.28em}
+  .labTeam{padding:.5em}
+  .labTeam .labSlot{padding:.19em}
+  .labTeam .labField{font-size:.86em}
+  .labTeam .labPortrait span{font-size:.84em}
+  .labTeam :is(.labPortrait img,.mystery,.stand img){height:65px}
+  .labTeam .labPortrait i{font-size:.7em}
+  .labFoot{flex-wrap:wrap;justify-content:center;bottom:-.92em;margin-bottom:-.8em}
+  .labFoot .labNote{font-size:.86em}
+  .labBirds{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .presetTile{padding:.65em}
+  .labBtn{font-size:.88em}
+  .labChampion,.boutPreview{padding:.7em;gap:.6em}
+  .boutPreview>.labRow{margin:0 auto}
+  #guide table:first-of-type{font-size:.83em}
+  #guide table:first-of-type :is(td,th){padding:.4em .18em}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #versusActions{font-size:11px;top:4%;gap:.1em}
+  #versusActions button{padding:.43em .65em}
+  .labFoot{position:static}
+  .labHead{padding:.38em .7em}
+  .labHead .tool{height:2.2em}
+  #battleTabs button{padding:.57em}
+}

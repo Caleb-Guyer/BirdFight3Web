@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="solo.css">
   <link rel="stylesheet" href="vault.css">
+  <link rel="stylesheet" href="src/versus.css">
 </head>
 <body>
 <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -61,6 +62,10 @@
         <span class="swap"><svg aria-hidden="true"><use href="#grid"/></svg>Change fighter</span>
       </button>
       <div id="versus">VS</div>
+      <div id="versusActions">
+        <button id="battleModes" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#grid"/></svg>Modes &amp; rules</button>
+        <button id="openSquad" aria-haspopup="dialog">Squad Strike<svg aria-hidden="true"><use href="#next"/></svg></button>
+      </div>
     </section>
     <section id="setup" aria-label="Match settings">
       <button id="stage" class="stage" aria-haspopup="dialog">
@@ -107,6 +112,19 @@
       </div>
     </div>
   </section>
+  <dialog id="battleLab" aria-label="Versus modes and rules">
+    <div class="labHead">
+      <nav id="battleTabs" aria-label="Versus modes">
+        <button data-fight="battle">Bird Battle</button>
+        <button data-fight="squad">Squad Strike</button>
+        <button data-fight="bracket">Roost Bracket</button>
+        <button data-fight="rules">Wild Rules</button>
+      </nav>
+      <button class="tool" id="closeLab" aria-label="Close Versus modes"><svg><use href="#x"/></svg></button>
+    </div>
+    <div id="labBody" tabindex="-1"></div>
+    <div id="labAlert" role="alert" hidden></div>
+  </dialog>
   <dialog id="pick" aria-labelledby="pickTitle">
     <div class="pickHeading">
       <h2 id="pickTitle">Choose fighter</h2>
@@ -152,17 +170,17 @@
     <button class="tool" id="closeGuide" aria-label="Close controls"><svg><use href="#x"/></svg></button>
     <h2 id="helpTitle">Controls</h2>
     <p id="soloGuide" hidden></p>
-    <p id="versusGuide">Knock your rival off the stage three times. The higher their damage, the farther they fly.</p>
+    <p id="versusGuide">Knock your rivals off the stage. Choose Modes &amp; rules to set stocks, stamina, teams and more.</p>
     <table>
-      <thead><tr><th>Action</th><th>P1</th><th>P2</th></tr></thead>
+      <thead><tr><th>Action</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th></tr></thead>
       <tbody>
-        <tr><td>Move / double-tap to dash</td><td>A &nbsp; D</td><td>← &nbsp; →</td></tr>
-        <tr><td>Jump / jump again in air</td><td>W</td><td>↑</td></tr>
-        <tr><td>Attack</td><td>Space</td><td>Enter</td></tr>
-        <tr><td>Special</td><td>Shift</td><td>/</td></tr>
-        <tr><td>Shield / fast fall</td><td>S</td><td>↓</td></tr>
-        <tr><td>Grab / throw</td><td>R</td><td>Backspace</td></tr>
-        <tr><td>Taunt</td><td>T</td><td>.</td></tr>
+        <tr><td>Move / double-tap to dash</td><td>A &nbsp; D</td><td>← →</td><td>F H</td><td>J L</td></tr>
+        <tr><td>Jump / jump again in air</td><td>W</td><td>↑</td><td>T</td><td>I</td></tr>
+        <tr><td>Attack</td><td>Space</td><td>Enter</td><td>Y</td><td>O</td></tr>
+        <tr><td>Special</td><td>Shift</td><td>/</td><td>U</td><td>P</td></tr>
+        <tr><td>Shield / fast fall</td><td>S</td><td>↓</td><td>G</td><td>K</td></tr>
+        <tr><td>Grab / throw</td><td>R</td><td>Backspace</td><td>N</td><td>;</td></tr>
+        <tr><td>Taunt</td><td>E</td><td>.</td><td>Num 5</td><td>Num 6</td></tr>
       </tbody>
     </table>
     <p><strong>Esc</strong> pauses the fight. Press down and jump to drop from a perch. Hold a direction and attack to charge a stronger hit.</p>

@@ -1,6 +1,6 @@
 import { clamp } from './match.js';
 import { soloHud,soloWorld } from './solo-art.js';
-const ink='#0a1226', gold='#ffde42', white='#fffdf2', hot=['#ff5040','#389cff'];
+const ink='#0a1226', gold='#ffde42', white='#fffdf2', hot=['#ff5040','#389cff','#149f76','#aa5eee'];
 const tau=Math.PI*2;
 function poly(c,fill,coords) {
   c.beginPath();c.moveTo(coords[0],coords[1]);
@@ -204,9 +204,9 @@ function drawBird(c,b,img,t,mode,outfit) {
   if(kind==='fortress') {
     for(let j=-3;j<=3;j++) crystal(c,b.x+j*46,b.y+5,36,100+Math.abs(j)*15);
   }
-  const y=b.y-(b.guarding||row===2||row===7?171:145);
-  if(b.hp)return;
-  const tag=b.id?(mode==='local'?'P2':'CPU'):'P1';
+  const y=b.y-(b.guarding||row===2||row===7?171:145)*Math.max(1,b.size||1);
+  if(b.hp&&!b.stamina)return;
+  const tag=b.tag||(b.id?(mode==='local'?'P2':'CPU'):'P1');
   c.save(); c.translate(b.x,y);
   const a=tag==='CPU'?36:26;
   poly(c,ink,[-a-2,-18,a+2,-18,a+2,19,8,19,0,30,-8,19,-a-2,19]);
@@ -378,6 +378,15 @@ function drawEffect(c,e,t,color){
   c.restore();
 }
 function powers(c,game,t){
+  for(const crow of game.crows||[])drawEffect(c,{...crow,kind:'crow'},t,ink);
+  for(const item of game.items||[]){
+    const hue={Health:'#ff674a',Speed:'#37e8ff',Rage:'#ff8122',Shrink:'#d972ff',Titan:gold,
+      Neon:'#ff81d4',Overcharge:'#3ecaff',Thermal:'#ffab35',Vine:'#68f99b'}[item.kind];
+    const y=item.y+6*Math.sin(t*5);
+    circle(c,ink,item.x,y,35);ring(c,item.x,y,33,5,hue);
+    label(c,item.kind==='Health'?'+':item.kind[0],item.x,y,47,hue);
+    label(c,item.kind.toUpperCase(),item.x,y-53,23,white,'center','Barlow');
+  }
   for(const p of game.objects)drawEffect(c,p,t,tint(game.birds[p.id]));
   for(const b of game.birds){
     if(b.respawn)continue;
@@ -448,7 +457,50 @@ function elements(c,game,t) {
   }
 }
 
+function battleHud(c,w,h,match,images,touch){
+  const {birds,rules}=match;
+  const small=touch||w<h,portrait=w<h,n=birds.length,cols=portrait?2:n;
+  const seconds=Math.ceil(match.time/60);
+  const clock=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+  const scale=Math.min((w*.96)/(cols*324),h/(small?720:790),1.55);
+  const cy=portrait?71:small?24:Math.max(37,h*.062);
+  const size=Math.min(portrait?26:small?27:50,h*.071);
+  const caption=match.overtime?'Sudden death':match.mutator||match.caption;
+  c.save();
+  c.translate(w/2,cy);c.scale(size/48,size/48);
+  poly(c,'#07152bf0',[-162,-35,162,-35,138,58,-138,58]);
+  poly(c,gold,[-140,54,140,54,137,60,-137,60]);
+  label(c,clock,0,-5,48,seconds<=15?'#ff7050':white);
+  label(c,caption.toUpperCase(),0,33,Math.min(22,375/caption.length),gold,'center','Barlow',0);
+  c.restore();
+  for(const b of birds){
+    const team=hot[b.side],row=Math.floor(b.id/cols);
+    const dx=(w*.96-cols*302*scale)/(cols-1);
+    const x=w*.02+151*scale+(b.id%cols)*(302*scale+dx);
+    const y=small?cy+size*1.38+(52+row*110)*scale:h-68*scale;
+    c.save();c.translate(x,y);c.scale(scale,scale);
+    if(!b.stocks)c.globalAlpha=.6;
+    poly(c,'#07152bf2',[-142,-44,151,-44,139,46,-151,46]);
+    poly(c,team,[-142,-50,152,-50,151,-41,-143,-41]);
+    poly(c,team,[-142,-44,-64,-44,-78,45,-151,45]);
+    c.drawImage(images[b.id+'hero'],-166,-58,118,118);
+    const title=match.names[b.id].toUpperCase();
+    label(c,title,-50,-21,Math.min(23,290/title.length),white,'left','Barlow',0);
+    const value=b.hp?Math.max(0,b.hp-b.percent)+' HP':Math.round(b.percent)+'%';
+    const color=b.hp?(b.percent>b.hp*.7?'#ff694d':'#7bffbb'):b.percent>95?'#ff7253':white;
+    label(c,b.stocks?value:'OUT',-50,12,36,color,'left');
+    const tag=(match.teamMode?(b.side?'B  ':'A  '):'')+b.tag;
+    label(c,tag,128,-19,19,white,'right','Barlow',0);
+    label(c,b.ult>=100?'ULT!':'× '+b.stocks,122,12,25,gold,'right','Barlow',0);
+    if(rules.ultimates){
+      c.fillStyle='#344354';c.fillRect(-50,33,172,7);
+      c.fillStyle=b.ult>=100?white:gold;c.fillRect(-50,33,172*b.ult/100,7);
+    }
+    c.restore();
+  }
+}
 function hud(c,w,h,match,images,touch) {
+  if(match.rules)return battleHud(c,w,h,match,images,touch);
   const mobile=w<h, small=touch||mobile;
   const scale=Math.min(w/(mobile?950:1500), h/850)*1.05;
   const time=Math.ceil(match.time/60);

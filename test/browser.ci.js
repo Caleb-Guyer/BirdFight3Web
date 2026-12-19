@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
+import { checkVersus } from './versus.ci.js';
 
 assert.equal(process.env.GITHUB_ACTIONS,'true');
 assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
@@ -643,6 +644,8 @@ try {
   await pocket.setViewportSize({width:844,height:390});
   await pocket.tap('#shop');await vaultShot(pocket,'shop-horizontal');
   await pocket.close();
+
+  await checkVersus(open,capture);
 
   // Render every spawn with the real assets at the same aspect ratio as play.
   // Keep the full-size images short-lived and retain only the small review grids.

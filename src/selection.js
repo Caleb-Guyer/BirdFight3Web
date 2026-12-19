@@ -1,5 +1,6 @@
 import { birds, stages } from './catalog.js';
 
+import {rulesFor,eligible,summary} from './battles.js';
 import {lockCard} from './unlock-ui.js';
 import {owns} from './unlocks.js';
 import {look,imageFor} from './rewards.js';
@@ -54,6 +55,10 @@ export function updateMenu(){
     if(portraits[i].getAttribute('src')!==hero)portraits[i].src=hero;
   }
   updateGuide(pair);
+  const rules=rulesFor(selection.profile.versus);
+  $('stage').querySelector('.rules').textContent=summary(rules);
+  $('battleModes').title=rules.name+' • '+summary(rules);
+  $('versusGuide').textContent=rules.name+' • '+summary(rules)+'. '+(rules.hp?'Lose a stock at zero HP or on a ring-out.':'The more damage your bird takes, the farther it flies.')+' Choose Modes & rules for additional fighters, teams and match options.';
   $('stage').querySelector('strong').textContent=stage.name;
   $('stage').querySelector('img').src='assets/thumbs/'+stage.key+'.png';
 }
@@ -116,7 +121,7 @@ export function setupPicker(onChange,click,wardrobe){
   }
   function fill(){
     const list=fighter?birds:stages.filter(s=>s.category===category);
-    const available=list.filter(unlocked);
+    const available=fighter?list.filter(unlocked):eligible(selection.profile.vault,rulesFor(selection.profile.versus)).filter(s=>s.category===category);
     cards.replaceChildren();
     for(const item of [...list,null]){
       const card=button('',()=>{
@@ -139,7 +144,7 @@ export function setupPicker(onChange,click,wardrobe){
       const name=document.createElement('span');
       name.textContent=item?.name||'Random';card.append(name);
       if(item&&!unlocked(item))lockCard(card,item.key);
-      if(!item&&!available.length){card.disabled=true;card.title='Unlock a stage in this category first.';}
+      if(!item&&!available.length){card.disabled=true;card.title='This category has no unlocked stages in your random pool.';}
       cards.append(card);
     }
     mark();cards.scrollTop=0;

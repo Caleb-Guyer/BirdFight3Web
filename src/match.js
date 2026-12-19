@@ -45,6 +45,7 @@ export function release(b, lag=0) {
   b.lag=lag;
 }
 export function meter(b,amount) {
+  if(b.noUlt)return;
   b.ult=Math.min(100,b.ult+amount*b.profile.ult);
 }
 export class Match {
@@ -87,7 +88,7 @@ export class Match {
     if(b.respawn) return 0;
     const dx=o.x-b.x, d=Math.abs(dx), dy=o.y-b.y;
     const toward=dx>0?RIGHT:LEFT, home=b.x>0?LEFT:RIGHT;
-    const level=this.mode==='easy'?0:this.mode==='hard'?2:1;
+    const level=b.cpu?b.cpu<=3?0:b.cpu<=6?1:2:this.mode==='easy'?0:this.mode==='hard'?2:1;
     const away=toward===LEFT?RIGHT:LEFT;
     const a=this.arena, support=b.floor||a.surface(b.x,b.y);
     const nearEdge=support && !a.surface(b.x+Math.sign(b.x-a.center)*110,support.y);
@@ -598,12 +599,12 @@ export class Match {
     onDamage(this,b,o,type);
     if(!['sovereign','comet'].includes(type)) meter(b,dealt*.83);
     meter(o,dealt*.52);
-    const speed=o.hp?force*(.73+Math.min(1,o.percent/o.hp)*.55):
+    const speed=o.stamina?force*.79:o.hp?force*(.73+Math.min(1,o.percent/o.hp)*.55):
       force*(.79+o.percent/104+Math.max(0,o.percent-100)/55);
     o.vx=dir*speed*Math.cos(angle); o.vy=speed*Math.sin(angle);
     o.stun=Math.min(52,Math.round(5+speed*1.04));
     o.flash=6; o.held=o.jump=o.dash=o.ledge=0;
-    if(['hold','carry'].includes(o.move?.type)) b.held=0;
+    if(['hold','carry'].includes(o.move?.type)) (this.birds[o.lock]||b).held=0;
     o.floor=null; release(o);
     this.freeze=Math.max(this.freeze,force>=13?6:force<8?2:4);
     this.emit('hit',o,{dealt,speed,dir,type});

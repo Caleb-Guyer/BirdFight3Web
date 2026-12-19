@@ -1,4 +1,7 @@
-import { Match, HZ, LEFT, RIGHT, UP, DOWN, GRAB, ATTACK, SPECIAL, TAUNT } from './match.js';
+import { VersusMatch } from './versus-match.js';
+import { setupBattles } from './battle-ui.js';
+import { fighterSlot, rulesFor, checkpointed, standings } from './battles.js';
+import { HZ, LEFT, RIGHT, UP, DOWN, GRAB, ATTACK, SPECIAL, TAUNT } from './match.js';
 import { Renderer, splash } from './graphics.js';
 import { selection, setupPicker, updateMenu, playable } from './selection.js';
 import { SoloMatch, modeNames } from './solo-match.js';
@@ -16,12 +19,16 @@ const book=new Journal(storage);
 selection.profile=book.data;
 const labels={easy:'CPU Easy',normal:'CPU Normal',hard:'CPU Hard',local:'Player 2'};
 const modes=Object.keys(labels);
+const levels={easy:2,normal:5,hard:8,local:0};
+let cpuLevel=rulesFor(book.data.versus).cpu,advanced=false,touchPlayer=0;
 const bindings=[
-  {KeyA:LEFT,KeyD:RIGHT,KeyW:UP,KeyS:DOWN,KeyR:GRAB,KeyT:TAUNT,ShiftLeft:SPECIAL,ShiftRight:SPECIAL,Space:ATTACK},
-  {ArrowLeft:LEFT,ArrowRight:RIGHT,ArrowUp:UP,ArrowDown:DOWN,Backspace:GRAB,Period:TAUNT,Slash:SPECIAL,Enter:ATTACK}
+  {KeyA:LEFT,KeyD:RIGHT,KeyW:UP,KeyS:DOWN,KeyR:GRAB,KeyE:TAUNT,KeyT:TAUNT,ShiftLeft:SPECIAL,ShiftRight:SPECIAL,Space:ATTACK},
+  {ArrowLeft:LEFT,ArrowRight:RIGHT,ArrowUp:UP,ArrowDown:DOWN,Backspace:GRAB,Period:TAUNT,Numpad4:TAUNT,Slash:SPECIAL,Enter:ATTACK},
+  {KeyF:LEFT,KeyH:RIGHT,KeyT:UP,KeyG:DOWN,KeyN:GRAB,Numpad5:TAUNT,KeyU:SPECIAL,KeyY:ATTACK},
+  {KeyJ:LEFT,KeyL:RIGHT,KeyI:UP,KeyK:DOWN,Semicolon:GRAB,Numpad6:TAUNT,KeyP:SPECIAL,KeyO:ATTACK}
 ];
 let mode='normal', state='home', game, renderer, countdown=0, then=0, accumulator=0;
-let held=new Set(), touches=new Map(), taps=[0,0], messageTimer;
+let held=new Set(), touches=new Map(), taps=[0,0,0,0], messageTimer;
 const guide=$('guide');
 const music=new Audio();
 music.loop=true; music.volume=.27;
@@ -45,7 +52,7 @@ function sound(kind) {
 function audioState() {
   const result=state==='over'&&game.solo;
   music.loop=!result;
-  const song=result?(game.winner===0?'music-victory.mp3':'music-defeat.wav'):state==='play'?(game.solo?game.plan.song||game.arena.data.song:selection.stage.song):
+  const song=result?(game.winner===0?'music-victory.mp3':'music-defeat.wav'):state==='play'?(game.solo?game.plan.song||game.arena.data.song:game.arena.data.song):
     state==='solo'?sceneSong:null;
   if(song && !muted) {
     const track='assets/audio/'+song;
@@ -67,20 +74,24 @@ function message(text){
   messageTimer=setTimeout(()=>$('message').hidden=true,3800);
 }
 function clearInput() {
-  held.clear();touches.clear();taps=[0,0];
+  held.clear();touches.clear();taps=[0,0,0,0];
   document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));
 }
+function setCPU(n){
+  cpuLevel=n;
+  mode=n===0?'local':n<4?'easy':n>6?'hard':'normal';
+  $('level').textContent=levels[mode]===n?labels[mode]:'CPU '+n;
+  $('rival').textContent=n?'CPU':'P2';
+}
 function select(offset) {
-  mode=modes[(modes.indexOf(mode)+offset+modes.length)%modes.length];
-  $('level').textContent=labels[mode];
-  $('rival').textContent=mode==='local'?'P2':'CPU';
+  setCPU(levels[modes[(modes.indexOf(mode)+offset+modes.length)%modes.length]]);
   if(!document.activeElement?.matches(':focus-visible')) document.activeElement?.blur();
   sound('click');
 }
 function read(player) {
   let value=taps[player];taps[player]=0;
   for(const code of held)value|=bindings[player][code]||0;
-  if(!player)for(const b of touches.values())value|=+b.dataset.key;
+  if(player===touchPlayer)for(const b of touches.values())value|=+b.dataset.key;
   return value;
 }
 function frame(now) {
@@ -92,12 +103,12 @@ function frame(now) {
     if(countdown>0) {
       countdown--;
       if(countdown===32)sound('start');
-      if(countdown===0)taps=[0,0];
+      if(countdown===0)taps=[0,0,0,0];
       continue;
     }
     const frozen=game.freeze>0;
     const checkpoint=game.checkpoint;
-    game.step(frozen?0:read(0),frozen?0:read(1));
+    game.step(...bindings.map((_,i)=>frozen?0:read(i)));
     if(game.solo&&game.checkpoint!==checkpoint)solo.checkpoint(game);
     if(!frozen&&game.ticks%90===0&&game.winner===null)book.flush(game);
     for(const event of game.events) {
@@ -111,22 +122,26 @@ function frame(now) {
   frameHandle=requestAnimationFrame(frame);
 }
 function start() {
-  if(state!=='home'&&game?.solo)return;
-  if(!renderer||$('pick').open||!playable(selection.pair,selection.stage))return;
+  if(state!=='home'||!renderer||$('pick').open||$('battleLab').open||!playable(selection.pair,selection.stage))return;
   if(guide.open)guide.close();
-  document.activeElement?.blur();
-  clearInput();
-  game=new Match(mode,Math.floor(Math.random()*4294967296),selection.pair.map(b=>b.key),selection.stage.key);
-  // Labels are chosen at kickoff because the opponent can switch between CPU
-  // and P2 without triggering a reload of the artwork.
-  renderer.images.names=game.birds.map(b=>game.keys[0]===game.keys[1]?
-    (b.id?$('rival').textContent:'P1')+' '+b.profile.name:b.profile.name);
+  const rules=rulesFor(book.data.versus);
+  if(rules.wins>1&&book.data.versus.runs.battle){lab.open('battle');return;}
+  const slots=selection.pair.map((b,i)=>fighterSlot(b.key,i?cpuLevel:0,i,look(book.data,b.key,i)?.key));
+  advanced=false;
+  game=new VersusMatch(book.createBattle({mode:'battle',teams:false,stage:selection.stage.key,slots,rules}));
   beginMatch();
 }
 function beginMatch(){
+  bindings[0].KeyT=game.slots?.[2]?.cpu===0?0:TAUNT;
+  touchPlayer=game.slots?.findIndex(s=>!s.cpu)??0;
+  if(!game.solo){
+    renderer.images.names=game.names;
+    $('battle').setAttribute('aria-label',game.names.join(' versus ')+' on '+game.arena.data.name);
+    lab.refresh();
+  }
   document.activeElement?.blur();clearInput();
   $('battle').hidden=false; $('home').hidden=true; $('overlay').hidden=true;
-  $('tools').hidden=false; $('touch').hidden=false;
+  $('tools').hidden=false; $('touch').hidden=touchPlayer<0;
   renderer.resize();renderer.reset();
   countdown=game.solo?110:164;
   if(music.hasAttribute('src'))music.currentTime=0;
@@ -136,7 +151,7 @@ function beginMatch(){
 }
 function play() {
   state='play';clearInput();
-  $('overlay').hidden=true; $('tools').hidden=false; $('touch').hidden=false;
+  $('overlay').hidden=true; $('tools').hidden=false; $('touch').hidden=touchPlayer<0;
   audioState();then=performance.now();accumulator=0;
   cancelAnimationFrame(frameHandle);
   frameHandle=requestAnimationFrame(frame);
@@ -148,11 +163,6 @@ function panel(next) {
   const over=next==='over';
   if(!over||game.duel)book.flush(game);
   else if(!game.solo)book.versus(game);
-  const [a,b]=game.birds;
-  const names=renderer.images.names;
-  $('result').textContent=over&&!game.solo?names[game.winner]+' wins!':'Paused';
-  $('outcome').textContent=over?'Match over':game.arena.data.name;
-  $('stats').textContent=game.solo?'':names[0]+' '+a.stocks+'  •  '+b.stocks+' '+names[1];
   $('resume').textContent=over?'Rematch':'Resume';
   $('menu').textContent='Main menu';
   if(game.solo){
@@ -163,7 +173,22 @@ function panel(next) {
     $('resume').textContent=result?.next||'Resume';
     $('menu').textContent=['cup','trial'].includes(solo.mode)?'Challenges':modeNames[solo.mode];
     $('retry').textContent='Restart from checkpoint';
-  }else $('retry').textContent='Restart fight';
+  }else{
+    const event=checkpointed(game.run);
+    const done=event&&standings(game.run).champion!==null;
+    $('result').textContent=over?game.winnerName+' wins!':'Paused';
+    $('outcome').textContent=over?(event?game.caption:'Match over'):game.arena.data.name;
+    const scores=game.birds.map((b,i)=>{
+      const value=b.stocks+(b.stocks===1?' stock':' stocks');
+      return game.names[i]+' '+value+(b.hp&&b.stocks?' / '+Math.max(0,b.hp-b.percent)+' HP':'');
+    });
+    $('stats').textContent=scores.join('  •  ')+(game.mutator?'  •  '+game.mutator:'');
+    if(event&&over)$('resume').textContent=done?'Results':'Next bout';
+    if(event&&!done)$('menu').textContent='Suspend & exit';
+    else if(advanced&&!event)$('menu').textContent='Match setup';
+    $('retry').textContent='Restart fight';
+    lab.refresh();
+  }
   const delta=book.data.coins-game.startCoins;
   $('earnings').hidden=!over||(!delta&&book.status==='saved');
   $('earnings').textContent=(delta?'+'+delta.toLocaleString()+' Bird Coins':'')+
@@ -171,16 +196,22 @@ function panel(next) {
   $('retry').hidden=over||game.solo&&['rush','trial','cup'].includes(solo.mode);
   $('resume').focus({preventScroll:true});
 }
-function back(){
+function back(board=false){
   if(game.solo){
     leaveMatch();
     if(['cup','trial'].includes(solo.mode))solo.hub();
     else solo.change(solo.mode);
     return;
   }
-  state='home';clearInput();audioState();
-  $('battle').hidden=true; $('home').hidden=false;
-  splash($('burst')); sound('click');
+  const {run}=game;
+  const setup=advanced&&!checkpointed(run);
+  state='home';game=null;clearInput();audioState();
+  $('battle').hidden=true;$('overlay').hidden=true;$('home').hidden=false;
+  updateMenu();splash($('burst'));sound('click');
+  if(advanced)load();
+  advanced=false;
+  if(board)lab.board(run);
+  else if(setup)lab.setup();
 }
 function togglePause() {
   if(state==='play')panel('pause');
@@ -198,13 +229,15 @@ $('pauseButton').onclick=togglePause;
 $('resume').onclick=()=>{
   if(state!=='over'){play();return;}
   if(game.solo){leaveMatch();solo.present();return;}
-  start();
+  if(checkpointed(game.run)){back(true);return;}
+  game=new VersusMatch(book.createBattle({...game.run,stage:game.arena.key}));
+  beginMatch();
 };
 $('retry').onclick=()=>{
   if(game.solo){leaveMatch();solo.present();}
-  else start();
+  else{game=new VersusMatch(game.run);beginMatch();}
 };
-$('menu').onclick=back;
+$('menu').onclick=()=>back();
 $('closeGuide').onclick=()=>guide.close();
 guide.addEventListener('click',event=>{
   if(event.target!==guide)return;
@@ -236,7 +269,7 @@ document.addEventListener('fullscreenchange',()=>{
   icon('.zoom',full?'small':'full',full?'Exit full screen':'Full screen');resize();
 });
 window.addEventListener('keydown',event=>{
-  if(guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
+  if($('battleLab').open||guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
   if(state==='solo'){solo.keys(event);return;}
   if(state==='home'){
@@ -248,7 +281,7 @@ window.addEventListener('keydown',event=>{
     }
     return;
   }
-  if(code==='Escape'||code==='KeyP'){
+  if(code==='Escape'||code==='KeyP'&&game.slots?.[3]?.cpu!==0){
     event.preventDefault();
     if(!event.repeat) {
       if(state==='over')back();
@@ -270,7 +303,7 @@ for(const btn of document.querySelectorAll('[data-key]')){
   btn.addEventListener('pointerdown',event=>{
     if(state!=='play')return;
     event.preventDefault();btn.setPointerCapture(event.pointerId);
-    touches.set(event.pointerId,btn);taps[0]|=+btn.dataset.key;btn.classList.add('held');
+    touches.set(event.pointerId,btn);taps[touchPlayer]|=+btn.dataset.key;btn.classList.add('held');
   });
   const drop=event=>{
     touches.delete(event.pointerId);
@@ -296,24 +329,10 @@ async function load(){
   const outfits=pair.map((b,i)=>look(book.data,b.key,i));
   const fight=$('fight'),title=fight.querySelector('span');
   fight.disabled=true;title.textContent='Loading…';renderer=null;
-  const pending=new Map();
-  function image(path){
-    if(!pending.has(path)){
-      const img=new Image();
-      img.src='assets/'+path;
-      pending.set(path,img.decode().then(()=>img));
-    }
-    return pending.get(path);
-  }
   try{
-    const [left,right,lHero,rHero,island]=await Promise.all([
-      ...pair.map((b,i)=>image(imageFor(outfits[i],b.key,'skins'))),
-      ...pair.map((b,i)=>image(imageFor(outfits[i],b.key,'heroes'))),
-      image(stage.key===battlefield?'island.png':'stages/'+stage.key+'.jpg'),
-      document.fonts.ready
-    ]);
+    const images=await versusImages(pair.map(b=>b.key),outfits,stage.key);
     if(ticket!==generation)return;
-    renderer=new Renderer($('arena'),{0:left,1:right,'0hero':lHero,'1hero':rHero,island,outfits});
+    renderer=new Renderer($('arena'),images);
     title.textContent='Fight!';fight.onclick=start;
   }catch{
     if(ticket!==generation)return;
@@ -323,6 +342,25 @@ async function load(){
   fight.disabled=false;
   if(ticket>1&&!guide.open&&!$('pick').open&&document.activeElement?.matches('.seat,#stage,body'))
     fight.focus({preventScroll:true});
+}
+async function versusImages(keys,outfits,stage){
+  const pending=new Map();
+  function image(path){
+    if(!pending.has(path)){
+      const img=new Image();
+      img.src='assets/'+path;
+      pending.set(path,img.decode().then(()=>img));
+    }
+    return pending.get(path);
+  }
+  const images={outfits};
+  await Promise.all([
+    ...keys.map(async (key,i)=>images[i]=await image(imageFor(outfits[i],key,'skins'))),
+    ...keys.map(async (key,i)=>images[i+'hero']=await image(imageFor(outfits[i],key,'heroes'))),
+    image(stage===battlefield?'island.png':'stages/'+stage+'.jpg').then(img=>images.island=img),
+    document.fonts.ready
+  ]);
+  return images;
 }
 function leaveMatch(){
   $('battle').hidden=true;$('overlay').hidden=true;$('home').hidden=false;
@@ -385,5 +423,20 @@ const vault=setupVault(book,{
   },
   sound
 });
+const lab=setupBattles(book,{
+  click:()=>sound('click'),cpu:()=>cpuLevel,
+  rules(r){if(cpuLevel)setCPU(r.cpu);updateMenu();},
+  async launch(run,go){
+    const next=new VersusMatch(run);
+    const outfits=next.slots.map(s=>byKey.get(s.skin)||null);
+    const images=await versusImages(next.keys,outfits,next.arena.key);
+    if(!go.isConnected||!$('battleLab').open||state!=='home')return;
+    generation++;advanced=true;game=next;
+    renderer=new Renderer($('arena'),images);
+    $('battleLab').close();
+    beginMatch();
+  }
+});
+setCPU(cpuLevel);
 setupPicker(load,()=>sound('click'),vault.wardrobe);
 audioState();resize();load();

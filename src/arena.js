@@ -108,11 +108,12 @@ export class Arena {
     return false;
   }
   tick(game) {
-    if(this.key==='main-glasswind-causeway'){
+    const hazards=game.rules?.hazards!==false;
+    if(hazards&&this.key==='main-glasswind-causeway'){
       const phase=game.ticks%480;
       this.gust=(Math.floor(game.ticks/480)%2?-1:1)*(phase<300||phase>=440?0:phase<360?1:2);
     }
-    if(this.magnets.length){
+    if(hazards&&this.magnets.length){
       const phase=game.ticks%360;
       this.magnet=phase<218||phase>=326?0:phase<290?1:2;
     }
@@ -128,7 +129,7 @@ export class Arena {
       const start=this.starts[Math.floor(game.ticks/300)%2];
       this.boost.x=start.x;this.boost.y=start.y-54;
     }
-    for(const f of this.fields){
+    if(hazards)for(const f of this.fields){
       const dt=game.ticks-f.delay;
       f.phase=dt<0?-1:dt%f.period;
     }
@@ -151,7 +152,7 @@ export class Arena {
         }
         game.emit('spawn',b);
       }
-      for(const v of this.vents)if(abs(b.x-v.x)<v.w/2 && abs(b.y-v.y)<85 && !b.wind && b.vy<-1) {
+      if(hazards)for(const v of this.vents)if(abs(b.x-v.x)<v.w/2 && abs(b.y-v.y)<85 && !b.wind && b.vy<-1) {
         b.wind=62;b.vy=Math.min(b.vy,-27);b.double=true;b.canRise=true;game.emit('lift',b);
       }
       for(const n of this.nectar)if(!n.cool && Math.hypot(b.x-n.x,b.y-40-n.y)<64) {
@@ -160,6 +161,7 @@ export class Arena {
         else {b.flight=0;b.canRise=b.double=true;b.percent=Math.max(0,b.percent-10);}
         game.emit('spawn',b);
       }
+      if(!hazards)continue;
       if(this.gates.length && !b.portal && ((abs(b.x)-1550)/125)**2+((b.y+80)/210)**2<=1) {
         b.x=-Math.sign(b.x)*1385;b.y=clamp(b.y,-227,67);b.portal=42;b.floor=null;
         game.emit('lift',b);
@@ -214,7 +216,7 @@ export class Arena {
         else for(let i=0;i<4;i++)this.hazards.push({x:lever.x+Math.sign(lever.x)*155*i,y:-42,life:425,vx:-Math.sign(lever.x)*11,vy:0,owner:b.id});
         game.emit('dash',b);
       }
-      for(const h of this.hazards)if(h.owner!==b.id&&abs(h.x-b.x)<80&&abs(h.y-b.y+40)<84) this.hurt(game,b,h.vy?20:8,-17);
+      for(const h of this.hazards)if(h.owner!==b.id&&(!game.canHit||game.canHit(game.birds[h.owner],b))&&abs(h.x-b.x)<80&&abs(h.y-b.y+40)<84) this.hurt(game,b,h.vy?20:8,-17);
     }
   }
   hurt(game,b,dmg,vy) {
