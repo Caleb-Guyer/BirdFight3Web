@@ -29,7 +29,7 @@ try {
   await page.click('header .controls');
   await capture(page,'guide');
   await page.keyboard.press('Escape');
-  await page.waitForSelector('#guide:hidden');
+  await page.waitForSelector('#guide',{state:'hidden'});
   await page.waitForSelector('#fight:focus');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#arena:visible');
@@ -70,7 +70,7 @@ try {
   assert.equal(await page.locator('#result').textContent(),'Penguin wins!');
   await capture(page,'finish');
   await page.click('#resume');
-  await page.waitForSelector('#overlay:hidden');
+  await page.waitForSelector('#overlay',{state:'hidden'});
   await page.close();
   const mobile=await open({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await capture(mobile,'mobile');
@@ -87,6 +87,12 @@ try {
   await mobile.tap('#menu');
   await capture(mobile,'landscape-menu');
   assert.deepEqual(errors,[]);
+} catch(error) {
+  for(const context of browser.contexts()) for(const current of context.pages()) {
+    console.log('Focused element',await current.evaluate(()=>document.activeElement?.outerHTML.slice(0,120)));
+    await capture(current,'failure');
+  }
+  throw error;
 } finally {
   if(errors.length)console.error(errors);
   await browser.close();
