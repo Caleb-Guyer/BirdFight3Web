@@ -173,6 +173,14 @@ export function postMove(g,b,oldX,from){
 export function defend(g,b,o,damage,source){
   const w=world(g),a=w.players[b.id],target=w.players[o.id];
   if(!a||!target||w.invincible(target))return 0;
+  // Chicks and shadows deal external damage. Only crows inherit the
+  // owner's tuning and size. Statue Counter can absorb an external hit,
+  // but has no direct attacker to hit outside its burst radius.
+  if(source?.summon){
+    const owner=source.summon==='crow'?b.profile.dealt*a.outgoingSizeDamageMultiplier():1;
+    const amount=damage*owner*target.incomingDamageMultiplier();
+    return w.run(()=>S.ShoebillSpecials.tryStatueCounter(target,null,amount))?0:amount;
+  }
   const amount=damage*a.outgoingDamageMultiplier()*target.incomingDamageMultiplier();
   if(!source?.bypass&&w.run(()=>S.RazorbillSpecials.tryCounter(target,a,amount)||
     S.ShoebillSpecials.tryStatueCounter(target,a,amount)||S.GooseSpecials.tryNestCounter(target,a,amount)))return 0;
@@ -180,12 +188,15 @@ export function defend(g,b,o,damage,source){
 }
 export function modifyDamage(g,b,o,amount,source){
   const w=world(g),a=w.players[b.id],target=w.players[o.id];
-  if(!source?.bypass)amount+=target.consumeHeisenBrittleBonusFrom(a);
-  amount=S.PenguinSpecials.adjustDamageForSnowFort(target,a,amount);
-  if(source?.native)amount*=b.profile.dealt*o.profile.taken;
+  if(source?.summon)amount*=o.profile.taken;
+  else{
+    if(!source?.bypass)amount+=target.consumeHeisenBrittleBonusFrom(a);
+    amount=S.PenguinSpecials.adjustDamageForSnowFort(target,a,amount);
+    if(source?.native)amount*=b.profile.dealt*o.profile.taken;
+  }
   if(S.TurkeySpecials.armorActive(target))amount=S.TurkeySpecials.applyArmor(target,amount);
   S.RoadrunnerSpecials.onDamageTaken(target,amount);
-  S.RoadrunnerSpecials.onHitLanded(a);
+  if(!source?.summon)S.RoadrunnerSpecials.onHitLanded(a);
   return amount;
 }
 export function onDamage(g,b,o,dealt,force,source,type){

@@ -1,5 +1,5 @@
 import * as S from './desktop.js';
-import {release,start} from '../match.js';
+import {meter,release,start} from '../match.js';
 import {interrupt,positionHeld} from '../grabs.js';
 import {finishLaunch,scaledCombat} from '../combat.js';
 import {presets} from '../cpu.js';
@@ -126,6 +126,7 @@ class World extends S.Summons {
     }
     return false;
   }
+  creditChickHit(a,dealt){meter(a.web,dealt*.35);}
   recordLoungeHealing(a){
     const amount=a.lastHeal||0;
     if(amount>0)this.match.record(a.web,5,Math.round(10*amount));
@@ -211,9 +212,11 @@ class World extends S.Summons {
       const b=a.web,o=target.web;
       let speed=0;
       if(o.vx!==x||o.vy!==y){
-        const mult=force*a.outgoingSizeKnockbackMultiplier()*target.incomingSizeKnockbackMultiplier();
+        const external=source.summon&&source.summon!=='crow';
+        const mult=force*(external?1:a.outgoingSizeKnockbackMultiplier())*target.incomingSizeKnockbackMultiplier();
         o.vx=x+(o.vx-x)*mult;o.vy=y+(o.vy-y)*mult;
-        speed=finishLaunch(g,o,dealt);
+        if(external){o.floor=null;speed=Math.hypot(o.vx,o.vy);}
+        else speed=finishLaunch(g,o,dealt);
       }
       if(!source.silent)g.emit('hit',o,{dealt,speed,dir:Math.sign(o.x-b.x)||b.facing,type});
       if(g.launch&&b.id===0)Object.assign(g.launch,{vx:o.vx,vy:o.vy});

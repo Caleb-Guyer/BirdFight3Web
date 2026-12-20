@@ -128,3 +128,19 @@ test('Forest Lounge can capture and use each other bird’s neutral',()=>{
     assert.ok(Number.isFinite(b.x+b.y+b.percent),other);
   }
 });
+
+test('regular chicks charge Rooster, swarm hits and crow contact leave both meters alone',()=>{
+  for(const swarm of [false,true]){
+    const g=duel('rooster'),[b,o]=g.birds;
+    if(swarm)b.ult=100;
+    g.step(swarm?SPECIAL:SPECIAL|RIGHT);
+    for(let i=0;i<60&&!o.percent;i++)g.step();
+    assert.equal(o.percent,2*o.profile.taken);
+    assert.equal(b.ult,swarm?0:o.percent*.35*b.profile.ult);
+    assert.equal(o.ult,0);
+  }
+  const g=duel('vulture'),[b,o]=g.birds,w=world(g);
+  w.run(()=>w.players[1].receiveOwnedMinionDamage(10,w.players[0]));
+  assert.equal(o.percent,10*b.profile.dealt*o.profile.taken);
+  assert.equal(b.ult,0);assert.equal(o.ult,0);
+});

@@ -116,9 +116,9 @@ export class Actor{
   applyUnshieldedDamageTo(o,damage){return this.game.damage(this,o,damage,{bypass:true});}
   receiveOwnedMinionDamage(amount,owner){return this.game.damage(owner,this,amount,{summon:'crow'});}
   receiveExternalDamage(amount,owner,summon){return this.game.damage(owner,this,amount,{summon});}
-  gainUltimateFromMinionDamage(){}
+  gainUltimateFromMinionDamage(dealt){if(dealt>0)this.game.creditChickHit(this,dealt);}
   confirmSpecialHit(dealt){if(dealt>0)this.web.specialConfirm=8;}
-  applyStun(frames){if(frames>0)this.stunTime=Math.max(this.stunTime,frames);}
+  applyStun(frames){if(frames>0&&!this.isNullRockForm())this.stunTime=Math.max(this.stunTime,frames);}
   applySpecialLandingLag(frames){this.web.lag=Math.max(this.web.lag,frames);}
   refreshAirDodge(){this.web.airDodge=true;}
   heal(amount){

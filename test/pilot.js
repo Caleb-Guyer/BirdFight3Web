@@ -7,7 +7,7 @@ export const close={range:100};
 // Recorded playthroughs use different approaches per opponent. Keep the
 // inputs portable between the in-memory and isolated browser tests.
 const smash=(range,charge,approach=0)=>({smash:true,range,charge,approach});
-export const daily=[{...jab,range:200,approach:490},{...jab,range:175,approach:490},{...tilt,range:200,approach:0},{...tilt,range:120,approach:0},{...jab,range:110,approach:0}];
+export const daily=[{...jab,range:200,approach:490},{...jab,range:175,approach:490},{...tilt,range:145,approach:0},{...tilt,range:120,approach:0},{...jab,range:110,approach:0}];
 export const rush=[smash(120,0),smash(120,12),smash(140,30),null,smash(110,0),smash(200,0),smash(200,12),smash(175,12)];
 export const ash=[{...special,range:175,approach:0},{...tilt,range:110,approach:0},{...tilt,range:110,approach:0},null,{...jab,range:145,approach:0},{...jab,range:175,approach:490},{...tilt,range:200,approach:490},{...jab,range:200,approach:280}];
 export const carrion=[{...tilt,range:175,approach:280},{...jab,range:200,approach:0},{...special,range:120,approach:0},null,{...jab,range:145,approach:0},{...jab,range:120,approach:0},{...tilt,range:110,approach:0},{...tilt,range:110,approach:0}];
