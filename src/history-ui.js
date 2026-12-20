@@ -19,7 +19,8 @@ function scoreboard(row){
   const body=table.createTBody();
   for(const f of row.fighters){
     const line=body.insertRow();
-    const name=line.insertCell();
+    const name=element('div','resultFighter');
+    line.insertCell().append(name);
     name.append(image('icons/'+f.key+'.png'));
     const info=element('div');
     const who=f.tag+(f.team!=null?' · '+teamName(f.team):'')+(f.bird!==f.name?' · '+f.bird:'');

@@ -67,7 +67,7 @@
 .scoreboard :is(th,td){border-bottom:1px solid #29405f;padding:.55em .8em;white-space:nowrap}
 .scoreboard th{color:#a8caf3;font-style:italic}
 .scoreboard :is(th,td):first-child{text-align:left}
-.scoreboard td:first-child{display:flex;align-items:center;gap:.6em}
+.scoreboard .resultFighter{display:flex;align-items:center;gap:.6em}
 .scoreboard img{width:2.64em;height:2.64em;object-fit:contain}
 .scoreboard .won{color:var(--gold)}
 .archiveEmpty{text-align:center;padding:2em 1em}

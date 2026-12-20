@@ -109,7 +109,12 @@ export function setupStudio(hooks){
   for(const [id,fn] of Object.entries(handlers))$(id).onclick=()=>{
     if(!job||id==='exportClip'||id==='exitStudio')fn();
   };
-  timeline.oninput=()=>{if(!job){pause();seek(Number(timeline.value));}else update();};
+  timeline.oninput=()=>{
+    if(job){update();return;}
+    // Pausing refreshes all controls, including the slider itself.
+    const target=timeline.valueAsNumber;
+    pause();seek(target);
+  };
   dialog.onkeydown=e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     const id=shortcuts[e.code],change=['Equal','NumpadAdd'].includes(e.code)?1:['Minus','NumpadSubtract'].includes(e.code)?-1:0;

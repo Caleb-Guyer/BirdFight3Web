@@ -122,6 +122,7 @@ try{
   await page.click('.recordCard .goldBtn');await page.waitForSelector('#studio:visible');
   await key('Space');
   await page.locator('#timeline').evaluate(el=>{el.value=el.max-10;el.dispatchEvent(new Event('input'));});
+  assert.equal(await value(),Number(await page.getAttribute('#timeline','max'))-10);
   await key('Space');
   await page.waitForFunction(()=>document.getElementById('playReplay').textContent==='Replay');
   assert.ok(await page.isVisible('#studio'));
