@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Match,profiles,RIGHT,SPECIAL,AIM_UP,AIM_DOWN} from '../src/match.js';
 import {world,specialCheck} from '../src/specials/world.js';
-import {drawSpecial} from '../src/specials/art.js';
+import {drawFighters} from '../src/art/scene.js';
 
 function duel(key,distance=84,other='eagle'){
   const g=new Match('local',867,[key,other]);
@@ -46,7 +46,7 @@ test('all 23 Ultimates enter their own sequence and connect against a nearby opp
 
 test('every directional move and Ultimate has finite drawing coordinates and simulation state',()=>{
   const context=new Proxy({},{get:(_,method)=>(...args)=>{
-    if(!args.every(Number.isFinite))assert.fail(method+' '+args);
+    if(args.some(x=>x==null||typeof x==='number'&&!Number.isFinite(x)))assert.fail(method+' '+args);
   }});
   for(const key of Object.keys(profiles)){
     for(const input of [0,RIGHT,AIM_UP,AIM_DOWN,'ultimate']){
@@ -54,7 +54,7 @@ test('every directional move and Ultimate has finite drawing coordinates and sim
       if(input==='ultimate')b.ult=100;
       for(let i=0;i<240;i++){
         g.step(i<27?SPECIAL|(typeof input==='number'?input:0):0);
-        drawSpecial(context,g,b,'#ffeecc');
+        if(i%3===0)drawFighters(context,g,g.birds);
         if(i%30===0){
           const a=world(g).players[0];
           assert.ok(!Object.values(a).some(Number.isNaN),key+' '+input);

@@ -669,14 +669,14 @@ try {
       for(let i=batch*12;i<Math.min(batch*12+12,stages.length);i++){
         const a=stages[i], pair=[birds[i%23],birds[(i+9)%23]];
         const m=new Match('normal',27,pair.map(b=>b.key),a.key);
-        const [left,right,lHero,rHero,island]=await Promise.all([
-          ...pair.map(b=>load(b.key+'.png')),...pair.map(b=>load(b.key+'-hero.png')),
+        const [lHero,rHero,island]=await Promise.all([
+          ...pair.map(b=>load(b.key+'-hero.png')),
           load(m.arena.classic?'island.png':'stages/'+a.key+'.jpg')
         ]);
         const frame=document.createElement('canvas');
         frame.style.cssText='display:block;float:left;width:360px;height:202px';
         document.body.append(frame);
-        const renderer=new Renderer(frame,{0:left,1:right,'0hero':lHero,'1hero':rHero,island});
+        const renderer=new Renderer(frame,{'0hero':lHero,'1hero':rHero,island});
         renderer.draw(m,0,0);
         const c=frame.getContext('2d');
         c.fillStyle='#051122db';c.fillRect(0,0,141,18);
@@ -684,7 +684,7 @@ try {
         if(i<birds.length){
           const canvas=document.createElement('canvas');
           canvas.style.cssText=frame.style.cssText;
-          const render=new Renderer(canvas,{0:left,1:right,'0hero':lHero,'1hero':rHero,island},{width:720,height:405});
+          const render=new Renderer(canvas,{'0hero':lHero,'1hero':rHero,island},{width:720,height:405});
           for(const way of [0,RIGHT,AIM_UP,AIM_DOWN,'ultimate']){
             const duel=new Match('local',27,pair.map(b=>b.key),a.key);
             const player=duel.birds[0];
@@ -697,12 +697,12 @@ try {
             }
           }
         }
-        for(const image of new Set([left,right,lHero,rHero,island]))image.removeAttribute('src');
+        for(const image of new Set([lHero,rHero,island]))image.removeAttribute('src');
       }
     },batch);
     await capture(gallery,'arenas-'+batch);
   }
-  console.log('Rendered 92 directional specials and 23 Ultimates with the real sprites in Chrome.');
+  console.log('Rendered 92 directional specials and 23 Ultimates with the desktop animation layers in Chrome.');
   assert.deepEqual(errors,[]);
 } catch(error) {
   for(const context of browser.contexts()) for(const current of context.pages()) {

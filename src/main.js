@@ -1,3 +1,4 @@
+import {fighterImages} from './art/images.js';
 import { setupTraining } from './training-ui.js';
 import { setupHistory } from './history-ui.js';
 import { VersusMatch } from './versus-match.js';
@@ -458,7 +459,7 @@ async function versusImages(keys,outfits,stage){
   }
   const images={outfits};
   await Promise.all([
-    ...keys.map(async (key,i)=>images[i]=await image(imageFor(outfits[i],key,'skins'))),
+    fighterImages(outfits,image).then(art=>images.art=art),
     ...keys.map(async (key,i)=>images[i+'hero']=await image(imageFor(outfits[i],key,'heroes'))),
     image(stage===battlefield?'island.png':'stages/'+stage+'.jpg').then(img=>images.island=img),
     document.fonts.ready
@@ -502,33 +503,25 @@ const solo=setupSolo({
   async launch(run){
     const id=++generation;
     const next=new SoloMatch(run,Math.floor(Math.random()*4294967296));
-    const sheets={};
-    // The echo relay temporarily replaces the core. Keep the original
-    // boss sheet ready even when resuming in the middle of that relay.
     const outfits=next.birds.map(b=>{
       const key=next.keys[b.id];
       const skin=b.reflection?next.e.enemies[0].skinKey:b.skinKey;
       const s=b.id||next.flockRun||next.daily?byKey.get(skin):look(book.data,key);
       return s?.bird===key?s:null;
     });
-    const keys=new Set(next.keys.map((key,i)=>outfits[i]?.key||key));
     const fetchArt=async file=>{
       const img=new Image();img.src='assets/'+file;
       await img.decode();return img;
     };
-    const [island]=await Promise.all([
+    const [island,art]=await Promise.all([
       fetchArt(next.arena.classic?'island.png':'stages/'+next.arena.key+'.jpg'),
-      ...[...keys].map(async key=>{sheets[key]=await fetchArt(imageFor(byKey.get(key),key,'skins'));})
+      fighterImages(outfits,fetchArt)
     ]);
-    if(next.e.finale==='united')sheets.ascended=await fetchArt('vault/skins/true-null-rock.png');
-    if(next.finalCore){
-      await Promise.all(birds.filter(b=>!keys.has(b.key)).map(async b=>{sheets[b.key]=await fetchArt('icons/'+b.key+'.png');}));
-    }
     if(generation!==id||state!=='solo')return;
     if($('vault').open){solo.present();return;}
     if(guide.open)guide.close();
     game=next;
-    renderer=new Renderer($('arena'),{sheets,island,outfits,names:next.birds.map(b=>b.title)});
+    renderer=new Renderer($('arena'),{art,island,outfits,names:next.birds.map(b=>b.title)});
     $('battle').setAttribute('aria-label',next.plan.title+' — '+next.goal);
     beginMatch();
   }

@@ -137,7 +137,7 @@ export function setupTraining(book,storage,hooks){
     panel.hidden=false;
     $('result').textContent='Training paused';
     $('outcome').textContent=g.lesson?.title||g.arena.data.name;
-    $('stats').textContent=g.lesson?hint(g.lesson):'No time limit  ·  Total damage '+g.damage;
+    $('stats').textContent=g.lesson?hint(g.lesson):'No time limit  ·  Total damage '+shown(g.damage);
     $('retry').textContent=g.lesson?'Restart lesson':'Restart session';
     $('menu').textContent='Training setup';
     panel.replaceChildren(...controls.map((label,i)=>{
@@ -170,11 +170,12 @@ export function setupTraining(book,storage,hooks){
       if(bar.children[i].textContent!==text)bar.children[i].textContent=text;
     }
   }
+  const shown=n=>Math.round(n*10)/10;
   function update(g){
     const [p,d]=g.birds,{lesson}=g;
     $('telemetry').hidden=false;
-    note('comboLine',g.combo+' hit'+(g.combo===1?'':'s')+' · '+g.comboDamage+' damage  /  Last '+g.lastDamage);
-    note('sessionLine','Total '+g.damage+' · '+g.dps.toFixed(1)+' DPS · '+(g.frozen?'Frozen':g.slow?'35%':'1×')+' · '+g.frames+'f');
+    note('comboLine',g.combo+' hit'+(g.combo===1?'':'s')+' · '+shown(g.comboDamage)+' damage  /  Last '+shown(g.lastDamage));
+    note('sessionLine','Total '+shown(g.damage)+' · '+g.dps.toFixed(1)+' DPS · '+(g.frozen?'Frozen':g.slow?'35%':'1×')+' · '+g.frames+'f');
     note('stateLine',frameData(p)+'  /  '+frameData(d)+(g.contact?'  ·  '+g.contact:''));
     attackTiming(p.move);
     const i=p.last&(DOWN|AIM_DOWN)?3:p.last&(UP|AIM_UP)?2:p.last&(LEFT|RIGHT)?1:p.ult>=100?4:0;

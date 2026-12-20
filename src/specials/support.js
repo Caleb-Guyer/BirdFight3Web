@@ -1,12 +1,13 @@
 // Java collection operations used by the imported simulation. Iterators
 // may delete the current item without skipping its successor.
+import {feathers} from '../art/palette.js';
 import {bodyScale} from '../hitboxes.js';
 import {LEFT,RIGHT,UP,ATTACK,SPECIAL,DOWN,AIM_UP,AIM_DOWN} from '../buttons.js';
 import {birds} from '../catalog.js';
 const profiles=Object.fromEntries(birds.map(b=>[b.key,b]));
 
 export const profileFor=key=>profiles[key.toLowerCase()];
-export const color=null, Types={};
+export const Types={};
 export const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
 export const mod=(n,d)=>((n%d)+d)%d;
 export const ordinal=way=>['NEUTRAL','SIDE','UP','DOWN'].indexOf(way);
@@ -45,7 +46,7 @@ export class Actor{
   }
   get stats(){
     const p=this.web.profile;
-    return {jumpHeight:p.jump,speed:p.speed,damageDealtMult:p.dealt,damageTakenMult:p.taken,cooldownRate:p.rate,name:p.name};
+    return {color:feathers[this.type],jumpHeight:p.jump,speed:p.speed,damageDealtMult:p.dealt,damageTakenMult:p.taken,cooldownRate:p.rate,name:p.name};
   }
   get health(){const b=this.web;return b.respawn||!b.stocks?0:b.hp?Math.max(0,b.hp-b.percent):100;}
   set health(value){const b=this.web;if(b.hp)b.percent=Math.max(0,b.hp-value);}
@@ -126,7 +127,8 @@ export class Actor{
     this.web.percent=Math.max(0,before-Math.max(0,amount));
     this.lastHeal=before-this.web.percent;
   }
-  scaledParticleCount(){return 0;}
+  get isVoidHeraldSkin(){return this.web.skinKey==='VOID_HERALD_RAVEN';}
+  scaledParticleCount(n){return this.game.scaledParticleBurstCount(n);}
   recordTurkeyHeavyMoveProgress(){this.game.match.record(this.web,3);}
   pterodactylCanAct(){return this.health>0&&!this.isDodging()&&!this.grabbedBy&&!this.grabbedTarget&&!this.stunTime;}
   pterodactylCanGrab(o){return this.canDamageTarget(o)&&!o.isCombatInvulnerable()&&!o.web.held&&!o.web.regrab&&o.web.lock==null&&

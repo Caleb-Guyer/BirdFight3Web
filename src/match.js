@@ -1,3 +1,4 @@
+import {ringOut} from './art/scene.js';
 import {cpuInput} from './cpu.js';
 import { altitudeBonus, dashTap, horizontal, integrate, inWater, jump, jumpInput, thermals } from './movement.js';
 import { bodyScale } from './hitboxes.js';
@@ -340,7 +341,7 @@ export class Match {
     this.emit('ice',this.birds[id],'',this.forts[id].x,this.forts[id].y-38);
     breakFort(this,id);
   }
-  projectiles(){refreshViews(this);}
+  projectiles(){refreshViews(this,true);}
   ko(b) {
     interrupt(this,b);
     if(b.y+this.arena.origin>3300)this.record(b,7);
@@ -354,6 +355,7 @@ export class Match {
       }
     }
     b.lastHit=null;b.geyser=false;
+    ringOut(this,b);
     this.emit('ko',b);
     if(this.forts[b.id]) this.breakFort(b.id);
     this.objects=this.objects.filter(e=>e.id!==b.id);

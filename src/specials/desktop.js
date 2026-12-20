@@ -1,5 +1,8 @@
 // Generated from Bird Fight 3 by tools/ImportSpecials.java. Edit the adapter or re-import.
-import {Actor,profileFor,Types,List,Arrays,iter,clamp,mod,ordinal,color,remove,removeIf,random} from './support.js';
+import {feathers} from '../art/palette.js';
+import {Color} from '../art/canvas.js';
+import {Particle,poseFrames} from '../art/cues.js';
+import {Actor,profileFor,Types,List,Arrays,iter,clamp,mod,ordinal,remove,removeIf,random} from './support.js';
 
 export class BatEchoCollision {
   distance = 0;
@@ -88,7 +91,7 @@ export class BatSpecials {
       return;
     }
     if (BatSpecials.active(bird)) {
-      bird.attackAnimationTimer = 0;
+      bird.attackAnimationTimer = poseFrames(bird, 0, 'set');
     }
     BatSpecials.reset(bird, false);
   }
@@ -1299,6 +1302,12 @@ export class Bird extends Actor {
     this.mockingbirdUncaptureTimer = 0;
     this.resetMockingbirdNeutralReuseLocks();
     this.loungeDamageFlash = Math.max(this.loungeDamageFlash, 10);
+    for (let i = 0; i < this.scaledParticleCount(34); i++) {
+      let angle = this.game.nextParticleRandom() * Math.PI * 2;
+      let speed = 1.8 + this.game.nextParticleRandom() * 5.6;
+      let c = this.game.nextParticleRandom() < 0.5 ? source.stats.color : Color.web("#D7FFD9");
+      this.game.particles.push(new Particle(effectX + Math.cos(angle) * (16.0 + this.game.nextParticleRandom() * 46.0), effectY + Math.sin(angle) * (10.0 + this.game.nextParticleRandom() * 26.0), Math.cos(angle) * speed, Math.sin(angle) * speed - 1.8, c.deriveColor(0, 1, 1, 0.78)));
+    }
   }
   clearMockingbirdCapturedAbility(fromLounge) {
     if (this.mockingbirdCapturedType === null && this.mockingbirdCopiedNeutralSource === null && !fromLounge) {
@@ -1311,7 +1320,12 @@ export class Bird extends Actor {
     this.mockingbirdUncaptureTimer = 0;
     if (fromLounge) {
       this.loungeDamageFlash = Math.max(this.loungeDamageFlash, 14);
-      let base = color;
+      let base = clearedType === null ? Color.WHITE : feathers[clearedType];
+      for (let i = 0; i < this.scaledParticleCount(26); i++) {
+        let angle = this.game.nextParticleRandom() * Math.PI * 2;
+        let speed = 1.0 + this.game.nextParticleRandom() * 4.8;
+        this.game.particles.push(new Particle(this.loungeX + Math.cos(angle) * (18.0 + this.game.nextParticleRandom() * 36.0), this.loungeY + Math.sin(angle) * (12.0 + this.game.nextParticleRandom() * 24.0), Math.cos(angle) * speed, Math.sin(angle) * speed - 1.2, base.deriveColor(0, 0.65, 1.15, 0.68)));
+      }
     }
   }
   resetMockingbirdNeutralReuseLocks() {
@@ -1458,7 +1472,12 @@ export class Bird extends Actor {
       }
       it.remove();
       kills++;
-      let hitColor = color;
+      let hitColor = crow.owner === null ? Color.rgb(60, 0, 0) : Color.rgb(30, 30, 40);
+      for (let i = 0; i < 14; i++) {
+        let angle = this.game.nextParticleRandom() * Math.PI * 2;
+        let speed = 4 + this.game.nextParticleRandom() * 10;
+        this.game.particles.push(new Particle(crow.x, crow.y, Math.cos(angle) * speed, Math.sin(angle) * speed - 3, hitColor));
+      }
     }
     if (kills > 0) {
       let source = this.shortName();
@@ -1474,8 +1493,26 @@ export class Bird extends Actor {
     let verticalKnockback = (0.8 + damageTaken * 0.25) * Math.max(0.65, 0.75 + knockbackScale * 0.25) * Math.max(0.45, Math.abs(verticalScale));
     let knockbackY = verticalScale < 0.0 && targetCenterY >= attackCenterY + 6.0 ? verticalKnockback : -verticalKnockback;
     crow.registerHit(direction * knockback, knockbackY);
-    let spark = color;
+    let spark = (() => { switch (crow.effectiveVariant()) {
+      case CrowMinion.VARIANT_GIANT_CROW: {
+        return Color.web("#FF8A80");
+      }
+      case CrowMinion.VARIANT_RAVEN: {
+        return Color.web("#90CAF9");
+      }
+      case CrowMinion.VARIANT_VOID_RAVEN: {
+        return Color.web("#CE93D8");
+      }
+      default: {
+        return Color.web("#E0E0E0");
+      }
+    } })();
     let particleCount = 6 + damageTaken * 2;
+    for (let i = 0; i < particleCount; i++) {
+      let angle = this.game.nextParticleRandom() * Math.PI * 2;
+      let speed = 2.5 + this.game.nextParticleRandom() * 6.0;
+      this.game.particles.push(new Particle(crow.x, crow.y, Math.cos(angle) * speed + direction * 0.8, Math.sin(angle) * speed - 1.8, spark.deriveColor(0, 1, 1, 0.82)));
+    }
   }
   attackChicks(attackCenterX, attackCenterY, range, verticalRange, dmg, knockbackScale, profile) {
     let reach = range + 30 * this.sizeMultiplier;
@@ -1489,10 +1526,15 @@ export class Bird extends Actor {
       if (!this.overlapsAttackArea(cx, cy, chick.width * 0.5, chick.height * 0.5, attackCenterX, attackCenterY, reach, verticalReach)) {
         continue;
       }
-      let hitColor = color;
+      let hitColor = chick.ultimate ? Color.GOLD : Color.web("#FFB74D");
       let damageTaken = Math.max(1, Math.trunc(dmg / 12));
       chick.life -= damageTaken;
       let particleCount = chick.life > 0 ? 8 + damageTaken * 2 : 14;
+      for (let i = 0; i < particleCount; i++) {
+        let angle = this.game.nextParticleRandom() * Math.PI * 2;
+        let speed = chick.life > 0 ? 3 + this.game.nextParticleRandom() * 6 : 4 + this.game.nextParticleRandom() * 9;
+        this.game.particles.push(new Particle(cx, cy, Math.cos(angle) * speed, Math.sin(angle) * speed - 3, hitColor));
+      }
       let dx = cx - attackCenterX;
       let kbDir = dx === 0 ? (this.facingRight ? 1 : -1) : Math.sign(dx);
       chick.vx += kbDir * Math.max(4.0, dmg * 0.18) * Math.max(1.0, knockbackScale) * chick.knockbackTakenMultiplier;
@@ -1539,8 +1581,13 @@ export class Bird extends Actor {
       let verticalKnockback = (4.2 + dmg * 0.1) * Math.max(0.75, Math.abs(verticalScale)) * Math.max(1.0, 0.75 + knockbackScale * 0.25);
       let knockbackY = verticalScale < 0.0 && shadow.bodyCenterY() >= attackCenterY + 6.0 ? verticalKnockback : -verticalKnockback;
       shadow.registerHit(damageTaken, knockbackX, knockbackY);
-      let hitColor = color;
+      let hitColor = shadow.health > 0.0 ? Color.web("#CE93D8") : Color.web("#EC407A");
       let particleCount = shadow.health > 0.0 ? 10 : 22;
+      for (let i = 0; i < this.scaledParticleCount(particleCount); i++) {
+        let angle = this.game.nextParticleRandom() * Math.PI * 2.0;
+        let speed = 3.0 + this.game.nextParticleRandom() * (shadow.health > 0.0 ? 6.0 : 11.0);
+        this.game.particles.push(new Particle(shadow.bodyCenterX(), shadow.bodyCenterY(), Math.cos(angle) * speed, Math.sin(angle) * speed - 3.0, (this.game.nextParticleRandom() < 0.45 ? Color.BLACK : hitColor).deriveColor(0, 1, 1, 0.82)));
+      }
       if (shadow.health > 0.0) { continue; }
       it.remove();
       kills++;
@@ -1561,6 +1608,10 @@ export class Bird extends Actor {
         target.loungeHealth -= loungeDmg;
         target.loungeDamageFlash = 15;
         let loungeHitParticles = this.scaledParticleCount(30);
+        for (let i = 0; i < loungeHitParticles; i++) {
+          let angle = this.game.nextParticleRandom() * Math.PI * 2;
+          this.game.particles.push(new Particle(target.loungeX + Math.cos(angle) * 50, target.loungeY + Math.sin(angle) * 40, Math.cos(angle) * 10, Math.sin(angle) * 10 - 4, Color.LIME));
+        }
         if (target.loungeHealth <= 0) {
           target.loungeActive = false;
           target.loungeHealth = 0;
@@ -1569,6 +1620,11 @@ export class Bird extends Actor {
           this.game.shakeIntensity = 30;
           this.game.hitstopFrames = 18;
           let loungeBreakParticles = this.scaledParticleCount(120);
+          for (let i = 0; i < loungeBreakParticles; i++) {
+            let angle = i / loungeBreakParticles * Math.PI * 2;
+            let speed = 8 + this.game.nextParticleRandom() * 14;
+            this.game.particles.push(new Particle(target.loungeX, target.loungeY, Math.cos(angle) * speed, Math.sin(angle) * speed - 5, this.game.nextParticleRandom() < 0.5 ? Color.LIME : Color.GREENYELLOW));
+          }
         }
         break;
       }
@@ -1631,10 +1687,11 @@ export class Bird extends Actor {
     Arrays.fill(this.pelicanMaelstromFinalHit, false);
     this.specialCooldown = 0;
     this.specialMaxCooldown = 0;
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, 30);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, 30));
     this.canDoubleJump = true;
     this.vx *= this.isOnGround() ? 0.28 : 0.44;
     this.vy = Math.min(this.vy, -7.2 - this.pelicanMaelstromCargoSpent * 0.9);
+    this.emitPelicanMaelstromBurst(centerX, this.pelicanMaelstromY - 16.0 * this.sizeMultiplier, 78 + this.pelicanMaelstromCargoSpent * 22, Color.web("#80DEEA"));
   }
   specialPelicanPouchSnare(ultimate) {
     let empowered = this.pelicanEmpowered(ultimate);
@@ -1644,8 +1701,9 @@ export class Bird extends Actor {
     Arrays.fill(this.pelicanNeutralHit, false);
     this.specialCooldown = 0;
     this.specialMaxCooldown = 0;
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, this.pelicanNeutralTimer + 2);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, this.pelicanNeutralTimer + 2));
     this.vx *= this.isOnGround() ? 0.52 : 0.72;
+    this.emitPelicanCargoBurst(this.bodyCenterX() + this.facingDirection() * 34.0 * this.sizeMultiplier, this.bodyCenterY() + 2.0 * this.sizeMultiplier, empowered ? 20 : 14, empowered ? Color.GOLD : Color.web("#FFCC80"));
   }
   specialPelicanBreakwaterRun(ultimate) {
     let empowered = this.pelicanEmpowered(ultimate);
@@ -1663,7 +1721,7 @@ export class Bird extends Actor {
     Arrays.fill(this.pelicanSideHit, false);
     this.specialCooldown = 0;
     this.specialMaxCooldown = 0;
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, this.pelicanSideTimer);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, this.pelicanSideTimer));
     let cargoBoost = this.pelicanSideCargoSpent;
     let speed = 12.4 + cargoBoost * 2.6 + (empowered ? 2.8 : 0.0);
     this.vx = dir * speed;
@@ -1671,6 +1729,7 @@ export class Bird extends Actor {
     if (!this.pelicanFullHoldActive()) {
       this.pelicanCargoCount = Math.max(0, this.pelicanCargoCount - this.pelicanSideCargoSpent);
     }
+    this.emitPelicanCargoBurst(this.bodyCenterX() - dir * 22.0 * this.sizeMultiplier, this.bodyCenterY(), 16 + this.pelicanSideCargoSpent * 8 + (empowered ? 10 : 0), empowered ? Color.GOLD : Color.web("#B0BEC5"));
   }
   specialPelicanThermalSail(ultimate) {
     if (this.pelicanUpSpecialUsed) {
@@ -1688,16 +1747,17 @@ export class Bird extends Actor {
     Arrays.fill(this.pelicanUpHit, false);
     this.specialCooldown = 0;
     this.specialMaxCooldown = 0;
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, this.pelicanUpTimer);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, this.pelicanUpTimer));
     this.canDoubleJump = true;
     this.vx = this.vx * 0.42 + dir * (empowered ? 5.0 : 3.8);
     this.vy = -(empowered ? 18.8 : 16.6);
+    this.emitPelicanCargoBurst(this.bodyCenterX(), this.bodyBottomY() - 8.0 * this.sizeMultiplier, empowered ? 28 : 20, empowered ? Color.GOLD : Color.web("#B3E5FC"));
   }
   specialPelicanBilgeCommand(ultimate) {
     let empowered = this.pelicanEmpowered(ultimate);
     this.specialCooldown = 0;
     this.specialMaxCooldown = 0;
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, 8);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, 8));
     if (this.pelicanCargoCount <= 0 && !this.pelicanFullHoldActive()) {
       this.pelicanDownCharging = true;
       this.pelicanDownHoldFrames = 0;
@@ -1714,7 +1774,7 @@ export class Bird extends Actor {
     this.pelicanBilgeCargoSpent = cargoSpent;
     this.pelicanBilgeUltimate = empowered;
     this.pelicanDownReuseTimer = empowered ? 16 : Bird.PELICAN_DOWN_REUSE_FRAMES;
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, this.pelicanBilgeFxTimer + 2);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, this.pelicanBilgeFxTimer + 2));
     if (!this.pelicanFullHoldActive()) {
       this.pelicanCargoCount = 0;
     }
@@ -1741,6 +1801,7 @@ export class Bird extends Actor {
       other.vx += dir * (8.0 + cargoSpent * 4.4 + (empowered ? 3.8 : 0.0));
       other.vy -= 4.2 + cargoSpent * 1.6 + (empowered ? 1.8 : 0.0);
     }
+    this.emitPelicanCargoBurst(centerX, centerY, 22 + cargoSpent * 12 + (empowered ? 18 : 0), empowered ? Color.GOLD : Color.web("#90CAF9"));
   }
   resolvePelicanAirBilgeDump(cargoSpent, empowered) {
     let centerX = this.bodyCenterX();
@@ -1759,9 +1820,26 @@ export class Bird extends Actor {
       other.vy += 11.0 + cargoSpent * 3.0 + (empowered ? 2.0 : 0.0);
     }
     this.vy = Math.min(this.vy, -(4.8 + cargoSpent * 1.6 + (empowered ? 1.2 : 0.0)));
+    this.emitPelicanCargoBurst(centerX, centerY, 20 + cargoSpent * 12 + (empowered ? 18 : 0), empowered ? Color.GOLD : Color.web("#81D4FA"));
   }
   loadPelicanCargo(cargo, empowered) {
     this.pelicanCargoCount = Math.max(this.pelicanCargoCount, clamp(cargo, 0, Bird.PELICAN_CARGO_MAX));
+    this.emitPelicanCargoBurst(this.bodyCenterX(), this.bodyCenterY() + 12.0 * this.sizeMultiplier, cargo >= Bird.PELICAN_CARGO_MAX ? 24 : 16, empowered ? Color.GOLD : Color.web("#FFCC80"));
+  }
+  emitPelicanCargoBurst(originX, originY, count, color) {
+    for (let i = 0; i < this.scaledParticleCount(count); i++) {
+      let angle = this.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 1.8 + this.game.nextParticleRandom() * 4.8;
+      this.game.particles.push(new Particle(originX, originY, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.5, color.deriveColor(0, 1, 1, 0.78)));
+    }
+  }
+  emitPelicanMaelstromBurst(originX, originY, count, color) {
+    for (let i = 0; i < this.scaledParticleCount(count); i++) {
+      let angle = this.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 2.4 + this.game.nextParticleRandom() * 8.4;
+      let swirl = i % 2 === 0 ? 1.0 : -1.0;
+      this.game.particles.push(new Particle(originX + (this.game.nextParticleRandom() - 0.5) * 70.0 * this.sizeMultiplier, originY + (this.game.nextParticleRandom() - 0.5) * 32.0 * this.sizeMultiplier, Math.cos(angle) * speed + Math.sin(angle) * swirl * 2.2, Math.sin(angle) * speed - 2.4, color.deriveColor(0, 1, 1, 0.68 + this.game.nextParticleRandom() * 0.22)));
+    }
   }
   isRaptor() {
     return this.type === 'EAGLE' || this.type === 'FALCON';
@@ -2138,7 +2216,7 @@ export class Bird extends Actor {
       return;
     }
     if (this.pigeonFeatherCharging || this.pigeonFeatherBurstTimer > 0 || this.pigeonRushTimer > 0 || this.pigeonFlutterTimer > 0 || this.pigeonScavengeTimer > 0) {
-      this.attackAnimationTimer = 0;
+      this.attackAnimationTimer = poseFrames(this, 0, 'set');
     }
     PigeonSpecials.reset(this);
   }
@@ -2147,7 +2225,7 @@ export class Bird extends Actor {
       return;
     }
     if (RaptorSpecials.active(this)) {
-      this.attackAnimationTimer = 0;
+      this.attackAnimationTimer = poseFrames(this, 0, 'set');
     }
     RaptorSpecials.reset(this);
   }
@@ -2286,6 +2364,9 @@ export class Bird extends Actor {
         this.vy = Math.min(this.vy, this.batWingcutUltimate ? -3.0 : -2.0);
       }
       this.applyBatWingcutHits();
+      if (this.game.nextParticleRandom() < 0.86) {
+        this.game.particles.push(new Particle(this.bodyCenterX() - this.batWingcutDirection * 26.0, this.bodyCenterY() + 12.0, -this.batWingcutDirection * (2.0 + this.game.nextParticleRandom() * 3.0), 0.4 + this.game.nextParticleRandom() * 1.6, this.batWingcutUltimate ? Color.GOLD : Color.MEDIUMPURPLE.brighter()));
+      }
     }
     if (this.batMoonriseTimer > 0) {
       this.vx *= 0.92;
@@ -2350,6 +2431,7 @@ export class Bird extends Actor {
     }
     if (this.batSilentDiveTimer > 0 && this.isOnGround()) {
       this.batSilentDiveTimer = 0;
+      this.emitBatLandingBurst();
     }
   }
   handleRavenSpecialState(specialHeld) {
@@ -2366,6 +2448,9 @@ export class Bird extends Actor {
     if (this.ravenUltimateWindupTimer > 0) {
       this.vx *= 0.58;
       this.vy *= 0.42;
+      if ((this.ravenUltimateWindupTimer & 3) === 0) {
+        this.emitRavenUltimatePortalFeathers(4, false);
+      }
       if (this.ravenUltimateWindupTimer === 1) {
         this.resolveRavenUnkindnessMainStrike();
       }
@@ -2376,6 +2461,9 @@ export class Bird extends Actor {
       if (!this.ravenSideResolved) {
         this.applyRavenShadowWarpHits();
         this.ravenSideResolved = true;
+      }
+      if ((this.ravenSideTimer & 1) === 0) {
+        this.emitRavenBurst(this.bodyCenterX() - this.ravenSideDirection * 18.0 * this.sizeMultiplier, this.bodyCenterY() + 4.0 * this.sizeMultiplier, this.ravenSideUltimate ? 6 : 4, this.ravenSideUltimate ? Color.GOLD : this.ravenShadowColor(false));
       }
     }
     if (this.ravenLiftTimer > 0) {
@@ -2391,9 +2479,14 @@ export class Bird extends Actor {
           this.y = this.clampRavenWarpY(snapNode.y - 72.0 * this.sizeMultiplier);
           this.vy = Math.min(this.vy, this.ravenLiftUltimate ? -24.0 : -19.0);
           this.ravenLiftSnapped = true;
+          this.emitRavenBurst(oldX, oldY, this.ravenLiftUltimate ? 30 : 20, this.ravenShadowColor(false));
+          this.emitRavenBurst(this.bodyCenterX(), this.bodyCenterY(), this.ravenLiftUltimate ? 36 : 24, this.ravenLiftUltimate ? Color.GOLD : this.ravenAccentColor());
         }
       }
       this.applyRavenLiftHits();
+      if ((this.ravenLiftTimer & 1) === 0) {
+        this.emitRavenBurst(this.bodyCenterX(), this.bodyBottomY() - 6.0 * this.sizeMultiplier, this.ravenLiftUltimate ? 7 : 4, this.ravenLiftUltimate ? Color.GOLD : this.ravenAccentColor());
+      }
     }
   }
   handleRavenPostMoveSpecialState() {
@@ -2432,6 +2525,7 @@ export class Bird extends Actor {
           other.vx += dir * (quill.ultimate ? 7.0 : 5.0);
           other.vy -= quill.ultimate ? 4.6 : 3.2;
           this.applyRavenPortent(other, quill.ultimate);
+          this.emitRavenBurst(quill.x, quill.y, quill.ultimate ? 18 : 12, quill.ultimate ? Color.GOLD : this.ravenAccentColor());
         }
         consumed = true;
         break;
@@ -2443,6 +2537,7 @@ export class Bird extends Actor {
       let surfaceY = this.ravenQuillImpactSurfaceY(prevX, prevY, quill.x, quill.y);
       if (surfaceY !== null) {
         this.addRavenGroundPortent(quill.x, surfaceY, quill.ultimate);
+        this.emitRavenBurst(quill.x, surfaceY - 10.0 * this.sizeMultiplier, quill.ultimate ? 18 : 12, quill.ultimate ? Color.GOLD : this.ravenAccentColor());
         remove(this.ravenQuills, quill);
         continue;
       }
@@ -2472,7 +2567,9 @@ export class Bird extends Actor {
       portent.lifeFrames--;
       if (portent.lifeFrames <= 0) {
         it.remove();
-      } else {}
+      } else { if ((portent.ageFrames & 15) === 0) {
+        this.emitRavenBurst(portent.x, portent.y - 10.0 * this.sizeMultiplier, portent.ultimate ? 4 : 3, portent.ultimate ? Color.GOLD : this.ravenAccentColor());
+      } }
     }
   }
   handleRavenDecoy() {
@@ -2501,6 +2598,7 @@ export class Bird extends Actor {
         this.applyRavenPortent(other, this.ravenDecoy.ultimate);
       }
       this.ravenDecoy.hit[other.playerIndex] = true;
+      this.emitRavenBurst(this.ravenDecoy.x, this.ravenDecoy.y, this.ravenDecoy.ultimate ? 44 : 28, this.ravenDecoy.ultimate ? Color.GOLD : this.ravenAccentColor());
       this.ravenDecoy = null;
       return;
     }
@@ -2516,7 +2614,8 @@ export class Bird extends Actor {
       }
       if ((portal.ageFrames & 5) === 0) {
         let angle = portal.angleOffset + portal.ageFrames * 0.21;
-        let radius = portal.radius * (0.55 + 0.5 * 0.45) * this.sizeMultiplier;
+        let radius = portal.radius * (0.55 + this.game.nextParticleRandom() * 0.45) * this.sizeMultiplier;
+        this.game.particles.push(new Particle(portal.x + Math.cos(angle) * radius, portal.y + Math.sin(angle) * radius * 0.62, Math.cos(angle + Math.PI * 0.5) * (1.6 + this.game.nextParticleRandom() * 2.4), Math.sin(angle + Math.PI * 0.5) * (1.0 + this.game.nextParticleRandom() * 2.0) - 1.2, (portal.ageFrames % 2 === 0 ? Color.web("#B388FF") : Color.web("#CFD8DC")).deriveColor(0, 1, 1, 0.72)));
       }
     }
   }
@@ -2531,6 +2630,7 @@ export class Bird extends Actor {
       }
       if ((route.ageFrames & 3) === 0) {
         let t = route.ageFrames / Math.max(1, Bird.RAVEN_ULTIMATE_ROUTE_LIFE_FRAMES);
+        this.emitRavenBurst(route.startX + (route.endX - route.startX) * t, route.startY + (route.endY - route.startY) * t, 5, Color.GOLD);
       }
     }
   }
@@ -2594,6 +2694,7 @@ export class Bird extends Actor {
   confirmRavenRoutePayoff(target, ultimate, playSound) {
     this.game.hitstopFrames = Math.max(this.game.hitstopFrames, ultimate ? 7 : 5);
     this.game.shakeIntensity = Math.max(this.game.shakeIntensity, ultimate ? 12 : 9);
+    this.emitRavenBurst(target.bodyCenterX(), target.bodyCenterY(), ultimate ? 34 : 26, ultimate ? Color.GOLD : this.ravenAccentColor());
   }
   applyRavenRouteDamage(startX, startY, endX, endY, ultimate) {
     for (let other of this.game.players) {
@@ -2686,6 +2787,7 @@ export class Bird extends Actor {
       other.vx += Math.sign(dx === 0.0 ? this.facingDirection() : dx) * (this.batMoonriseUltimate ? 10.0 : 7.0);
       other.vy -= this.batMoonriseUltimate ? 18.0 : 13.0;
     }
+    this.emitBatRingParticles(centerX, centerY, this.batMoonriseUltimate ? 5 : 4, this.batMoonriseUltimate ? Color.GOLD : Color.CYAN.brighter());
   }
   applyBatSilentDiveHits() {
     let centerX = this.bodyCenterX();
@@ -2712,16 +2814,17 @@ export class Bird extends Actor {
       }
       this.batSilentHit[i] = true;
       if (dealt > 0) {
-        this.confirmSpecialHit(dealt, this.batSilentUltimate ? color : color);
+        this.confirmSpecialHit(dealt, this.batSilentUltimate ? Color.GOLD : Color.MEDIUMPURPLE.brighter());
         if (reboundAvailable) {
           let reboundSpeed = this.batSilentUltimate ? 18.0 : (this.batSilentFromHang || this.batSilentAmbush ? Bird.BAT_SILENT_AMBUSH_REBOUND_SPEED : Bird.BAT_SILENT_HIT_REBOUND_SPEED);
           this.batSilentStallTimer = 0;
           this.batSilentDiveTimer = 0;
           this.vx *= 0.58;
           this.vy = -reboundSpeed;
-          this.attackAnimationTimer = Math.max(this.attackAnimationTimer, 6);
+          this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, 6));
           this.game.hitstopFrames = Math.max(this.game.hitstopFrames, this.batSilentAmbush ? 5 : 4);
           this.game.shakeIntensity = Math.max(this.game.shakeIntensity, this.batSilentAmbush ? 9 : 7);
+          this.emitBatRingParticles(other.bodyCenterX(), other.bodyCenterY(), 1, this.batSilentUltimate ? Color.GOLD : Color.MEDIUMPURPLE.brighter());
         }
       }
     }
@@ -2743,6 +2846,7 @@ export class Bird extends Actor {
       other.vx += dx / dist * 16.0;
       other.vy -= 8.0;
     }
+    this.emitBatRingParticles(centerX, centerY, 6, Color.GOLD);
   }
   fireBatCathedralPulse() {
     if (this.batCathedralTimer <= 0 && this.batCathedralWaveIndex > 0) {
@@ -2894,11 +2998,27 @@ export class Bird extends Actor {
     let cy = y1 + dy * t;
     return Math.hypot(px - cx, py - cy);
   }
+  emitBatRingParticles(centerX, centerY, ringCount, color) {
+    for (let ring = 1; ring <= ringCount; ring++) {
+      let radius = 34.0 + ring * 26.0;
+      for (let i = 0; i < 22; i++) {
+        let angle = i / 22.0 * Math.PI * 2.0;
+        this.game.particles.push(new Particle(centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius, Math.cos(angle) * 2.0, Math.sin(angle) * 2.0, color.deriveColor(0, 1, 1, 0.82)));
+      }
+    }
+  }
+  emitBatLandingBurst() {
+    for (let i = 0; i < 28; i++) {
+      let angle = Math.PI + this.game.nextParticleRandom() * Math.PI;
+      let speed = 2.0 + this.game.nextParticleRandom() * 5.0;
+      this.game.particles.push(new Particle(this.bodyCenterX(), this.bodyBottomY() - 6.0, Math.cos(angle) * speed, Math.sin(angle) * speed, this.batSilentUltimate ? Color.GOLD : Color.MEDIUMPURPLE.brighter()));
+    }
+  }
   specialRavenBlackQuill(ultimate) {
     this.ravenQuillCharging = true;
     this.ravenQuillChargeFrames = 0;
     this.ravenQuillChargeUltimate = ultimate;
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, 10);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, 10));
     this.vx *= this.isOnGround() ? 0.62 : 0.78;
     this.specialCooldown = 0;
     this.specialMaxCooldown = 0;
@@ -2923,7 +3043,8 @@ export class Bird extends Actor {
     this.ravenQuillCharging = false;
     this.ravenQuillChargeFrames = 0;
     this.ravenQuillChargeUltimate = false;
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, fan ? 14 : 11);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, fan ? 14 : 11));
+    this.emitRavenBurst(startX, startY, ultimate ? 28 : 18, ultimate ? Color.GOLD : this.ravenAccentColor());
   }
   specialRavenShadowWarp(ultimate) {
     let dir = this.horizontalInputDirection();
@@ -2957,12 +3078,14 @@ export class Bird extends Actor {
     Arrays.fill(this.ravenSideHit, false);
     this.specialCooldown = 0;
     this.specialMaxCooldown = 0;
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, this.ravenSideTimer + 2);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, this.ravenSideTimer + 2));
     this.vx = this.facingDirection() * (ultimate ? 8.0 : 5.4);
     this.vy *= 0.18;
     this.isBlocking = false;
     this.parryWindowFrames = 0;
     this.shieldStunFrames = 0;
+    this.emitRavenBurst(this.ravenSideStartX, this.ravenSideStartY, empowered ? 28 : 18, this.ravenShadowColor(false));
+    this.emitRavenBurst(this.ravenSideEndX, this.ravenSideEndY, empowered ? 34 : 22, ultimate ? Color.GOLD : this.ravenAccentColor());
   }
   specialRavenMurderLift(ultimate) {
     if (this.ravenLiftUsed && !ultimate) {
@@ -2976,9 +3099,10 @@ export class Bird extends Actor {
     this.canDoubleJump = true;
     this.vy = Math.min(this.vy, ultimate ? -28.0 : -21.0);
     this.vx *= 0.28;
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, this.ravenLiftTimer);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, this.ravenLiftTimer));
     this.specialCooldown = 0;
     this.specialMaxCooldown = 0;
+    this.emitRavenBurst(this.bodyCenterX(), this.bodyBottomY() - 8.0 * this.sizeMultiplier, ultimate ? 42 : 28, ultimate ? Color.GOLD : this.ravenAccentColor());
   }
   specialRavenNevermore(ultimate) {
     this.specialCooldown = 0;
@@ -2996,13 +3120,16 @@ export class Bird extends Actor {
       this.ravenDecoy.swapped = true;
       this.ravenDecoy.lifeFrames = Math.min(this.ravenDecoy.lifeFrames, ultimate ? 150 : 112);
       this.ravenDownReuseTimer = ultimate ? 16 : Bird.RAVEN_DOWN_REUSE_FRAMES;
-      this.attackAnimationTimer = Math.max(this.attackAnimationTimer, 12);
+      this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, 12));
+      this.emitRavenBurst(oldCenterX, oldCenterY, ultimate ? 26 : 18, this.ravenShadowColor(false));
+      this.emitRavenBurst(this.bodyCenterX(), this.bodyCenterY(), ultimate ? 30 : 22, ultimate ? Color.GOLD : this.ravenAccentColor());
       return;
     }
     this.ravenDecoy = new RavenDecoy(this.bodyCenterX(), this.bodyCenterY(), ultimate);
     this.ravenDownReuseTimer = ultimate ? 16 : Bird.RAVEN_DOWN_REUSE_FRAMES;
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, 12);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, 12));
     this.vx *= 0.72;
+    this.emitRavenBurst(this.ravenDecoy.x, this.ravenDecoy.y, ultimate ? 30 : 20, ultimate ? Color.GOLD : this.ravenAccentColor());
   }
   specialRavenUnkindness() {
     let nodes = this.activeOwnedRavenNodes();
@@ -3041,11 +3168,13 @@ export class Bird extends Actor {
     this.ravenUltimateTimer = Bird.RAVEN_ULTIMATE_WINDUP_FRAMES + Bird.RAVEN_ULTIMATE_ROUTE_LIFE_FRAMES;
     this.ravenUltimateFlockTimer = 0;
     this.ravenUltimateFlockSpawned = false;
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, Bird.RAVEN_ULTIMATE_WINDUP_FRAMES + 18);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, Bird.RAVEN_ULTIMATE_WINDUP_FRAMES + 18));
     this.specialCooldown = 0;
     this.specialMaxCooldown = 0;
     this.game.shakeIntensity = Math.max(this.game.shakeIntensity, 22);
     this.game.hitstopFrames = Math.max(this.game.hitstopFrames, 8);
+    this.emitRavenBurst(this.bodyCenterX(), this.bodyCenterY(), 52, Color.web("#B388FF"));
+    this.emitRavenUltimatePortalFeathers(42, true);
   }
   resolveRavenUnkindnessMainStrike() {
     if ((this.ravenUltimatePendingRoutes.length === 0)) {
@@ -3057,6 +3186,8 @@ export class Bird extends Actor {
       let route = new RavenUltimateRoute(pending.startX, pending.startY, pending.endX, pending.endY);
       this.ravenUltimateRoutes.push(route);
       this.applyRavenRouteDamage(route.startX, route.startY, route.endX, route.endY, true);
+      this.emitRavenBurst(route.startX, route.startY, 12, Color.GOLD);
+      this.emitRavenBurst(route.endX, route.endY, 12, Color.web("#B388FF"));
     }
     this.ravenUltimatePendingRoutes.splice(0);
     this.ravenUltimateTimer = Bird.RAVEN_ULTIMATE_ROUTE_LIFE_FRAMES;
@@ -3070,9 +3201,11 @@ export class Bird extends Actor {
       this.y = this.clampRavenWarpY(last.endY - 40.0 * this.sizeMultiplier);
     } }
     this.clearOwnedRavenPortents();
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, Bird.RAVEN_ULTIMATE_ROUTE_LIFE_FRAMES);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, Bird.RAVEN_ULTIMATE_ROUTE_LIFE_FRAMES));
     this.game.shakeIntensity = Math.max(this.game.shakeIntensity, 30);
     this.game.hitstopFrames = Math.max(this.game.hitstopFrames, 12);
+    this.emitRavenBurst(this.bodyCenterX(), this.bodyCenterY(), 72, Color.GOLD);
+    this.emitRavenUltimatePortalFeathers(36, true);
   }
   spawnRavenUltimateVoidFlock() {
     this.ravenUltimateFlockSpawned = true;
@@ -3089,6 +3222,32 @@ export class Bird extends Actor {
       crow.vx = Math.cos(angle) * (3.8 + random() * 1.6);
       crow.vy = Math.sin(angle) * 2.2 - 1.6 - random() * 1.8;
       this.game.crowMinions.push(crow);
+      this.emitRavenBurst(crow.x, crow.y, 10, Color.web("#B388FF"));
+    }
+  }
+  emitRavenUltimatePortalFeathers(requestedCount, wide) {
+    let count = this.scaledParticleCount(requestedCount);
+    let centerX = this.ravenUltimateRitualCenterX === 0.0 ? this.bodyCenterX() : this.ravenUltimateRitualCenterX;
+    let centerY = this.ravenUltimateRitualCenterY === 0.0 ? this.bodyCenterY() : this.ravenUltimateRitualCenterY;
+    for (let i = 0; i < count; i++) {
+      let angle = this.game.nextParticleRandom() * Math.PI * 2.0;
+      let radius = wide ? 30.0 + this.game.nextParticleRandom() * 145.0 : 18.0 + this.game.nextParticleRandom() * 72.0;
+      let speed = wide ? 4.0 + this.game.nextParticleRandom() * 11.0 : 2.0 + this.game.nextParticleRandom() * 6.0;
+      let color = (() => { switch (i % 4) {
+        case 0: {
+          return Color.web("#09070F");
+        }
+        case 1: {
+          return Color.web("#B388FF");
+        }
+        case 2: {
+          return Color.web("#CFD8DC");
+        }
+        default: {
+          return Color.GOLD;
+        }
+      } })();
+      this.game.particles.push(new Particle(centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius * 0.62, Math.cos(angle + Math.PI * 0.5) * speed, Math.sin(angle + Math.PI * 0.5) * speed - 2.8, color.deriveColor(0, 1, 1, 0.82)));
     }
   }
   performRavenFinalWarp(target) {
@@ -3230,6 +3389,20 @@ export class Bird extends Actor {
   clampRavenWarpY(desiredY) {
     return clamp(desiredY, 0.0, 2400 - 80.0 * this.sizeMultiplier);
   }
+  ravenAccentColor() {
+    return this.isVoidHeraldSkin ? Color.web("#B388FF") : Color.web("#90A4AE");
+  }
+  ravenShadowColor(ultimate) {
+    return ultimate ? Color.GOLD : (this.isVoidHeraldSkin ? Color.web("#4A148C") : Color.web("#10151D"));
+  }
+  emitRavenBurst(centerX, centerY, baseCount, color) {
+    let particleCount = this.scaledParticleCount(baseCount);
+    for (let i = 0; i < particleCount; i++) {
+      let angle = this.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 2.0 + this.game.nextParticleRandom() * 8.0;
+      this.game.particles.push(new Particle(centerX, centerY, Math.cos(angle) * speed, Math.sin(angle) * speed - 2.2, color.deriveColor(0, 1, 1, 0.82)));
+    }
+  }
   handleOpiumBirdEffects(gameSpeed) {
     OpiumSpecials.handleBirdEffects(this, gameSpeed);
   }
@@ -3298,13 +3471,16 @@ export class Bird extends Actor {
     this.vy += (hoverY - this.y) * 0.02;
     this.vx *= 0.78;
     this.vy = clamp(this.vy, -8.8, 8.8);
-    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, 6);
+    this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, 6));
     let pullActive = elapsed >= Bird.PELICAN_MAELSTROM_PULL_START_FRAME && elapsed <= Bird.PELICAN_MAELSTROM_PULL_END_FRAME;
     if (pullActive) {
       this.applyPelicanMaelstromPull();
     }
     if (elapsed >= Bird.PELICAN_MAELSTROM_FINAL_FRAME && !this.pelicanMaelstromFinalResolved) {
       this.resolvePelicanMaelstromFinal();
+    }
+    if ((this.pelicanMaelstromTimer & 7) === 0) {
+      this.emitPelicanMaelstromBurst(this.pelicanMaelstromX, this.pelicanMaelstromY - 28.0 * this.sizeMultiplier, 7 + this.pelicanMaelstromCargoSpent * 2, Color.web("#B3E5FC"));
     }
     if (this.pelicanMaelstromPulseCooldown > 0) {
       this.pelicanMaelstromPulseCooldown--;
@@ -3339,6 +3515,7 @@ export class Bird extends Actor {
           if (dealt > 0) {
             pulseHit = true;
             other.applyStun(9 + this.pelicanMaelstromCargoSpent * 2);
+            this.emitPelicanMaelstromBurst(other.bodyCenterX(), other.bodyCenterY(), 10 + this.pelicanMaelstromCargoSpent * 3, Color.web("#E1F5FE"));
           }
         }
       }
@@ -3377,6 +3554,7 @@ export class Bird extends Actor {
       other.vy -= 18.0 + this.pelicanMaelstromCargoSpent * 3.2;
       other.applyStun(24 + this.pelicanMaelstromCargoSpent * 4);
     }
+    this.emitPelicanMaelstromBurst(this.pelicanMaelstromX, this.pelicanMaelstromY - 42.0 * this.sizeMultiplier, 132 + this.pelicanMaelstromCargoSpent * 32, Color.web("#4FC3F7"));
     this.game.shakeIntensity = Math.max(this.game.shakeIntensity, hitAny ? 24 : 18);
     this.game.hitstopFrames = Math.max(this.game.hitstopFrames, hitAny ? 8 : 5);
   }
@@ -3455,7 +3633,8 @@ export class Bird extends Actor {
       let impact = this.pelicanSideCargoSpent >= Bird.PELICAN_CARGO_MAX || this.pelicanSideUltimate ? 7 : 5;
       this.game.hitstopFrames = Math.max(this.game.hitstopFrames, impact);
       this.game.shakeIntensity = Math.max(this.game.shakeIntensity, impact + 3);
-      this.confirmSpecialHit(dealt, this.pelicanSideUltimate ? color : color);
+      this.confirmSpecialHit(dealt, this.pelicanSideUltimate ? Color.GOLD : Color.web("#90CAF9"));
+      this.emitPelicanCargoBurst(other.bodyCenterX(), other.bodyCenterY(), 18 + this.pelicanSideCargoSpent * 8 + (this.pelicanSideUltimate ? 10 : 0), this.pelicanSideUltimate ? Color.GOLD : Color.web("#90CAF9"));
     }
   }
   handlePelicanThermalSail() {
@@ -3482,12 +3661,16 @@ export class Bird extends Actor {
     }
     this.vy = Math.min(this.vy, -(this.pelicanUpUltimate ? 1.35 : 0.9));
     this.vx *= 0.94;
+    if ((this.pelicanUpTimer & 3) === 0) {
+      this.emitPelicanCargoBurst(this.bodyCenterX(), this.bodyCenterY() + 18.0 * this.sizeMultiplier, this.pelicanUpUltimate ? 4 : 3, this.pelicanUpUltimate ? Color.GOLD : Color.web("#B3E5FC"));
+    }
   }
   beginPelicanKeelDive() {
     this.pelicanKeelDiveActive = true;
     this.plungeTimer = Math.max(this.plungeTimer, this.pelicanUpUltimate ? 28 : 20);
     this.vy = this.pelicanUpUltimate ? 20.0 : 17.0;
     this.vx *= 0.56;
+    this.emitPelicanCargoBurst(this.bodyCenterX(), this.bodyCenterY(), this.pelicanUpUltimate ? 26 : 18, this.pelicanUpUltimate ? Color.GOLD : Color.web("#B0BEC5"));
   }
   resolvePelicanKeelDiveWaterImpact() {
     let waterSurfaceY = this.game.dockWaterSurfaceY();
@@ -3496,6 +3679,7 @@ export class Bird extends Actor {
     this.vx *= 0.72;
     this.vy = -Math.max(Bird.DOCK_WATER_SURFACE_BREACH_BOOST, this.stats.jumpHeight * 0.88);
     this.canDoubleJump = true;
+    this.emitPelicanCargoBurst(this.bodyCenterX(), waterSurfaceY, this.pelicanUpUltimate ? 34 : 24, this.pelicanUpUltimate ? Color.GOLD : Color.web("#81D4FA"));
   }
   resolvePelicanKeelDiveLanding() {
     let effectiveCargo = this.pelicanEffectiveCargo();
@@ -3516,6 +3700,7 @@ export class Bird extends Actor {
       other.vx += dx / safeDist * (11.0 + effectiveCargo * 3.0 + (this.pelicanUpUltimate ? 3.0 : 0.0));
       other.vy -= 10.0 + effectiveCargo * 2.4 + (this.pelicanUpUltimate ? 3.0 : 0.0);
     }
+    this.emitPelicanCargoBurst(centerX, centerY, 42 + effectiveCargo * 12 + (this.pelicanUpUltimate ? 24 : 0), this.pelicanUpUltimate ? Color.GOLD : Color.web("#90A4AE"));
     this.game.shakeIntensity = Math.max(this.game.shakeIntensity, this.pelicanUpUltimate ? 16 : 10);
     this.game.hitstopFrames = Math.max(this.game.hitstopFrames, this.pelicanUpUltimate ? 8 : 5);
     this.pelicanKeelDiveActive = false;
@@ -3530,8 +3715,11 @@ export class Bird extends Actor {
     let stillHolding = this.specialHeld() && this.blockPressed();
     if (stillHolding && this.pelicanDownHoldFrames < Bird.PELICAN_DOWN_HOLD_FRAMES) {
       this.pelicanDownHoldFrames++;
-      this.attackAnimationTimer = Math.max(this.attackAnimationTimer, 4);
+      this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, 4));
       this.vx *= this.isOnGround() ? 0.56 : 0.78;
+      if ((this.pelicanDownHoldFrames & 3) === 0) {
+        this.emitPelicanCargoBurst(this.bodyCenterX(), this.bodyCenterY() + 18.0 * this.sizeMultiplier, 3, this.pelicanDownUltimate ? Color.GOLD : Color.web("#FFCC80"));
+      }
       if (this.pelicanDownHoldFrames < Bird.PELICAN_DOWN_HOLD_FRAMES) {
         return;
       }
@@ -3547,8 +3735,12 @@ export class Bird extends Actor {
       return;
     }
     this.pelicanFullHoldTimer--;
+    if ((this.pelicanFullHoldTimer & 7) === 0) {
+      this.emitPelicanCargoBurst(this.bodyCenterX(), this.bodyCenterY() + 10.0 * this.sizeMultiplier, 3, Color.GOLD);
+    }
     if (this.pelicanFullHoldTimer === 0) {
       this.pelicanCargoCount = 0;
+      this.emitPelicanCargoBurst(this.bodyCenterX(), this.bodyCenterY(), 20, Color.GOLD);
     }
   }
   releaseBatHang(...args) {
@@ -3575,7 +3767,7 @@ export class Bird extends Actor {
     this.batRehangCooldownTimer = 0;
     this.vx *= 0.35;
     this.vy = 0;
-    this.attackAnimationTimer = 0;
+    this.attackAnimationTimer = poseFrames(this, 0, 'set');
     this.clearAerialAttackState();
     this.landingLagTimer = 0;
     this.y = hangable.y + hangable.h + 2;
@@ -3723,6 +3915,7 @@ export class Bird extends Actor {
     }
     let repeatableUltimateMark = attacker.type === 'HEISENBIRD' && attacker.heisenUltimateTimer > 0 && this.heisenBrittleUltimate;
     let bonus = repeatableUltimateMark ? 4.0 : 5.0;
+    this.emitBrittleShatterParticles(repeatableUltimateMark ? 18 : 24);
     this.game.hitstopFrames = Math.max(this.game.hitstopFrames, repeatableUltimateMark ? 4 : 5);
     this.game.shakeIntensity = Math.max(this.game.shakeIntensity, repeatableUltimateMark ? 7 : 8);
     this.game.recordTrainingHeisenBrittleShatter(attacker, this);
@@ -3730,6 +3923,13 @@ export class Bird extends Actor {
       this.clearHeisenBrittle();
     }
     return bonus;
+  }
+  emitBrittleShatterParticles(count) {
+    for (let i = 0; i < this.scaledParticleCount(count); i++) {
+      let angle = this.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 1.4 + this.game.nextParticleRandom() * 4.4;
+      this.game.particles.push(new Particle(this.bodyCenterX(), this.bodyCenterY(), Math.cos(angle) * speed, Math.sin(angle) * speed - 1.2, (this.heisenBrittleUltimate ? Color.GOLD : Color.web("#81D4FA")).deriveColor(0, 1, 1, 0.82)));
+    }
   }
   handleHummingbirdNectarTraps() {
     if ((this.hummingNectarTraps.length === 0)) {
@@ -3750,13 +3950,22 @@ export class Bird extends Actor {
           trap.y = trap.targetY;
           trap.vy = 0.0;
           trap.landed = true;
-        } else {}
+          for (let i = 0; i < this.scaledParticleCount(trap.ultimate ? 18 : 12); i++) {
+            let angle = this.game.nextParticleRandom() * Math.PI * 2.0;
+            this.game.particles.push(new Particle(trap.x, trap.y - 8.0, Math.cos(angle) * (2.0 + this.game.nextParticleRandom() * 4.0), Math.sin(angle) * (1.5 + this.game.nextParticleRandom() * 3.0) - 1.5, (trap.ultimate ? Color.GOLD : Color.HOTPINK).deriveColor(0, 1, 1, 0.78)));
+          }
+        } else { if ((trap.ageFrames & 2) === 0) {
+          this.game.particles.push(new Particle(trap.x + (this.game.nextParticleRandom() - 0.5) * 12.0, trap.y, (this.game.nextParticleRandom() - 0.5), 0.8 + this.game.nextParticleRandom() * 1.2, (trap.ultimate ? Color.web("#FFF176") : Color.web("#F8BBD0")).deriveColor(0, 1, 1, 0.58)));
+        } }
         continue;
       }
       for (let i = 0; i < trap.hitCooldown.length; i++) {
         if (trap.hitCooldown[i] > 0) {
           trap.hitCooldown[i]--;
         }
+      }
+      if ((trap.ageFrames & 7) === 0) {
+        this.game.particles.push(new Particle(trap.x + (this.game.nextParticleRandom() - 0.5) * 58.0, trap.y - 8.0 - this.game.nextParticleRandom() * 18.0, (this.game.nextParticleRandom() - 0.5), -0.6 - this.game.nextParticleRandom() * 1.8, (trap.ultimate ? Color.GOLD : Color.HOTPINK).deriveColor(0, 1, 1, 0.54)));
       }
       let radius = trap.ultimate ? 96.0 : 78.0;
       for (let other of this.game.players) {
@@ -3772,6 +3981,9 @@ export class Bird extends Actor {
           continue;
         }
         trap.hitCooldown[other.playerIndex] = trap.ultimate ? 10 : 14;
+        for (let i = 0; i < this.scaledParticleCount(trap.ultimate ? 8 : 5); i++) {
+          this.game.particles.push(new Particle(other.bodyCenterX() + (this.game.nextParticleRandom() - 0.5) * 24.0, trap.y - 10.0 + (this.game.nextParticleRandom() - 0.5) * 10.0, (this.game.nextParticleRandom() - 0.5) * 2.0, -1.0 - this.game.nextParticleRandom() * 2.2, Color.web("#F06292").deriveColor(0, 1, 1, 0.78)));
+        }
       }
     }
   }
@@ -3802,6 +4014,9 @@ export class Bird extends Actor {
     if (this.hummingNectarCoatedTimer <= 0 || this.health <= 0) {
       return;
     }
+    if ((this.hummingNectarCoatedTimer & 5) === 0) {
+      this.game.particles.push(new Particle(this.bodyCenterX() + (this.game.nextParticleRandom() - 0.5) * this.bodyWidth() * 0.86, this.bodyCenterY() + (this.game.nextParticleRandom() - 0.5) * this.bodyHeight() * 0.72, (this.game.nextParticleRandom() - 0.5) * 1.4, -0.5 - this.game.nextParticleRandom() * 1.2, Color.web("#F8BBD0").deriveColor(0, 1, 1, 0.68)));
+    }
     if (this.hummingNectarCoatedDamageCooldown > 0) {
       return;
     }
@@ -3831,7 +4046,8 @@ export class Bird extends Actor {
       this.vy *= this.turkeyStuffedUltimate ? 0.94 : 0.97;
     }
     if ((this.turkeyStuffedTimer & 7) === 0) {
-      let crumb = color;
+      let crumb = this.turkeyStuffedUltimate ? Color.GOLD : Color.web("#FFCC80");
+      this.game.particles.push(new Particle(this.bodyCenterX() + (this.game.nextParticleRandom() - 0.5) * this.bodyWidth() * 0.78, this.bodyCenterY() + (this.game.nextParticleRandom() - 0.5) * this.bodyHeight() * 0.52, (this.game.nextParticleRandom() - 0.5) * 1.2, -0.4 - this.game.nextParticleRandom(), crumb.deriveColor(0, 1, 1, 0.62)));
     }
   }
   applyTurkeyStuffing(owner, ultimate) {
@@ -3859,6 +4075,9 @@ export class Bird extends Actor {
           trap.hitCooldown[i]--;
         }
       }
+      if ((trap.ageFrames & 15) === 0) {
+        this.game.particles.push(new Particle(trap.x + (this.game.nextParticleRandom() - 0.5) * 48.0, trap.y - 12.0, (this.game.nextParticleRandom() - 0.5) * 0.8, -0.6 - this.game.nextParticleRandom() * 1.2, (trap.ultimate ? Color.GOLD : Color.web("#FFCC80")).deriveColor(0, 1, 1, 0.48)));
+      }
       let radius = trap.ultimate ? 92.0 : 74.0;
       for (let other of this.game.players) {
         if (!this.canDamageTarget(other)) { continue; }
@@ -3875,6 +4094,9 @@ export class Bird extends Actor {
           continue;
         }
         trap.hitCooldown[other.playerIndex] = trap.ultimate ? 12 : 16;
+        for (let i = 0; i < this.scaledParticleCount(trap.ultimate ? 10 : 7); i++) {
+          this.game.particles.push(new Particle(other.bodyCenterX() + (this.game.nextParticleRandom() - 0.5) * 28.0, trap.y - 8.0 + (this.game.nextParticleRandom() - 0.5) * 10.0, (this.game.nextParticleRandom() - 0.5) * 2.4, -1.0 - this.game.nextParticleRandom() * 2.4, (trap.ultimate ? Color.GOLD : Color.web("#FFB74D")).deriveColor(0, 1, 1, 0.78)));
+        }
       }
     }
   }
@@ -3916,6 +4138,10 @@ export class Bird extends Actor {
         other.vx += (dx >= 0 ? 1 : -1) * 4;
         other.vy -= 5;
         this.eagleAscentHit[other.playerIndex] = true;
+        for (let i = 0; i < 22; i++) {
+          let angle = -Math.PI / 2 + (this.game.nextParticleRandom() - 0.5) * 1.2;
+          this.game.particles.push(new Particle(other.x + 40, other.y + 40, Math.cos(angle) * (6 + this.game.nextParticleRandom() * 8), Math.sin(angle) * (10 + this.game.nextParticleRandom() * 12), Color.GOLD.brighter()));
+        }
       }
     }
   }
@@ -3947,7 +4173,11 @@ export class Bird extends Actor {
       if (sweetspot) {} else {}
       this.game.shakeIntensity = Math.max(this.game.shakeIntensity, sweetspot ? 20 : 11);
       this.game.hitstopFrames = Math.max(this.game.hitstopFrames, sweetspot ? 10 : 6);
-      let spark = color;
+      let spark = sweetspot ? Color.web("#FFE082") : Color.web("#FF7043");
+      for (let i = 0; i < (sweetspot ? 24 : 14); i++) {
+        let angle = this.game.nextParticleRandom() * Math.PI * 2;
+        this.game.particles.push(new Particle(other.x + 40, other.y + 40, Math.cos(angle) * (4 + this.game.nextParticleRandom() * 8), Math.sin(angle) * (4 + this.game.nextParticleRandom() * 8) - 3, spark));
+      }
     }
   }
   processDiveImpact() {
@@ -3958,6 +4188,20 @@ export class Bird extends Actor {
     this.game.shakeIntensity = 24;
     this.game.hitstopFrames = 14;
     Arrays.fill(this.eagleAscentHit, false);
+    for (let i = 0; i < 140; i++) {
+      let angle = i / 300.0 * Math.PI * 2;
+      let speed = 7 + this.game.nextParticleRandom() * 14;
+      let vx = Math.cos(angle) * speed;
+      let vy = Math.sin(angle) * speed - 6;
+      let c = this.game.nextParticleRandom() < 0.5 ? Color.ORANGERED : Color.YELLOW.brighter();
+      this.game.particles.push(new Particle(this.x + 40, this.y + 70, vx, vy, c));
+    }
+    for (let i = 0; i < 10; i++) {
+      let offset = (this.game.nextParticleRandom() - 0.5) * 520;
+      for (let j = 0; j < 9; j++) {
+        this.game.particles.push(new Particle(this.x + 40 + offset + j * 10, 2400 + j * 10, (this.game.nextParticleRandom() - 0.5) * 14, -4 - this.game.nextParticleRandom() * 9, Color.SADDLEBROWN.darker()));
+      }
+    }
     for (let other of this.game.players) {
       if (!this.canDamageTarget(other)) { continue; }
       let dx = other.bodyCenterX() - this.bodyCenterX();
@@ -3974,6 +4218,12 @@ export class Bird extends Actor {
         other.vx += dx / safeDist * 10;
         other.vy -= 8;
         let intensity = dmg >= 25 ? "DEVASTATED" : dmg >= 18 ? "BLASTED" : "SMASHED";
+        if (dmg > 8) {
+          for (let k = 0; k < 24; k++) {
+            let angle = this.game.nextParticleRandom() * Math.PI * 2;
+            this.game.particles.push(new Particle(other.x + 40, other.y + 40, Math.cos(angle) * (6 + this.game.nextParticleRandom() * 11), Math.sin(angle) * (6 + this.game.nextParticleRandom() * 11) - 6, Color.CRIMSON.brighter()));
+          }
+        }
       }
     }
   }
@@ -3981,6 +4231,12 @@ export class Bird extends Actor {
     this.game.shakeIntensity = Math.max(this.game.shakeIntensity, 16);
     this.game.hitstopFrames = Math.max(this.game.hitstopFrames, 10);
     Arrays.fill(this.eagleAscentHit, false);
+    for (let i = 0; i < 88; i++) {
+      let angle = i / 180.0 * Math.PI * 2;
+      let speed = 6 + this.game.nextParticleRandom() * 10;
+      let c = this.game.nextParticleRandom() < 0.5 ? Color.web("#FF7043") : Color.web("#FFE082");
+      this.game.particles.push(new Particle(this.x + 40, this.y + 68, Math.cos(angle) * speed, Math.sin(angle) * speed - 4.5, c));
+    }
     for (let other of this.game.players) {
       if (!this.canDamageTarget(other)) { continue; }
       let dx = other.bodyCenterX() - this.bodyCenterX();
@@ -4007,6 +4263,10 @@ export class Bird extends Actor {
       for (let b of this.game.players) {
         if (b !== null && b !== this && b.health <= 0 && b.y > 1080 + 50 && b.y <= 1080 + 100) {
           this.heal(4);
+          for (let i = 0; i < 15; i++) {
+            let angle = this.game.nextParticleRandom() * Math.PI * 2;
+            this.game.particles.push(new Particle(b.x + 40, b.y + 40, Math.cos(angle) * 4, Math.sin(angle) * 4 - 3, Color.DARKRED));
+          }
         }
       }
     }
@@ -5109,10 +5369,11 @@ export class GooseSpecials {
     bird.gooseHonkEmpowered = empowered;
     bird.gooseHonkReuseTimer = empowered ? 22 : Bird.GOOSE_HONK_REUSE_FRAMES;
     Arrays.fill(bird.gooseHonkHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.gooseHonkTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.gooseHonkTimer));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.vx *= 0.42;
+    GooseSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY() - 24.0 * bird.sizeMultiplier, empowered ? Color.GOLD : Color.web("#E8F5E9"), 20, 4.2);
   }
   static side(bird, empowered) {
     let dir = bird.horizontalInputDirection();
@@ -5126,7 +5387,7 @@ export class GooseSpecials {
     bird.gooseBargeUltimate = false;
     bird.gooseBargeEmpowered = empowered;
     Arrays.fill(bird.gooseBargeHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.gooseBargeTimer + 5);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.gooseBargeTimer + 5));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.vx = dir * (empowered ? 18.5 : 15.5);
@@ -5149,25 +5410,27 @@ export class GooseSpecials {
     bird.gooseLiftUltimate = false;
     bird.gooseLiftEmpowered = empowered;
     Arrays.fill(bird.gooseLiftHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.gooseLiftTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.gooseLiftTimer));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.canDoubleJump = true;
     bird.vx = bird.vx * 0.44 + dir * (empowered ? 5.2 : 3.8);
     bird.vy = empowered ? -19.2 : -16.4;
+    GooseSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyBottomY(), empowered ? Color.GOLD : Color.web("#E0F2F1"), 34, 6.0);
   }
   static down(bird, empowered) {
     bird.gooseNestReuseTimer = empowered ? 22 : Bird.GOOSE_NEST_REUSE_FRAMES;
     bird.gooseNestEmpowered = empowered;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 18);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 18));
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     if (bird.gooseNest === null || bird.gooseNest.lifeFrames <= 0 || GooseSpecials.distanceToNest(bird) > 150.0 * bird.sizeMultiplier) {
       let nestY = bird.bodyBottomY() + 5.0 * bird.sizeMultiplier;
       bird.gooseNest = new GooseNest(bird.bodyCenterX(), nestY, empowered);
       GooseSpecials.addTerritory(bird, empowered ? 18.0 : 10.0);
+      GooseSpecials.emitBurst(bird, bird.gooseNest.x, bird.gooseNest.y - 24.0 * bird.sizeMultiplier, empowered ? Color.GOLD : Color.web("#8D6E63"), 42, 5.4);
       return;
     }
     bird.gooseNestGuardTimer = empowered ? Bird.GOOSE_NEST_GUARD_ULTIMATE_FRAMES : Bird.GOOSE_NEST_GUARD_FRAMES;
@@ -5190,7 +5453,7 @@ export class GooseSpecials {
     Arrays.fill(bird.gooseUltimateMarked, false);
     Arrays.fill(bird.gooseUltimateHitCooldown, 0);
     bird.gooseTerritoryMeter = Bird.GOOSE_TERRITORY_MAX;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Math.trunc(Bird.GOOSE_ULTIMATE_FRAMES / 2));
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Math.trunc(Bird.GOOSE_ULTIMATE_FRAMES / 2)));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 24);
@@ -5216,6 +5479,7 @@ export class GooseSpecials {
     if (!GooseSpecials.anyMarked(bird) && closest !== null) {
       GooseSpecials.markUltimateTarget(bird, closest, 9, dir);
     }
+    GooseSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), Color.GOLD, 90, 12.0);
   }
   static handleState(bird, specialHeld) {
     GooseSpecials.decrementReuseTimers(bird);
@@ -5302,7 +5566,8 @@ export class GooseSpecials {
     let reach = GooseSpecials.honkReach(bird, chargeStrength);
     let originX = bird.bodyCenterX() + dir * 18.0 * bird.sizeMultiplier;
     let originY = bird.bodyCenterY() - 12.0 * bird.sizeMultiplier;
-    let releaseColor = color;
+    let releaseColor = bird.gooseHonkEmpowered ? Color.GOLD : Color.web("#E8F5E9");
+    GooseSpecials.emitBurst(bird, originX, originY, releaseColor, 12 + Math.trunc(Math.round(chargeStrength * 16.0)) + (bird.gooseHonkEmpowered ? 4 : 0), 4.8 + chargeStrength * 4.2);
     let hitAny = false;
     for (let other of bird.game.players) {
       if (!bird.canDamageTarget(other)) {
@@ -5339,6 +5604,7 @@ export class GooseSpecials {
         other.vy = GooseSpecials.cappedHonkVelocity(other.vy, -1, verticalLaunch, verticalCap);
         other.applyStun(stunFrames);
         GooseSpecials.addTerritory(bird, 7.0 + dealt * 0.16);
+        GooseSpecials.emitHitBurst(bird, other, releaseColor, 10 + Math.trunc(Math.round(distanceStrength * 8.0)));
       }
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 13 : 6);
@@ -5387,6 +5653,9 @@ export class GooseSpecials {
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy + 0.08, 3.2);
     }
+    if (bird.gooseBargeTimer % 4 === 0) {
+      bird.game.particles.push(new Particle(bird.bodyCenterX() - dir * 32.0 * bird.sizeMultiplier, bird.bodyBottomY() - 8.0 * bird.sizeMultiplier, -dir * (1.8 + bird.game.nextParticleRandom() * 2.4), -0.8 - bird.game.nextParticleRandom() * 1.6, (bird.gooseBargeEmpowered ? Color.GOLD : Color.web("#BCAAA4")).deriveColor(0, 1, 1, 0.72)));
+    }
     bird.gooseBargeTimer--;
     if (bird.gooseBargeTimer <= 0) {
       bird.gooseBargeUltimate = false;
@@ -5428,6 +5697,7 @@ export class GooseSpecials {
         bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, bite ? 16 : 9);
         bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, bite ? 7 : 4);
         GooseSpecials.addTerritory(bird, 9.0 + dealt * 0.14);
+        GooseSpecials.emitHitBurst(bird, other, bird.gooseBargeEmpowered ? Color.GOLD : Color.web("#FFB74D"), bite ? 26 : 16);
       }
     }
   }
@@ -5439,6 +5709,9 @@ export class GooseSpecials {
     if (bird.gooseLiftTimer > 12) {
       bird.vy = Math.min(bird.vy, bird.gooseLiftEmpowered ? -12.0 : -10.2);
       bird.vx += dir * (bird.gooseLiftEmpowered ? 0.2 : 0.14);
+    }
+    if (bird.gooseLiftTimer % 5 === 0) {
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * 56.0 * bird.sizeMultiplier, bird.bodyBottomY(), (bird.game.nextParticleRandom() - 0.5) * 3.0, -2.5 - bird.game.nextParticleRandom() * 4.5, (bird.gooseLiftEmpowered ? Color.GOLD : Color.web("#E0F2F1")).deriveColor(0, 1, 1, 0.66)));
     }
     bird.gooseLiftTimer--;
     if (bird.gooseLiftTimer <= 0) {
@@ -5484,6 +5757,7 @@ export class GooseSpecials {
         bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, bird.gooseLiftEmpowered ? 10 : 6);
         bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, bird.gooseLiftEmpowered ? 5 : 3);
         GooseSpecials.addTerritory(bird, 10.0 + dealt * 0.18);
+        GooseSpecials.emitHitBurst(bird, other, bird.gooseLiftEmpowered ? Color.GOLD : Color.web("#E0F2F1"), 18);
       }
     }
   }
@@ -5523,7 +5797,7 @@ export class GooseSpecials {
     defender.gooseNestGuardTimer = 0;
     defender.gooseNestGuardUltimate = false;
     Arrays.fill(defender.gooseNestCounterHit, false);
-    defender.attackAnimationTimer = Math.max(defender.attackAnimationTimer, defender.gooseNestCounterTimer + 6);
+    defender.attackAnimationTimer = Math.max(defender.attackAnimationTimer, poseFrames(defender, defender.gooseNestCounterTimer + 6));
     defender.game.shakeIntensity = Math.max(defender.game.shakeIntensity, defender.gooseNestCounterUltimate ? 20 : 14);
     defender.game.hitstopFrames = Math.max(defender.game.hitstopFrames, defender.gooseNestCounterUltimate ? 8 : 5);
     GooseSpecials.counterHit(defender, attacker);
@@ -5537,6 +5811,7 @@ export class GooseSpecials {
       attacker.vx += dir * (defender.gooseNestCounterUltimate ? 11.5 : 8.8);
       attacker.vy -= defender.gooseNestCounterUltimate ? 6.8 : 4.8;
       attacker.applyStun(defender.gooseNestCounterUltimate ? 16 : 11);
+      GooseSpecials.emitHitBurst(defender, attacker, defender.gooseNestCounterUltimate ? Color.GOLD : Color.web("#FFF176"), 30);
     }
   }
   static applyNestAura(bird) {
@@ -5565,6 +5840,7 @@ export class GooseSpecials {
           other.vy -= nest.ultimate ? 2.2 : 1.3;
           other.applyStun(nest.ultimate ? 6 : 4);
           GooseSpecials.addTerritory(bird, 8.0);
+          GooseSpecials.emitHitBurst(bird, other, nest.ultimate ? Color.GOLD : Color.web("#8BC5A1"), 10);
         }
         nest.pulseCooldown = nest.ultimate ? 24 : 32;
         if (bird.gooseNest !== nest) {
@@ -5615,6 +5891,7 @@ export class GooseSpecials {
         other.vx += dir * (marked ? 11.0 : 8.0);
         other.vy -= marked ? 5.0 : 3.2;
         other.applyStun(marked ? 11 : 7);
+        GooseSpecials.emitHitBurst(bird, other, Color.GOLD, marked ? 18 : 10);
       }
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 14 : 7);
@@ -5643,6 +5920,7 @@ export class GooseSpecials {
         other.vx += launchDir * (marked ? 22.0 : 17.0);
         other.vy -= marked ? 13.0 : 9.0;
         other.applyStun(marked ? 28 : 19);
+        GooseSpecials.emitHitBurst(bird, other, Color.GOLD, 44);
       }
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 32 : 18);
@@ -5658,6 +5936,7 @@ export class GooseSpecials {
       other.vx += dir * 4.5;
       other.vy -= 2.0;
       other.applyStun(20);
+      GooseSpecials.emitHitBurst(bird, other, Color.GOLD, 14);
     }
   }
   static anyMarked(bird) {
@@ -5737,11 +6016,27 @@ export class GooseSpecials {
       return 0;
     }
     bird.game.damageDealt[bird.playerIndex] += dealt;
-    bird.confirmSpecialHit(dealt, color);
+    bird.confirmSpecialHit(dealt, Color.GOLD);
     if (target.health <= 0 && oldHealth > 0) {
       bird.game.eliminations[bird.playerIndex]++;
     }
     return dealt;
+  }
+  static emitHitBurst(bird, target, color, requested) {
+    let count = bird.scaledParticleCount(requested);
+    for (let i = 0; i < count; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 2.0 + bird.game.nextParticleRandom() * 5.5;
+      bird.game.particles.push(new Particle(target.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * target.combatHalfWidth(), target.bodyCenterY() + (bird.game.nextParticleRandom() - 0.5) * target.combatHalfHeight(), Math.cos(angle) * speed, Math.sin(angle) * speed - 1.4, color.deriveColor(0, 1, 1, 0.74)));
+    }
+  }
+  static emitBurst(bird, x, y, color, requested, maxSpeed) {
+    let count = bird.scaledParticleCount(requested);
+    for (let i = 0; i < count; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 1.0 + bird.game.nextParticleRandom() * maxSpeed;
+      bird.game.particles.push(new Particle(x + (bird.game.nextParticleRandom() - 0.5) * 24.0 * bird.sizeMultiplier, y + (bird.game.nextParticleRandom() - 0.5) * 18.0 * bird.sizeMultiplier, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.4, color.deriveColor(0, 1, 1, 0.72)));
+    }
   }
 }
 
@@ -5844,9 +6139,10 @@ export class GrinchhawkSpecials {
     Arrays.fill(bird.grinchGiftstormFinalHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 26);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 26));
     bird.vx *= bird.isOnGround() ? 0.28 : 0.46;
     bird.vy = Math.min(bird.vy, -4.2);
+    GrinchhawkSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY() - 28.0 * bird.sizeMultiplier, dir, 70, Color.web("#B2FF59"));
   }
   static handleMidnightGiftstorm(bird) {
     if (bird.grinchGiftstormTimer <= 0) {
@@ -5868,6 +6164,9 @@ export class GrinchhawkSpecials {
     }
     if (elapsed >= Bird.GRINCH_MIDNIGHT_GIFTSTORM_FINAL_FRAME && elapsed <= Bird.GRINCH_MIDNIGHT_GIFTSTORM_FINAL_FRAME + Bird.GRINCH_MIDNIGHT_GIFTSTORM_FINAL_ACTIVE_FRAMES) {
       GrinchhawkSpecials.resolveGiftstormFinalDive(bird);
+    }
+    if ((bird.grinchGiftstormTimer & 7) === 0) {
+      GrinchhawkSpecials.emitBurst(bird, bird.grinchGiftstormSleighX, bird.grinchGiftstormSleighY + 8.0 * bird.sizeMultiplier, -bird.grinchGiftstormDirection, 8, Color.web("#7CB342"));
     }
     bird.grinchGiftstormTimer--;
     if (bird.grinchGiftstormTimer <= 0) {
@@ -5902,16 +6201,16 @@ export class GrinchhawkSpecials {
   static giftstormDropColor(kind) {
     return (() => { switch (kind) {
       case GrinchhawkSpecials.GIFTSTORM_KIND_FROST: {
-        return color;
+        return Color.web("#80DEEA");
       }
       case GrinchhawkSpecials.GIFTSTORM_KIND_CHIMNEY: {
-        return color;
+        return Color.web("#B0BEC5");
       }
       case GrinchhawkSpecials.GIFTSTORM_KIND_FAKE_HEAL: {
-        return color;
+        return Color.web("#B2FF59");
       }
       default: {
-        return color;
+        return Color.web("#263238");
       }
     } })();
   }
@@ -6000,6 +6299,7 @@ export class GrinchhawkSpecials {
         }
       }
     }
+    GrinchhawkSpecials.emitBurst(bird, x, centerY, 0.0, hitAny ? 34 : 24, GrinchhawkSpecials.giftstormDropColor(kind));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 11 : 7);
   }
   static resolveGiftstormFinalDive(bird) {
@@ -6040,6 +6340,7 @@ export class GrinchhawkSpecials {
     }
     bird.grinchGiftstormFinalResolved = true;
     bird.grinchGiftstormDropFxTimer = Math.max(bird.grinchGiftstormDropFxTimer, 30);
+    GrinchhawkSpecials.emitBurst(bird, bird.grinchGiftstormFinalEndX, bird.grinchGiftstormFinalEndY, -dir, hitAny ? 86 : 58, Color.web("#B2FF59"));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 22 : 15);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, hitAny ? 6 : 3);
   }
@@ -6153,7 +6454,9 @@ export class GrinchhawkSpecials {
     let rightBound = bird.usesIslandBounds() ? bird.game.battlefieldRightBound() + 80.0 : 6000 + 120.0;
     if (bird.grinchSleighTimer <= 0 || bird.grinchSleighX < leftBound || bird.grinchSleighX > rightBound || bird.health <= 0) {
       GrinchhawkSpecials.crashSleigh(bird);
-    } else {}
+    } else { if ((bird.grinchSleighTimer & 3) === 0) {
+      GrinchhawkSpecials.emitBurst(bird, bird.grinchSleighX - dir * 42.0 * bird.sizeMultiplier, bird.grinchSleighY - 9.0 * bird.sizeMultiplier, -dir, bird.grinchSleighUltimate ? 4 : 3, bird.grinchSleighUltimate ? Color.GOLD : Color.web("#EF9A9A"));
+    } }
   }
   static sleighSurfaceY(bird, sleighX) {
     let bestY = bird.hasSolidGroundFloorUnderBody() ? 2400 + 8.0 * bird.sizeMultiplier : Infinity;
@@ -6185,12 +6488,13 @@ export class GrinchhawkSpecials {
       bird.vx *= 0.35;
       bird.vy = Math.max(bird.vy, Math.max(1.0, 0.75));
     }
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 8);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 8));
   }
   static crashSleigh(bird) {
     if (!bird.grinchSleighActive) {
       return;
     }
+    GrinchhawkSpecials.emitBurst(bird, bird.grinchSleighX, bird.grinchSleighY - 16.0 * bird.sizeMultiplier, -bird.grinchSleighDirection, bird.grinchSleighUltimate ? 42 : 28, bird.grinchSleighUltimate ? Color.GOLD : Color.web("#C62828"));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, bird.grinchSleighUltimate ? 14 : 9);
     if (bird.grinchSleighRiding) {
       GrinchhawkSpecials.dismountSleigh(bird, false);
@@ -6217,7 +6521,7 @@ export class GrinchhawkSpecials {
       if (Math.abs(dx) > (bird.grinchSleighUltimate ? 104.0 : 88.0) * bird.sizeMultiplier + other.combatHalfWidth()) { continue; }
       if (Math.abs(dy) > (bird.grinchSleighUltimate ? 70.0 : 58.0) * bird.sizeMultiplier + other.combatHalfHeight()) { continue; }
       bird.grinchSleighHit[other.playerIndex] = true;
-      let dealt = GrinchhawkSpecials.dealDamage(bird, other, bird.grinchSleighUltimate ? 16 : 12, dir * (bird.grinchSleighUltimate ? 18.0 : 14.0), bird.grinchSleighUltimate ? -6.2 : -4.6, false, crashOnHit ? "crashed into" : "sledded through", bird.grinchSleighUltimate ? color : color);
+      let dealt = GrinchhawkSpecials.dealDamage(bird, other, bird.grinchSleighUltimate ? 16 : 12, dir * (bird.grinchSleighUltimate ? 18.0 : 14.0), bird.grinchSleighUltimate ? -6.2 : -4.6, false, crashOnHit ? "crashed into" : "sledded through", bird.grinchSleighUltimate ? Color.GOLD : Color.web("#EF5350"));
       hitAny |= dealt > 0;
     }
     if (crashOnHit && hitAny) {
@@ -6235,6 +6539,9 @@ export class GrinchhawkSpecials {
       bird.vx *= 0.94;
     }
     GrinchhawkSpecials.applyChimneyFlapHits(bird);
+    if ((bird.grinchChimneyFlapTimer & 3) === 0) {
+      GrinchhawkSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyBottomY() - 12.0 * bird.sizeMultiplier, bird.facingDirection(), bird.grinchChimneyFlapUltimate ? 5 : 3, bird.grinchChimneyFlapUltimate ? Color.GOLD : Color.web("#F1F8E9"));
+    }
   }
   static applyChimneyFlapHits(bird) {
     let centerX = bird.bodyCenterX();
@@ -6250,7 +6557,7 @@ export class GrinchhawkSpecials {
       if (Math.abs(dx) > reach + other.combatHalfWidth()) { continue; }
       if (Math.abs(dy) > verticalReach + other.combatHalfHeight()) { continue; }
       bird.grinchChimneyFlapHit[other.playerIndex] = true;
-      GrinchhawkSpecials.dealDamage(bird, other, bird.grinchChimneyFlapUltimate ? 11 : 8, Math.sign(dx === 0.0 ? bird.facingDirection() : dx) * (bird.grinchChimneyFlapUltimate ? 7.5 : 5.5), bird.grinchChimneyFlapUltimate ? -12.5 : -9.5, false, "chimney-flapped", bird.grinchChimneyFlapUltimate ? color : color);
+      GrinchhawkSpecials.dealDamage(bird, other, bird.grinchChimneyFlapUltimate ? 11 : 8, Math.sign(dx === 0.0 ? bird.facingDirection() : dx) * (bird.grinchChimneyFlapUltimate ? 7.5 : 5.5), bird.grinchChimneyFlapUltimate ? -12.5 : -9.5, false, "chimney-flapped", bird.grinchChimneyFlapUltimate ? Color.GOLD : Color.web("#F1F8E9"));
     }
   }
   static handlePresent(bird) {
@@ -6263,6 +6570,9 @@ export class GrinchhawkSpecials {
     if (present.fuseFrames <= 0 || bird.health <= 0) {
       GrinchhawkSpecials.explodePresent(bird, present);
       return;
+    }
+    if ((present.ageFrames & 9) === 0) {
+      GrinchhawkSpecials.emitBurst(bird, present.x, present.y - 15.0 * bird.sizeMultiplier, 0.0, present.ultimate ? 3 : 2, present.ultimate ? Color.GOLD : Color.web("#C62828"));
     }
     if (!present.armed()) {
       return;
@@ -6294,8 +6604,9 @@ export class GrinchhawkSpecials {
       if (pushDir === 0.0) {
         pushDir = bird.facingDirection();
       }
-      GrinchhawkSpecials.dealDamage(bird, other, present.ultimate ? 14 : 10, pushDir * (present.ultimate ? 10.0 : 7.0), present.ultimate ? -13.0 : -9.5, false, "gift-trapped", present.ultimate ? color : color);
+      GrinchhawkSpecials.dealDamage(bird, other, present.ultimate ? 14 : 10, pushDir * (present.ultimate ? 10.0 : 7.0), present.ultimate ? -13.0 : -9.5, false, "gift-trapped", present.ultimate ? Color.GOLD : Color.web("#C62828"));
     }
+    GrinchhawkSpecials.emitBurst(bird, present.x, present.y - 28.0 * bird.sizeMultiplier, 0.0, present.ultimate ? 58 : 38, present.ultimate ? Color.GOLD : Color.web("#C62828"));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, present.ultimate ? 16 : 10);
   }
   static neutral(bird, ultimate) {
@@ -6304,8 +6615,9 @@ export class GrinchhawkSpecials {
     Arrays.fill(bird.grinchHeartSnatchHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, ultimate ? 18 : 14);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, ultimate ? 18 : 14));
     bird.vx *= bird.isOnGround() ? 0.46 : 0.68;
+    GrinchhawkSpecials.emitBurst(bird, bird.bodyCenterX() + bird.facingDirection() * 48.0 * bird.sizeMultiplier, bird.bodyCenterY() - 4.0 * bird.sizeMultiplier, bird.facingDirection(), ultimate ? 26 : 16, ultimate ? Color.GOLD : Color.web("#AED581"));
   }
   static heartSnatchActive(bird) {
     if (bird === null || bird.grinchHeartSnatchTimer <= 0) {
@@ -6329,7 +6641,7 @@ export class GrinchhawkSpecials {
       if (forward < -other.combatHalfWidth() * 0.25 || forward > reach + other.combatHalfWidth()) { continue; }
       if (Math.abs(other.bodyCenterY() - originY) > verticalReach + other.combatHalfHeight()) { continue; }
       bird.grinchHeartSnatchHit[other.playerIndex] = true;
-      let dealt = GrinchhawkSpecials.dealDamage(bird, other, bird.grinchHeartSnatchUltimate ? 12 : 8, -dir * (bird.grinchHeartSnatchUltimate ? 8.5 : 6.0), bird.grinchHeartSnatchUltimate ? -4.2 : -2.8, true, "snatched", bird.grinchHeartSnatchUltimate ? color : color);
+      let dealt = GrinchhawkSpecials.dealDamage(bird, other, bird.grinchHeartSnatchUltimate ? 12 : 8, -dir * (bird.grinchHeartSnatchUltimate ? 8.5 : 6.0), bird.grinchHeartSnatchUltimate ? -4.2 : -2.8, true, "snatched", bird.grinchHeartSnatchUltimate ? Color.GOLD : Color.web("#8BC34A"));
       if (dealt > 0) {
         bird.heal(Math.max(2.0, dealt * (bird.grinchHeartSnatchUltimate ? 0.9 : 0.65)));
         bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, bird.grinchHeartSnatchUltimate ? 6 : 4);
@@ -6355,7 +6667,8 @@ export class GrinchhawkSpecials {
     bird.vy = Math.min(bird.vy, bird.isOnGround() ? -1.0 : 1.0);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 12);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
+    GrinchhawkSpecials.emitBurst(bird, bird.grinchSleighX - dir * 34.0 * bird.sizeMultiplier, bird.grinchSleighY, -dir, ultimate ? 30 : 20, ultimate ? Color.GOLD : Color.web("#C62828"));
   }
   static up(bird, ultimate) {
     if (bird.grinchUpSpecialUsed && !ultimate) {
@@ -6370,7 +6683,8 @@ export class GrinchhawkSpecials {
     bird.vy = Math.min(bird.vy, -(ultimate ? 19.5 : 16.4));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 16);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 16));
+    GrinchhawkSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyBottomY() - 8.0 * bird.sizeMultiplier, bird.facingDirection(), ultimate ? 40 : 28, ultimate ? Color.GOLD : Color.web("#F5F5F5"));
   }
   static down(bird, ultimate) {
     let dir = bird.horizontalInputDirection();
@@ -6383,8 +6697,9 @@ export class GrinchhawkSpecials {
     bird.grinchPresent = new GrinchPresent(presentX, presentY, ultimate);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 12);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
     bird.vx *= bird.isOnGround() ? 0.54 : 0.78;
+    GrinchhawkSpecials.emitBurst(bird, presentX, presentY - 12.0 * bird.sizeMultiplier, dir, ultimate ? 22 : 14, ultimate ? Color.GOLD : Color.web("#C62828"));
   }
   static presentSurfaceY(bird, presentX) {
     let bestY = bird.hasSolidGroundFloorUnderBody() ? 2400 : Infinity;
@@ -6415,7 +6730,23 @@ export class GrinchhawkSpecials {
     if (other.health <= 0 && oldHealth > 0) {
       bird.game.eliminations[bird.playerIndex]++;
     }
+    if (steal) {
+      for (let i = 0; i < bird.scaledParticleCount(7); i++) {
+        let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+        bird.game.particles.push(new Particle(other.bodyCenterX(), other.bodyCenterY(), Math.cos(angle) * (1.2 + bird.game.nextParticleRandom() * 2.8), Math.sin(angle) * (1.2 + bird.game.nextParticleRandom() * 2.8) - 1.2, Color.web("#AED581").deriveColor(0, 1, 1, 0.76)));
+      }
+    }
+    GrinchhawkSpecials.emitBurst(bird, other.bodyCenterX(), other.bodyCenterY(), Math.sign(launchX), 12, particleColor);
     return dealt;
+  }
+  static emitBurst(bird, cx, cy, dir, count, color) {
+    let particles = bird.scaledParticleCount(count);
+    let baseAngle = dir === 0.0 ? -Math.PI / 2.0 : (dir > 0.0 ? 0.0 : Math.PI);
+    for (let i = 0; i < particles; i++) {
+      let angle = baseAngle + (bird.game.nextParticleRandom() - 0.5) * 1.8;
+      let speed = 2.0 + bird.game.nextParticleRandom() * 7.0;
+      bird.game.particles.push(new Particle(cx + (bird.game.nextParticleRandom() - 0.5) * 22.0 * bird.sizeMultiplier, cy + (bird.game.nextParticleRandom() - 0.5) * 18.0 * bird.sizeMultiplier, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.8, color.deriveColor(0, 1, 1, 0.72 + bird.game.nextParticleRandom() * 0.16)));
+    }
   }
   static active(bird) {
     return bird.grinchHeartSnatchTimer > 0 || bird.grinchSleighRiding || bird.grinchChimneyFlapTimer > 0 || bird.grinchGiftstormTimer > 0;
@@ -6518,7 +6849,7 @@ export class HummingbirdSpecials {
     bird.hummingNeedleReuseTimer = ultimate ? 4 : Bird.HUMMING_NEEDLE_REUSE_FRAMES;
     bird.hummingNeedleUltimate = ultimate;
     Arrays.fill(bird.hummingNeedleHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, ultimate ? 12 : 9);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, ultimate ? 12 : 9));
     bird.vx *= bird.isOnGround() ? 0.62 : 0.78;
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, 1.2);
@@ -6527,6 +6858,9 @@ export class HummingbirdSpecials {
     bird.specialMaxCooldown = 0;
     let startX = bird.bodyCenterX() + bird.hummingNeedleDirection * 20.0 * bird.sizeMultiplier;
     let startY = bird.bodyCenterY() - 15.0 * bird.sizeMultiplier;
+    for (let i = 0; i < bird.scaledParticleCount(ultimate ? 14 : 8); i++) {
+      bird.game.particles.push(new Particle(startX + bird.hummingNeedleDirection * bird.game.nextParticleRandom() * 46.0, startY + (bird.game.nextParticleRandom() - 0.5) * 18.0, bird.hummingNeedleDirection * (3.0 + bird.game.nextParticleRandom() * 4.0), (bird.game.nextParticleRandom() - 0.5) * 2.0, (ultimate ? Color.GOLD : Color.LIME).deriveColor(0, 1, 1, 0.82)));
+    }
   }
   static side(bird, ultimate) {
     let dir = bird.horizontalInputDirection();
@@ -6539,7 +6873,7 @@ export class HummingbirdSpecials {
     bird.hummingFlashSipTimer = ultimate ? Bird.HUMMING_FLASH_SIP_FRAMES + 3 : Bird.HUMMING_FLASH_SIP_FRAMES;
     bird.hummingFlashSipReuseTimer = ultimate ? 72 : Bird.HUMMING_FLASH_SIP_REUSE_FRAMES;
     Arrays.fill(bird.hummingFlashSipHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.hummingFlashSipTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.hummingFlashSipTimer));
     bird.vx = dir * (ultimate ? 42.0 : 36.0);
     bird.vy *= 0.18;
     bird.specialCooldown = 0;
@@ -6559,9 +6893,13 @@ export class HummingbirdSpecials {
     bird.canDoubleJump = true;
     bird.vy = Math.min(bird.vy, ultimate ? -36.0 : -29.0);
     bird.vx *= 0.16;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 12);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
+    for (let i = 0; i < bird.scaledParticleCount(ultimate ? 44 : 30); i++) {
+      let spread = (bird.game.nextParticleRandom() - 0.5) * 58.0;
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + spread, bird.bodyBottomY() - 8.0 * bird.sizeMultiplier, spread * 0.035, 5.0 + bird.game.nextParticleRandom() * 7.0, (ultimate ? Color.GOLD : Color.AQUA).deriveColor(0, 1, 1, 0.76)));
+    }
   }
   static down(bird, ultimate) {
     let dir = bird.facingDirection();
@@ -6575,8 +6913,12 @@ export class HummingbirdSpecials {
     bird.hummingNectarTrapReuseTimer = ultimate ? 132 : Bird.HUMMING_NECTAR_TRAP_REUSE_FRAMES;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 10);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 10));
     bird.vx += dir * 3.4;
+    for (let i = 0; i < bird.scaledParticleCount(ultimate ? 28 : 18); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      bird.game.particles.push(new Particle(trapX, startY - 12.0, Math.cos(angle) * (2.0 + bird.game.nextParticleRandom() * 4.0), Math.sin(angle) * (2.0 + bird.game.nextParticleRandom() * 3.0) - 2.0, (ultimate ? Color.GOLD : Color.HOTPINK).deriveColor(0, 1, 1, 0.78)));
+    }
   }
   static handleState(bird) {
     if (bird.type !== 'HUMMINGBIRD' && !bird.mockingbirdCopiedNeutralFrom('HUMMINGBIRD')) {
@@ -6630,7 +6972,7 @@ export class HummingbirdSpecials {
       return;
     }
     if (HummingbirdSpecials.active(bird)) {
-      bird.attackAnimationTimer = 0;
+      bird.attackAnimationTimer = poseFrames(bird, 0, 'set');
     }
     HummingbirdSpecials.reset(bird, false);
   }
@@ -6713,7 +7055,11 @@ export class HummingbirdSpecials {
         bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, bird.hummingNeedleUltimate ? 5 : 3);
         bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, bird.hummingNeedleUltimate ? 7 : 4);
       }
-      let spark = color;
+      let spark = finisher ? Color.web("#FFF176") : Color.web("#B2FF59");
+      for (let i = 0; i < bird.scaledParticleCount(finisher ? 18 : 9); i++) {
+        let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+        bird.game.particles.push(new Particle(other.bodyCenterX(), other.bodyCenterY() - 6.0 * bird.sizeMultiplier, Math.cos(angle) * (2.5 + bird.game.nextParticleRandom() * (finisher ? 7.0 : 4.0)), Math.sin(angle) * (2.5 + bird.game.nextParticleRandom() * (finisher ? 7.0 : 4.0)) - 1.5, spark.deriveColor(0, 1, 1, 0.86)));
+      }
     }
   }
   static handleFlashSip(bird) {
@@ -6725,6 +7071,9 @@ export class HummingbirdSpecials {
     let centerY = bird.bodyCenterY();
     let reach = (bird.hummingFlashSipUltimate ? 330.0 : 270.0) * bird.sizeMultiplier;
     let height = (bird.hummingFlashSipUltimate ? 72.0 : 58.0) * bird.sizeMultiplier;
+    for (let i = 0; i < bird.scaledParticleCount(3); i++) {
+      bird.game.particles.push(new Particle(centerX - dir * (12.0 + bird.game.nextParticleRandom() * 72.0), centerY + (bird.game.nextParticleRandom() - 0.5) * 34.0, -dir * (2.0 + bird.game.nextParticleRandom() * 3.0), (bird.game.nextParticleRandom() - 0.5) * 2.0, (bird.hummingFlashSipUltimate ? Color.GOLD : Color.CYAN).deriveColor(0, 1, 1, 0.58)));
+    }
     for (let other of bird.game.players) {
       if (!bird.canDamageTarget(other)) { continue; }
       if (other.playerIndex < 0 || other.playerIndex >= bird.hummingFlashSipHit.length) { continue; }
@@ -6746,12 +7095,22 @@ export class HummingbirdSpecials {
       other.vy -= bird.hummingFlashSipUltimate ? 8.4 : 6.5;
       bird.hummingFlashSipHit[other.playerIndex] = true;
       bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, bird.hummingFlashSipUltimate ? 4 : 2);
+      for (let i = 0; i < bird.scaledParticleCount(bird.hummingFlashSipUltimate ? 22 : 15); i++) {
+        let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+        bird.game.particles.push(new Particle(other.bodyCenterX(), other.bodyCenterY(), Math.cos(angle) * (3.0 + bird.game.nextParticleRandom() * 6.0), Math.sin(angle) * (3.0 + bird.game.nextParticleRandom() * 6.0) - 2.0, (bird.hummingFlashSipUltimate ? Color.GOLD : Color.DEEPSKYBLUE).deriveColor(0, 1, 1, 0.82)));
+      }
     }
   }
   static handleHoverBurst(bird) {
     bird.vx *= 0.82;
     if (bird.vy > -6.0) {
       bird.vy -= bird.hummingHoverBurstUltimate ? 1.3 : 0.9;
+    }
+    if ((bird.hummingHoverBurstTimer & 1) === 0) {
+      for (let i = 0; i < bird.scaledParticleCount(3); i++) {
+        let spread = (bird.game.nextParticleRandom() - 0.5) * 48.0;
+        bird.game.particles.push(new Particle(bird.bodyCenterX() + spread, bird.bodyBottomY() - 2.0 * bird.sizeMultiplier, spread * 0.035, 7.0 + bird.game.nextParticleRandom() * 7.0, (bird.hummingHoverBurstUltimate ? Color.GOLD : Color.AQUA).deriveColor(0, 1, 1, 0.62)));
+      }
     }
   }
   static needleheartOverdrive(bird) {
@@ -6772,13 +7131,19 @@ export class HummingbirdSpecials {
     Arrays.fill(bird.hummingFrenzyHitCooldown, 0);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.HUMMING_NEEDLEHEART_TOTAL_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.HUMMING_NEEDLEHEART_TOTAL_FRAMES));
     bird.vx *= 0.06;
     bird.vy = Math.min(bird.vy * 0.15, -2.2);
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     if (target !== null) {
       bird.facingRight = target.bodyCenterX() >= bird.bodyCenterX();
+    }
+    for (let i = 0; i < bird.scaledParticleCount(58); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let radius = 18.0 + bird.game.nextParticleRandom() * 72.0;
+      let speed = 2.0 + bird.game.nextParticleRandom() * 7.0;
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(angle) * radius, bird.bodyCenterY() + Math.sin(angle) * radius * 0.52, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.8, (i % 3 === 0 ? Color.web("#FF5FD2") : i % 3 === 1 ? Color.web("#B2FF59") : Color.web("#E8FFFF")).deriveColor(0, 1, 1, 0.84)));
     }
   }
   static handleNeedleheartOverdrive(bird) {
@@ -6787,7 +7152,7 @@ export class HummingbirdSpecials {
     if (target !== null) {
       bird.facingRight = target.bodyCenterX() >= bird.bodyCenterX();
     }
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 5);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 5));
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     if (elapsed < Bird.HUMMING_NEEDLEHEART_WINDUP_FRAMES) {
@@ -6795,6 +7160,9 @@ export class HummingbirdSpecials {
       HummingbirdSpecials.moveToCenter(bird, bird.hummingFrenzyAnchorX + pulse * 9.0 * bird.sizeMultiplier, bird.hummingFrenzyAnchorY - (18.0 + Math.abs(pulse) * 10.0) * bird.sizeMultiplier);
       bird.vx = 0.0;
       bird.vy = 0.0;
+      if (elapsed % 3 === 0) {
+        HummingbirdSpecials.emitNeedleheartOrbitParticles(bird, 6, Color.web("#B2FF59", 0.84));
+      }
       return;
     }
     while (bird.hummingFrenzyStrikeIndex < Bird.HUMMING_NEEDLEHEART_STRIKE_COUNT && elapsed >= Bird.HUMMING_NEEDLEHEART_FIRST_STRIKE_FRAME + bird.hummingFrenzyStrikeIndex * Bird.HUMMING_NEEDLEHEART_STRIKE_SPACING) {
@@ -6815,6 +7183,9 @@ export class HummingbirdSpecials {
     }
     bird.vx = 0.0;
     bird.vy = 0.0;
+    if (elapsed % 4 === 0) {
+      HummingbirdSpecials.emitNeedleheartOrbitParticles(bird, 5, bird.hummingFrenzyFinalResolved ? Color.web("#FFF176", 0.82) : Color.web("#FF5FD2", 0.82));
+    }
   }
   static performNeedleheartStrike(bird, strikeIndex) {
     HummingbirdSpecials.setNeedleheartLine(bird, strikeIndex, false);
@@ -6844,6 +7215,8 @@ export class HummingbirdSpecials {
         }
       }
     }
+    HummingbirdSpecials.emitNeedleheartTrail(bird, sx, sy, ex, ey, 24, Color.web("#B2FF59"));
+    HummingbirdSpecials.emitNeedleheartBurst(bird, ex, ey, hitAny ? 26 : 14, hitAny ? Color.web("#FFF176") : Color.web("#FF5FD2"));
     HummingbirdSpecials.moveToCenter(bird, ex, ey);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 7 : 4);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, hitAny ? 2 : 1);
@@ -6875,6 +7248,8 @@ export class HummingbirdSpecials {
         }
       }
     }
+    HummingbirdSpecials.emitNeedleheartTrail(bird, sx, sy, ex, ey, 46, Color.web("#FFF176"));
+    HummingbirdSpecials.emitNeedleheartBurst(bird, bird.hummingFrenzyTargetX, bird.hummingFrenzyTargetY, hitAny ? 58 : 36, Color.web("#E8FFFF"));
     HummingbirdSpecials.moveToCenter(bird, ex, ey);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 15 : 10);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, hitAny ? 4 : 2);
@@ -6891,6 +7266,7 @@ export class HummingbirdSpecials {
     if (other.health <= 0 && oldHealth > 0) {
       bird.game.eliminations[bird.playerIndex]++;
     }
+    HummingbirdSpecials.emitNeedleheartBurst(bird, other.bodyCenterX(), other.bodyCenterY(), primary ? 18 : 9, primary ? Color.web("#FFF176") : Color.web("#FF5FD2"));
     return dealt;
   }
   static nearestTarget(bird) {
@@ -6957,6 +7333,33 @@ export class HummingbirdSpecials {
     let y = clamp(centerY - bird.bodyHeight() * 0.5, -100.0, 2400 + 40.0);
     bird.x = x;
     bird.y = y;
+  }
+  static emitNeedleheartTrail(bird, x1, y1, x2, y2, count, color) {
+    let particles = bird.scaledParticleCount(count);
+    for (let i = 0; i < particles; i++) {
+      let t = bird.game.nextParticleRandom();
+      let px = x1 + (x2 - x1) * t;
+      let py = y1 + (y2 - y1) * t;
+      let angle = Math.atan2(y2 - y1, x2 - x1) + (bird.game.nextParticleRandom() - 0.5) * 0.54;
+      let speed = 3.0 + bird.game.nextParticleRandom() * 8.0;
+      bird.game.particles.push(new Particle(px, py, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.5, color.deriveColor(0, 1, 1, 0.84)));
+    }
+  }
+  static emitNeedleheartBurst(bird, cx, cy, count, color) {
+    let particles = bird.scaledParticleCount(count);
+    for (let i = 0; i < particles; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 2.6 + bird.game.nextParticleRandom() * 9.4;
+      bird.game.particles.push(new Particle(cx + (bird.game.nextParticleRandom() - 0.5) * 18.0, cy + (bird.game.nextParticleRandom() - 0.5) * 18.0, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.8, color.deriveColor(0, 1, 1, 0.86)));
+    }
+  }
+  static emitNeedleheartOrbitParticles(bird, count, color) {
+    let particles = bird.scaledParticleCount(count);
+    for (let i = 0; i < particles; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let radius = 34.0 + bird.game.nextParticleRandom() * 104.0;
+      bird.game.particles.push(new Particle(bird.hummingFrenzyTargetX + Math.cos(angle) * radius, bird.hummingFrenzyTargetY + Math.sin(angle) * radius * 0.58, -Math.cos(angle) * (1.4 + bird.game.nextParticleRandom() * 3.8), -Math.sin(angle) * (1.2 + bird.game.nextParticleRandom() * 3.2) - 0.8, color));
+    }
   }
   static pointToSegmentDistance(px, py, x1, y1, x2, y2) {
     let dx = x2 - x1;
@@ -7050,7 +7453,7 @@ export class KiwiSpecials {
     bird.kiwiProbeReuseTimer = Bird.KIWI_PROBE_REUSE_FRAMES;
     bird.kiwiProbeStrikeIndex = 0;
     Arrays.fill(bird.kiwiProbeHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.KIWI_PROBE_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.KIWI_PROBE_FRAMES));
     bird.vx *= bird.isOnGround() ? 0.34 : 0.72;
     KiwiSpecials.clearSharedCooldown(bird);
   }
@@ -7063,12 +7466,13 @@ export class KiwiSpecials {
     bird.kiwiBurrowGrounded = bird.isOnGround();
     bird.kiwiBurrowErupted = false;
     Arrays.fill(bird.kiwiBurrowHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.KIWI_BURROW_FRAMES + 4);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.KIWI_BURROW_FRAMES + 4));
     bird.vx = direction * (bird.kiwiBurrowGrounded ? 13.2 : 10.8);
     if (!bird.kiwiBurrowGrounded) {
       bird.vy *= 0.36;
     }
     KiwiSpecials.clearSharedCooldown(bird);
+    KiwiSpecials.emitDirt(bird, bird.bodyCenterX(), bird.bodyBottomY(), 22, 5.0);
   }
   static startSpringKick(bird) {
     let direction = KiwiSpecials.directionFor(bird);
@@ -7078,11 +7482,12 @@ export class KiwiSpecials {
     bird.kiwiSpringTimer = Bird.KIWI_SPRING_FRAMES;
     bird.kiwiSpringReuseTimer = Bird.KIWI_SPRING_REUSE_FRAMES;
     Arrays.fill(bird.kiwiSpringHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.KIWI_SPRING_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.KIWI_SPRING_FRAMES));
     bird.canDoubleJump = true;
     bird.vx = bird.vx * 0.28 + direction * 4.6;
     bird.vy = -18.4;
     KiwiSpecials.clearSharedCooldown(bird);
+    KiwiSpecials.emitDirt(bird, bird.bodyCenterX(), bird.bodyBottomY(), 28, 7.2);
   }
   static startEarthStomp(bird) {
     bird.isBlocking = false;
@@ -7093,12 +7498,13 @@ export class KiwiSpecials {
     bird.kiwiStompImpactResolved = false;
     bird.kiwiStompImpactFxTimer = 0;
     Arrays.fill(bird.kiwiStompHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.KIWI_STOMP_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.KIWI_STOMP_FRAMES));
     if (bird.kiwiStompAirborne) {
       bird.vx *= 0.32;
       bird.vy = Math.max(9.5, bird.vy + 4.0);
     } else {
       bird.vx *= 0.18;
+      KiwiSpecials.emitDirt(bird, bird.bodyCenterX(), bird.bodyBottomY(), 12, 3.2);
     }
     KiwiSpecials.clearSharedCooldown(bird);
   }
@@ -7110,8 +7516,9 @@ export class KiwiSpecials {
     bird.kiwiUltimateWaveIndex = 0;
     bird.kiwiUltimateFinalResolved = false;
     Arrays.fill(bird.kiwiUltimateHitCooldown, 0);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.KIWI_ULTIMATE_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.KIWI_ULTIMATE_FRAMES));
     KiwiSpecials.clearSharedCooldown(bird);
+    KiwiSpecials.emitDirt(bird, bird.bodyCenterX(), bird.bodyBottomY(), 70, 12.0);
   }
   static handleState(bird) {
     KiwiSpecials.decrementReuseTimers(bird);
@@ -7193,6 +7600,7 @@ export class KiwiSpecials {
       bird.vy = -8.6;
       Arrays.fill(bird.kiwiBurrowHit, false);
       KiwiSpecials.applyBurrowEruption(bird);
+      KiwiSpecials.emitDirt(bird, bird.bodyCenterX(), bird.bodyBottomY(), 42, 10.0);
     } else { if (!bird.kiwiBurrowErupted) {
       bird.vx = bird.kiwiBurrowDirection * (bird.kiwiBurrowGrounded ? 13.2 : 10.8);
       if (bird.kiwiBurrowGrounded) {
@@ -7294,6 +7702,7 @@ export class KiwiSpecials {
       bird.kiwiStompImpactResolved = true;
       KiwiSpecials.beginStompImpactFx(bird, true);
       KiwiSpecials.impact(bird, other, dealt, true, "Earth Stomp Dive");
+      KiwiSpecials.emitDirt(bird, centerX, centerY, 30, 8.0);
     }
   }
   static resolveStompImpact(bird, aerial) {
@@ -7325,6 +7734,7 @@ export class KiwiSpecials {
       KiwiSpecials.impact(bird, other, dealt, true, "Earth Stomp");
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, aerial ? 15 : 10);
+    KiwiSpecials.emitDirt(bird, centerX, centerY, aerial ? 56 : 42, aerial ? 11.5 : 8.5);
   }
   static beginStompImpactFx(bird, aerial) {
     bird.kiwiStompImpactFxTimer = Bird.KIWI_STOMP_IMPACT_FX_FRAMES;
@@ -7343,6 +7753,7 @@ export class KiwiSpecials {
       bird.kiwiUltimateWaveIndex = wave;
       bird.facingRight = bird.kiwiUltimateDirection > 0;
       Arrays.fill(bird.kiwiUltimateHitCooldown, 0);
+      KiwiSpecials.emitDirt(bird, bird.bodyCenterX(), bird.bodyBottomY(), 46, 10.0);
     }
     let charging = (elapsed >= 18 && elapsed < 36) || (elapsed >= 52 && elapsed < 70) || (elapsed >= 86 && elapsed < 104);
     if (charging) {
@@ -7389,6 +7800,7 @@ export class KiwiSpecials {
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 28);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, hitAny ? 8 : 4);
+    KiwiSpecials.emitDirt(bird, bird.bodyCenterX(), bird.bodyBottomY(), 110, 16.0);
   }
   static bodyBurrowed(bird) {
     return bird.kiwiBurrowTimer > 0 && bird.kiwiBurrowGrounded && !bird.kiwiBurrowErupted;
@@ -7447,6 +7859,16 @@ export class KiwiSpecials {
     }
   }
   static impact(bird, target, damage, finisher, moveName) {}
+  static emitDirt(bird, x, y, requested, speedScale) {
+    let count = bird.scaledParticleCount(requested);
+    let palette = [Color.web("#5D4037"), Color.web("#8D6E63"), Color.web("#D7B27A")];
+    for (let i = 0; i < count; i++) {
+      let angle = Math.PI + bird.game.nextParticleRandom() * Math.PI;
+      let speed = 1.2 + bird.game.nextParticleRandom() * speedScale;
+      let color = palette[Math.trunc((bird.game.nextParticleRandom() * palette.length)) % palette.length];
+      bird.game.particles.push(new Particle(x + (bird.game.nextParticleRandom() - 0.5) * 54.0 * bird.sizeMultiplier, y - bird.game.nextParticleRandom() * 16.0 * bird.sizeMultiplier, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.4, color.deriveColor(0.0, 1.0, 1.0, 0.82)));
+    }
+  }
 }
 
 export class MockingbirdShadowMinion {
@@ -7566,7 +7988,7 @@ export class MockingbirdSpecials {
   }
   static performBlowbackCall(bird) {
     bird.mockingbirdBlowbackTimer = Bird.MOCKINGBIRD_BLOWBACK_FRAMES;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 16);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 16));
     bird.specialCooldown = Bird.MOCKINGBIRD_BLOWBACK_FRAMES;
     bird.specialMaxCooldown = 0;
     bird.vx *= bird.isOnGround() ? 0.58 : 0.78;
@@ -7587,6 +8009,14 @@ export class MockingbirdSpecials {
       let launchY = (2.0 + 2.2 * falloff) * sizeScale;
       other.vx = dir > 0 ? Math.max(other.vx, launchX) : Math.min(other.vx, -launchX);
       other.vy = Math.min(other.vy, -launchY);
+    }
+    for (let i = 0; i < bird.scaledParticleCount(22); i++) {
+      let spread = (bird.game.nextParticleRandom() - 0.5) * 1.0;
+      let speed = 5.0 + bird.game.nextParticleRandom() * 8.0;
+      let angle = (dir > 0 ? 0.0 : Math.PI) + spread;
+      let originX = centerX + dir * (24.0 + bird.game.nextParticleRandom() * 18.0) * size;
+      let originY = centerY + (bird.game.nextParticleRandom() - 0.5) * 42.0 * size;
+      bird.game.particles.push(new Particle(originX, originY, Math.cos(angle) * speed, Math.sin(angle) * speed * 0.55, Color.web("#E1F5FE").deriveColor(0, 1, 1, 0.68)));
     }
   }
   static performCopiedNeutral(bird, source, ultimate) {
@@ -7711,7 +8141,7 @@ export class MockingbirdSpecials {
     bird.roosterCommandFxKind = 2;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 12);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
   }
   static launchCopiedRoosterChick(bird, chick, ultimate) {
     let dir = bird.horizontalInputDirection();
@@ -7736,6 +8166,7 @@ export class MockingbirdSpecials {
     }
     chick.vx = launchDir * (ultimate ? 24.0 : 19.0);
     chick.vy = ultimate ? -8.5 : -6.4;
+    RoosterSpecials.emitCommandBurst(bird, chick.x + chick.width * 0.5, chick.y + chick.height * 0.5, ultimate ? Color.GOLD : Color.web("#D7B5FF"), ultimate ? 24 : 16);
   }
   static side(bird, ultimate) {
     let dir = bird.horizontalInputDirection();
@@ -7751,15 +8182,18 @@ export class MockingbirdSpecials {
     bird.mockingbirdSideFxTimer = 0;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 5);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 5));
     bird.vx *= bird.isOnGround() ? 0.58 : 0.84;
   }
   static handleState(bird, specialHeld) {
     if (bird.mockingbirdMicCharging) {
-      bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 5);
+      bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 5));
       bird.vx *= bird.isOnGround() ? 0.72 : 0.92;
       if (specialHeld && bird.mockingbirdMicChargeFrames < Bird.MOCKINGBIRD_MIC_MAX_CHARGE_FRAMES) {
         bird.mockingbirdMicChargeFrames++;
+        if ((bird.mockingbirdMicChargeFrames & 7) === 0) {
+          MockingbirdSpecials.emitMicrophoneChargeSpark(bird);
+        }
       }
       if (!specialHeld || bird.mockingbirdMicChargeFrames >= Bird.MOCKINGBIRD_MIC_MAX_CHARGE_FRAMES) {
         MockingbirdSpecials.releaseMicrophoneSwing(bird);
@@ -7769,7 +8203,7 @@ export class MockingbirdSpecials {
     if (bird.mockingbirdMicSwingTimer <= 0) {
       return;
     }
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.mockingbirdMicSwingTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.mockingbirdMicSwingTimer));
     MockingbirdSpecials.resolveMicrophoneSwingHit(bird);
     if (bird.mockingbirdMicSwingTimer === 1) {
       bird.mockingbirdMicSwingTimer = 0;
@@ -7792,11 +8226,12 @@ export class MockingbirdSpecials {
     bird.mockingbirdMicSwingTimer = Bird.MOCKINGBIRD_MIC_SWING_FRAMES;
     bird.mockingbirdSideFxTimer = Bird.MOCKINGBIRD_MIC_SWING_FRAMES;
     bird.mockingbirdSideReuseTimer = Bird.MOCKINGBIRD_SIDE_REUSE_FRAMES + Math.trunc(Math.round(MockingbirdSpecials.microphoneChargeRatio(bird) * 12.0));
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.MOCKINGBIRD_MIC_SWING_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.MOCKINGBIRD_MIC_SWING_FRAMES));
     bird.vx = bird.vx * 0.5 - bird.mockingbirdMicDirection * (1.4 + MockingbirdSpecials.microphoneChargeRatio(bird) * 1.8);
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, 1.0 - MockingbirdSpecials.microphoneChargeRatio(bird) * 1.3);
     }
+    MockingbirdSpecials.emitMicrophoneReleaseBurst(bird);
   }
   static microphoneChargeRatio(bird) {
     return clamp(bird.mockingbirdMicChargeFrames / Bird.MOCKINGBIRD_MIC_MAX_CHARGE_FRAMES, 0.0, 1.0);
@@ -7839,6 +8274,21 @@ export class MockingbirdSpecials {
       bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 4.0 + charge * 7.0);
     }
   }
+  static emitMicrophoneChargeSpark(bird) {
+    let charge = MockingbirdSpecials.microphoneChargeRatio(bird);
+    let angle = (-100.0 + charge * 34.0 * Math.PI / 180);
+    let reach = (48.0 + charge * 28.0) * bird.sizeMultiplier;
+    bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(angle) * reach * bird.facingDirection(), bird.bodyCenterY() + Math.sin(angle) * reach, (bird.game.nextParticleRandom() - 0.5) * 2.6, -1.0 - bird.game.nextParticleRandom() * 2.4, (charge > 0.76 ? Color.GOLD : Color.web("#D7B5FF")).deriveColor(0, 1, 1, 0.78)));
+  }
+  static emitMicrophoneReleaseBurst(bird) {
+    let charge = MockingbirdSpecials.microphoneChargeRatio(bird);
+    let accent = charge > 0.76 ? Color.GOLD : Color.web("#D7B5FF");
+    for (let i = 0; i < bird.scaledParticleCount(12 + Math.trunc(Math.round(charge * 12.0))); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 1.8 + bird.game.nextParticleRandom() * (3.8 + charge * 3.4);
+      bird.game.particles.push(new Particle(bird.bodyCenterX(), bird.bodyCenterY(), Math.cos(angle) * speed, Math.sin(angle) * speed, accent.deriveColor(0, 1, 1, 0.74)));
+    }
+  }
   static up(bird, ultimate) {
     if (bird.mockingbirdUpSpecialUsed) {
       return;
@@ -7850,7 +8300,7 @@ export class MockingbirdSpecials {
     bird.mockingbirdUpSpecialUsed = true;
     bird.mockingbirdUpFxTimer = Bird.MOCKINGBIRD_UP_FX_FRAMES + (ultimate ? 8 : 0);
     bird.mockingbirdUpReuseTimer = ultimate ? 12 : Bird.MOCKINGBIRD_UP_REUSE_FRAMES;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.mockingbirdUpFxTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.mockingbirdUpFxTimer));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.canDoubleJump = true;
@@ -7878,7 +8328,12 @@ export class MockingbirdSpecials {
       other.vx += pushDir * (ultimate ? 5.8 : 4.0);
       other.vy -= ultimate ? 10.5 : 8.0;
     }
-    let leaf = color;
+    let leaf = ultimate ? Color.GOLD : Color.web("#66BB6A");
+    for (let i = 0; i < bird.scaledParticleCount(36); i++) {
+      let angle = -Math.PI / 2.0 + (bird.game.nextParticleRandom() - 0.5) * 1.8;
+      let speed = 2.4 + bird.game.nextParticleRandom() * 6.2;
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * 56.0 * bird.sizeMultiplier, bird.bodyBottomY() - bird.game.nextParticleRandom() * 22.0 * bird.sizeMultiplier, Math.cos(angle) * speed + dir * 0.7, Math.sin(angle) * speed, leaf.deriveColor(0, 0.85 + bird.game.nextParticleRandom() * 0.2, 0.86 + bird.game.nextParticleRandom() * 0.24, 0.72)));
+    }
   }
   static down(bird, ultimate) {
     if (!ultimate && bird.mockingbirdLoungeReuseTimer > 0) {
@@ -7897,8 +8352,13 @@ export class MockingbirdSpecials {
     bird.mockingbirdLoungeReuseTimer = ultimate ? 30 : Bird.MOCKINGBIRD_LOUNGE_REUSE_FRAMES;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 12);
-    let leaf = color;
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
+    let leaf = ultimate ? Color.GOLD : Color.web("#2E7D32");
+    for (let i = 0; i < bird.scaledParticleCount(42); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2;
+      let ring = 18.0 + bird.game.nextParticleRandom() * 62.0;
+      bird.game.particles.push(new Particle(bird.loungeX + Math.cos(angle) * ring, bird.loungeY + Math.sin(angle) * ring * 0.58, Math.cos(angle) * (0.6 + bird.game.nextParticleRandom() * 3.2), Math.sin(angle) * (0.6 + bird.game.nextParticleRandom() * 2.4) - 1.8, leaf.deriveColor(0, 0.85, 1.05, 0.7)));
+    }
   }
   static shadowCourt(bird) {
     MockingbirdSpecials.ensureShadowCourtLounge(bird);
@@ -7910,13 +8370,14 @@ export class MockingbirdSpecials {
       let shadow = new MockingbirdShadowMinion(spawnX, spawnY, copiedType, bird, i);
       shadow.target = MockingbirdSpecials.findClosestShadowTarget(bird, shadow);
       bird.game.mockingbirdShadowMinions.push(shadow);
+      MockingbirdSpecials.emitShadowBirth(bird, spawnX, spawnY, copiedType, i);
     }
     bird.mockingbirdBlowbackTimer = 0;
     bird.mockingbirdSideReuseTimer = Math.max(bird.mockingbirdSideReuseTimer, 18);
     bird.mockingbirdUpReuseTimer = Math.max(bird.mockingbirdUpReuseTimer, 18);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 28);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 28));
     bird.loungeDamageFlash = Math.max(bird.loungeDamageFlash, 18);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 24);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 10);
@@ -7997,6 +8458,14 @@ export class MockingbirdSpecials {
     }
     return closest;
   }
+  static emitShadowBirth(bird, x, y, copiedType, slot) {
+    let accent = slot === 2 ? Color.web("#EC407A") : feathers[copiedType];
+    for (let i = 0; i < bird.scaledParticleCount(24); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 2.6 + bird.game.nextParticleRandom() * 8.8;
+      bird.game.particles.push(new Particle(x + Math.cos(angle) * (12.0 + bird.game.nextParticleRandom() * 28.0), y + Math.sin(angle) * (10.0 + bird.game.nextParticleRandom() * 22.0), Math.cos(angle) * speed, Math.sin(angle) * speed - 2.2, (bird.game.nextParticleRandom() < 0.55 ? Color.BLACK : accent).deriveColor(0, 1, 1, 0.76)));
+    }
+  }
 }
 
 export class OpiumSpecials {
@@ -8056,11 +8525,12 @@ export class OpiumSpecials {
     bird.leanCooldown = 0;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, ultimate ? 18 : (fueled ? 14 : 9));
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, ultimate ? 18 : (fueled ? 14 : 9)));
     bird.vx *= bird.isOnGround() ? (fueled ? 0.52 : 0.72) : (fueled ? 0.72 : 0.84);
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, 1.0);
     }
+    OpiumSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), ultimate ? 54 : (fueled ? 38 : 10), ultimate ? Color.GOLD : (fueled ? Color.web("#AB47BC") : Color.web("#6A1B9A").deriveColor(0, 0.65, 0.72, 0.45)));
   }
   static heisenNeutral(bird, ultimate) {
     let fueled = ultimate || bird.spendOpiumResource(Bird.HEISEN_NEUTRAL_RESOURCE_COST);
@@ -8070,11 +8540,12 @@ export class OpiumSpecials {
     bird.leanCooldown = 0;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, ultimate ? 16 : (fueled ? 12 : 8));
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, ultimate ? 16 : (fueled ? 12 : 8)));
     bird.vx *= bird.isOnGround() ? (fueled ? 0.56 : 0.74) : (fueled ? 0.76 : 0.86);
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, 1.1);
     }
+    OpiumSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), ultimate ? 52 : (fueled ? 28 : 8), ultimate ? Color.GOLD : (fueled ? Color.web("#29B6F6") : Color.web("#455A64").deriveColor(0, 0.55, 0.78, 0.42)));
   }
   static side(bird, heisen) {
     let dir = bird.horizontalInputDirection();
@@ -8089,11 +8560,12 @@ export class OpiumSpecials {
     Arrays.fill(bird.opiumSideHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.opiumSideTimer + 4);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.opiumSideTimer + 4));
     bird.vx = dir * (heisen ? (bird.opiumSideFueled ? 24.0 : 18.0) : (bird.opiumSideFueled ? 21.8 : 16.8));
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, heisen ? 0.6 : 0.9);
     }
+    OpiumSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), bird.opiumSideFueled ? (heisen ? 24 : 32) : 7, bird.opiumSideFueled ? (heisen ? Color.web("#81D4FA") : Color.web("#CE93D8")) : Color.web("#78909C").deriveColor(0, 0.5, 0.85, 0.42));
   }
   static up(bird, heisen) {
     if (bird.opiumUpSpecialUsed) {
@@ -8105,10 +8577,11 @@ export class OpiumSpecials {
     Arrays.fill(bird.opiumUpHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.opiumUpTimer + 4);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.opiumUpTimer + 4));
     bird.canDoubleJump = true;
     bird.vx *= heisen ? 0.24 : 0.34;
     bird.vy = Math.min(bird.vy, heisen ? (bird.opiumUpFueled ? -18.2 : -15.2) : (bird.opiumUpFueled ? -17.4 : -14.8));
+    OpiumSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyBottomY() - 8.0 * bird.sizeMultiplier, bird.opiumUpFueled ? (heisen ? 30 : 38) : 8, bird.opiumUpFueled ? (heisen ? Color.web("#81D4FA") : Color.web("#CE93D8")) : Color.web("#78909C").deriveColor(0, 0.5, 0.85, 0.42));
   }
   static down(bird, heisen) {
     let dir = bird.facingDirection();
@@ -8121,8 +8594,9 @@ export class OpiumSpecials {
     bird.opiumDownReuseTimer = heisen ? Bird.HEISEN_DOWN_REUSE_FRAMES : Bird.OPIUM_DOWN_REUSE_FRAMES;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 12);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
     bird.vx *= 0.58;
+    OpiumSpecials.emitBurst(bird, trapX, trapY - 10.0, heisen ? 18 : 20, heisen ? Color.web("#81D4FA") : Color.web("#CE93D8"));
   }
   static ultimate(bird) {
     bird.refillOpiumResource(Bird.OPIUM_RESOURCE_MAX);
@@ -8134,7 +8608,8 @@ export class OpiumSpecials {
     bird.opiumUltimateCloudY = bird.bodyCenterY() + 12.0 * bird.sizeMultiplier;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 24);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 24));
+    OpiumSpecials.emitBurst(bird, bird.opiumUltimateCloudX, bird.opiumUltimateCloudY, 118, Color.GOLD);
   }
   static heisenUltimate(bird) {
     bird.refillOpiumResource(Bird.OPIUM_RESOURCE_MAX);
@@ -8145,12 +8620,13 @@ export class OpiumSpecials {
     OpiumSpecials.resetHeisenUltimateShardState(bird, true);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 22);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 22));
     for (let other of bird.game.players) {
       if (!bird.canDamageTarget(other)) { continue; }
       if (bird.combatDistanceTo(other) > 520.0 + other.combatRadius()) { continue; }
       other.applyHeisenBrittle(bird, true);
     }
+    OpiumSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), 92, Color.web("#B3E5FC"));
   }
   static trapSurfaceY(bird, trapX) {
     let bestY = bird.hasSolidGroundFloorUnderBody() ? 2400 : Infinity;
@@ -8165,6 +8641,13 @@ export class OpiumSpecials {
       }
     }
     return Number.isFinite(bestY) ? bestY : bird.bodyBottomY() + 8.0 * bird.sizeMultiplier;
+  }
+  static emitBurst(bird, originX, originY, count, color) {
+    for (let i = 0; i < bird.scaledParticleCount(count); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 1.2 + bird.game.nextParticleRandom() * 5.8;
+      bird.game.particles.push(new Particle(originX + Math.cos(angle) * (8.0 + bird.game.nextParticleRandom() * 18.0), originY + Math.sin(angle) * (8.0 + bird.game.nextParticleRandom() * 18.0), Math.cos(angle) * speed, Math.sin(angle) * speed - 1.2, color.deriveColor(0, 1, 1, 0.72)));
+    }
   }
   static resetHeisenUltimateShardState(bird, clearOrbitCooldowns) {
     Arrays.fill(bird.heisenUltimateShardLaunched, false);
@@ -8234,6 +8717,12 @@ export class OpiumSpecials {
       if (bird.vy > 0.0) {
         bird.vy *= bird.opiumDrowsyUltimate ? 0.985 : 0.992;
       }
+      if ((bird.opiumDrowsyTimer & 7) === 0) {
+        bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * bird.bodyWidth() * 0.86, bird.bodyCenterY() - 18.0 * bird.sizeMultiplier + (bird.game.nextParticleRandom() - 0.5) * bird.bodyHeight() * 0.32, (bird.game.nextParticleRandom() - 0.5) * 1.2, -0.7 - bird.game.nextParticleRandom() * 1.2, (bird.opiumDrowsyUltimate ? Color.GOLD : Color.web("#CE93D8")).deriveColor(0, 1, 1, 0.58)));
+      }
+    }
+    if (bird.heisenBrittleTimer > 0 && (bird.heisenBrittleTimer & 5) === 0) {
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * bird.bodyWidth() * 0.78, bird.bodyCenterY() + (bird.game.nextParticleRandom() - 0.5) * bird.bodyHeight() * 0.58, (bird.game.nextParticleRandom() - 0.5) * 1.8, -0.9 - bird.game.nextParticleRandom() * 1.5, (bird.heisenBrittleUltimate ? Color.GOLD : Color.web("#81D4FA")).deriveColor(0, 1, 1, 0.72)));
     }
   }
   static applyUltimateHaze(bird) {
@@ -8270,6 +8759,7 @@ export class OpiumSpecials {
       other.vy -= 10.6;
       other.applyStun(26);
     }
+    OpiumSpecials.emitBurst(bird, cloudX, cloudY, 132, Color.GOLD);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 16);
   }
   static launchHeisenUltimateCrystals(bird) {
@@ -8286,6 +8776,7 @@ export class OpiumSpecials {
     bird.heisenUltimateVolleyTimer = Bird.HEISEN_ULTIMATE_VOLLEY_FRAMES;
     bird.heisenUltimateVolleyHit = false;
     OpiumSpecials.resetHeisenUltimateShardState(bird, false);
+    OpiumSpecials.emitBurst(bird, bird.heisenUltimateVolleyOriginX, bird.heisenUltimateVolleyOriginY, 72, Color.web("#B3E5FC"));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 10);
   }
   static applyHeisenUltimateOrbitShardHits(bird, clock, volleyElapsed) {
@@ -8313,6 +8804,9 @@ export class OpiumSpecials {
         other.vx += dx / safe * 2.8;
         other.vy += dy / safe * 1.6 - 0.8;
         bird.heisenUltimateOrbitHitCooldown[targetIndex] = Bird.HEISEN_ULTIMATE_ORBIT_HIT_COOLDOWN_FRAMES;
+        if ((bird.heisenUltimateTimer & 1) === 0) {
+          bird.game.particles.push(new Particle(shardX, shardY, (bird.game.nextParticleRandom() - 0.5) * 2.2, -0.6 - bird.game.nextParticleRandom() * 1.2, Color.web("#B3E5FC", 0.76)));
+        }
         break;
       }
     }
@@ -8427,6 +8921,7 @@ export class OpiumSpecials {
       if (marked) {
         other.clearHeisenBrittle();
       }
+      OpiumSpecials.emitBurst(bird, bird.heisenUltimateShardX[shardIndex], bird.heisenUltimateShardY[shardIndex], marked ? 42 : 30, Color.web("#B3E5FC"));
       bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, marked ? 9 : 6);
       break;
     }
@@ -8442,9 +8937,15 @@ export class OpiumSpecials {
     let heisen = bird.type === 'HEISENBIRD';
     if (bird.opiumSideTimer > 0) {
       OpiumSpecials.applySideHits(bird, heisen);
+      if (bird.opiumSideFueled && (bird.opiumSideTimer & 1) === 0) {
+        bird.game.particles.push(new Particle(bird.bodyCenterX() - bird.opiumSideDirection * 34.0 * bird.sizeMultiplier, bird.bodyCenterY() + (bird.game.nextParticleRandom() - 0.5) * 34.0 * bird.sizeMultiplier, -bird.opiumSideDirection * (1.0 + bird.game.nextParticleRandom() * 2.4), (bird.game.nextParticleRandom() - 0.5) * 1.8, (heisen ? Color.web("#81D4FA") : Color.web("#CE93D8")).deriveColor(0, 1, 1, 0.62)));
+      }
     }
     if (bird.opiumUpTimer > 0) {
       OpiumSpecials.applyUpHits(bird, heisen);
+      if (bird.opiumUpFueled && (bird.opiumUpTimer & 1) === 0) {
+        bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * 32.0 * bird.sizeMultiplier, bird.bodyBottomY() - 4.0 * bird.sizeMultiplier, (bird.game.nextParticleRandom() - 0.5) * 1.8, 2.0 + bird.game.nextParticleRandom() * 3.0, (heisen ? Color.web("#81D4FA") : Color.web("#CE93D8")).deriveColor(0, 1, 1, 0.64)));
+      }
     }
   }
   static applySideHits(bird, heisen) {
@@ -8522,6 +9023,7 @@ export class OpiumSpecials {
       return;
     }
     bird.refillOpiumResource(refund);
+    OpiumSpecials.emitBurst(bird, target.bodyCenterX(), target.bodyCenterY(), 14, Color.web("#E1BEE7"));
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 4);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 6);
   }
@@ -8555,6 +9057,12 @@ export class OpiumSpecials {
   static handleHeisenTrap(bird, trap) {
     if (OpiumSpecials.birdStandingInTrap(bird, bird, trap, 74.0, 42.0)) {
       bird.refillOpiumResource(Bird.HEISEN_NODE_REFILL_PER_FRAME);
+      if ((trap.ageFrames & 5) === 0) {
+        bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * 28.0 * bird.sizeMultiplier, bird.bodyBottomY() - 20.0 * bird.sizeMultiplier, (bird.game.nextParticleRandom() - 0.5) * 0.8, -0.7 - bird.game.nextParticleRandom() * 1.2, Color.web("#B3E5FC").deriveColor(0, 1, 1, 0.72)));
+      }
+    }
+    if ((trap.ageFrames & 3) === 0) {
+      bird.game.particles.push(new Particle(trap.x + (bird.game.nextParticleRandom() - 0.5) * 42.0, trap.y - 20.0 - bird.game.nextParticleRandom() * 34.0, (bird.game.nextParticleRandom() - 0.5) * 0.8, -0.8 - bird.game.nextParticleRandom() * 1.6, Color.web("#81D4FA").deriveColor(0, 1, 1, 0.66)));
     }
     let radius = 92.0;
     for (let other of bird.game.players) {
@@ -8582,6 +9090,12 @@ export class OpiumSpecials {
     }
     if (OpiumSpecials.birdStandingInTrap(bird, bird, trap, 108.0, 42.0)) {
       bird.refillOpiumResource(Bird.OPIUM_PATCH_REFILL_PER_FRAME);
+      if ((trap.ageFrames & 7) === 0) {
+        bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * 36.0 * bird.sizeMultiplier, bird.bodyBottomY() - 12.0 * bird.sizeMultiplier, (bird.game.nextParticleRandom() - 0.5) * 0.7, -0.5 - bird.game.nextParticleRandom(), Color.web("#E1BEE7").deriveColor(0, 1, 1, 0.62)));
+      }
+    }
+    if ((trap.ageFrames & 7) === 0) {
+      bird.game.particles.push(new Particle(trap.x + (bird.game.nextParticleRandom() - 0.5) * 88.0, trap.y - 8.0 - bird.game.nextParticleRandom() * 18.0, (bird.game.nextParticleRandom() - 0.5) * 0.9, -0.5 - bird.game.nextParticleRandom() * 1.2, Color.web("#CE93D8").deriveColor(0, 1, 1, 0.48)));
     }
     let radius = 94.0;
     for (let other of bird.game.players) {
@@ -8628,6 +9142,7 @@ export class OpiumSpecials {
         other.clearHeisenBrittle();
       }
     }
+    OpiumSpecials.emitBurst(bird, trap.x, trap.y - 18.0, 46, Color.web("#81D4FA"));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 8);
   }
   static active(bird) {
@@ -8674,7 +9189,7 @@ export class OpiumSpecials {
       return;
     }
     if (OpiumSpecials.active(bird)) {
-      bird.attackAnimationTimer = 0;
+      bird.attackAnimationTimer = poseFrames(bird, 0, 'set');
     }
     OpiumSpecials.reset(bird);
   }
@@ -8879,8 +9394,9 @@ export class PenguinSpecials {
     Arrays.fill(bird.penguinBellyHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 10);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 10));
     bird.vx *= bird.isOnGround() ? 0.48 : 0.7;
+    PenguinSpecials.emitIceBurst(bird, bird.bodyCenterX(), bird.bodyBottomY() - 8.0 * bird.sizeMultiplier, dir, ultimate ? 26 : 16, ultimate ? Color.GOLD : Color.web("#B3E5FC"));
   }
   static side(bird, ultimate) {
     let dir = bird.horizontalInputDirection();
@@ -8912,8 +9428,9 @@ export class PenguinSpecials {
     bird.penguinIcebergReuseTimer = ultimate ? 18 : Bird.PENGUIN_ICEBERG_REUSE_FRAMES;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 12);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
     bird.vx -= dir * (snowball ? 3.4 : 1.8);
+    PenguinSpecials.emitIceBurst(bird, spawnX, spawnY, dir, snowball ? 54 : 32, ultimate ? Color.GOLD : Color.web("#90CAF9"));
   }
   static up(bird, ultimate) {
     if (bird.penguinUpSpecialUsed && !ultimate) {
@@ -8928,13 +9445,14 @@ export class PenguinSpecials {
     bird.canDoubleJump = true;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.penguinRocketTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.penguinRocketTimer));
     let launchDir = bird.horizontalInputDirection();
     if (launchDir !== 0) {
       bird.facingRight = launchDir > 0;
     }
     bird.vx = bird.vx * 0.46 + launchDir * (ultimate ? 4.9 : 3.9);
     bird.vy = Math.min(bird.vy, ultimate ? -19.2 : -16.5);
+    PenguinSpecials.emitIceBurst(bird, bird.bodyCenterX(), bird.bodyBottomY() - 4.0 * bird.sizeMultiplier, bird.facingDirection(), ultimate ? 54 : 36, ultimate ? Color.GOLD : Color.web("#E1F5FE"));
   }
   static down(bird, ultimate) {
     if (!bird.isOnGround()) {
@@ -8951,8 +9469,9 @@ export class PenguinSpecials {
     bird.penguinSnowFortReuseTimer = ultimate ? 22 : Bird.PENGUIN_SNOW_FORT_REUSE_FRAMES;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 14);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 14));
     bird.vx *= bird.isOnGround() ? 0.54 : 0.78;
+    PenguinSpecials.emitIceBurst(bird, fortX, fortY - 20.0 * bird.sizeMultiplier, dir, ultimate ? 44 : 30, ultimate ? Color.GOLD : Color.WHITE);
   }
   static dropAirIceberg(bird, ultimate) {
     let dir = bird.facingDirection();
@@ -8968,9 +9487,10 @@ export class PenguinSpecials {
     bird.penguinSnowFortReuseTimer = ultimate ? 20 : Bird.PENGUIN_SNOW_FORT_REUSE_FRAMES;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 14);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 14));
     bird.vx *= 0.78;
     bird.vy = Math.min(bird.vy, 1.1);
+    PenguinSpecials.emitIceBurst(bird, spawnX, spawnY, dir, ultimate ? 34 : 22, ultimate ? Color.GOLD : Color.web("#E1F5FE"));
   }
   static handleState(bird, specialHeld) {
     if (bird.type !== 'PENGUIN' && !bird.mockingbirdCopiedNeutralFrom('PENGUIN')) {
@@ -9030,7 +9550,7 @@ export class PenguinSpecials {
       return;
     }
     if (PenguinSpecials.active(bird)) {
-      bird.attackAnimationTimer = 0;
+      bird.attackAnimationTimer = poseFrames(bird, 0, 'set');
     }
     PenguinSpecials.reset(bird, false);
   }
@@ -9141,6 +9661,14 @@ export class PenguinSpecials {
     }
     return bestY;
   }
+  static emitIceBurst(bird, originX, originY, dir, count, baseColor) {
+    let particleCount = bird.scaledParticleCount(count);
+    for (let i = 0; i < particleCount; i++) {
+      let angle = -Math.PI / 2.0 + (bird.game.nextParticleRandom() - 0.5) * Math.PI * 1.3;
+      let speed = 1.4 + bird.game.nextParticleRandom() * 5.4;
+      bird.game.particles.push(new Particle(originX + (bird.game.nextParticleRandom() - 0.5) * 18.0 * bird.sizeMultiplier, originY + (bird.game.nextParticleRandom() - 0.5) * 12.0 * bird.sizeMultiplier, Math.cos(angle) * speed + dir * (0.4 + bird.game.nextParticleRandom() * 1.3), Math.sin(angle) * speed - bird.game.nextParticleRandom() * 2.4, baseColor.deriveColor(0, 1, 1, 0.7 + bird.game.nextParticleRandom() * 0.18)));
+    }
+  }
   static startAbsoluteZeroFortress(bird) {
     PenguinSpecials.reset(bird, false);
     let s = bird.sizeMultiplier;
@@ -9153,12 +9681,13 @@ export class PenguinSpecials {
     bird.penguinAbsoluteZeroThroneX = throneX;
     bird.penguinAbsoluteZeroThroneY = throneY;
     bird.penguinIceFxTimer = Math.max(bird.penguinIceFxTimer, Bird.PENGUIN_ABSOLUTE_ZERO_FRAMES);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.PENGUIN_ABSOLUTE_ZERO_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.PENGUIN_ABSOLUTE_ZERO_FRAMES));
     bird.penguinBellyReuseTimer = Math.max(bird.penguinBellyReuseTimer, 18);
     bird.penguinIcebergReuseTimer = Math.max(bird.penguinIcebergReuseTimer, 18);
     bird.penguinSnowFortReuseTimer = Math.max(bird.penguinSnowFortReuseTimer, 18);
     PenguinSpecials.pinToAbsoluteZeroThrone(bird);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 22);
+    PenguinSpecials.emitIceBurst(bird, throneX, throneY - 92.0 * s, bird.facingDirection(), 82, Color.web("#E1F5FE"));
   }
   static handleAbsoluteZeroFortress(bird) {
     if (bird.penguinAbsoluteZeroTimer <= 0) {
@@ -9172,8 +9701,9 @@ export class PenguinSpecials {
       bird.penguinAbsoluteZeroWaveIndex++;
     }
     if ((bird.penguinAbsoluteZeroTimer & 3) === 0) {
-      let angle = -Math.PI / 2.0 + (0.5 - 0.5) * 0.72;
-      let radius = (46.0 + 0.5 * 92.0) * bird.sizeMultiplier;
+      let angle = -Math.PI / 2.0 + (bird.game.nextParticleRandom() - 0.5) * 0.72;
+      let radius = (46.0 + bird.game.nextParticleRandom() * 92.0) * bird.sizeMultiplier;
+      bird.game.particles.push(new Particle(bird.penguinAbsoluteZeroThroneX + Math.cos(angle) * radius * 0.45, bird.penguinAbsoluteZeroThroneY - 54.0 * bird.sizeMultiplier + Math.sin(angle) * radius * 0.35, Math.cos(angle) * (0.6 + bird.game.nextParticleRandom() * 1.6), Math.sin(angle) * (2.2 + bird.game.nextParticleRandom() * 3.8) - 1.2, Color.web("#B3E5FC").deriveColor(0, 1, 1, 0.66 + bird.game.nextParticleRandom() * 0.18)));
     }
     bird.penguinAbsoluteZeroTimer--;
     if (bird.penguinAbsoluteZeroTimer <= 0) {
@@ -9197,7 +9727,7 @@ export class PenguinSpecials {
       bird.facingRight = target.bodyCenterX() >= bird.bodyCenterX();
     }
     bird.canDoubleJump = true;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 5);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 5));
   }
   static applyAbsoluteZeroImpact(bird, waveIndex) {
     let s = bird.sizeMultiplier;
@@ -9228,6 +9758,7 @@ export class PenguinSpecials {
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 16 : 11);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, hitAny ? 4 : 2);
+    PenguinSpecials.emitIceBurst(bird, impactX, surfaceY - 48.0 * s, bird.facingDirection(), hitAny ? 54 : 36, hitAny ? Color.web("#E1F5FE") : Color.web("#90CAF9"));
   }
   static absoluteZeroTarget(bird, waveIndex) {
     let best = null;
@@ -9283,6 +9814,10 @@ export class PenguinSpecials {
       other.vx += (dx >= 0 ? 1 : -1) * 11;
       other.vy -= 9;
       bird.penguinDashHit[other.playerIndex] = true;
+      for (let i = 0; i < 14; i++) {
+        let ang = bird.game.nextParticleRandom() * Math.PI * 2;
+        bird.game.particles.push(new Particle(other.x + 40, other.y + 40, Math.cos(ang) * (4 + bird.game.nextParticleRandom() * 7), Math.sin(ang) * (4 + bird.game.nextParticleRandom() * 7) - 3, Color.web("#B3E5FC")));
+      }
     }
   }
   static handleObjects(bird) {
@@ -9323,6 +9858,7 @@ export class PenguinSpecials {
     fort.health = Math.max(0, fort.health - Math.max(1, Math.trunc(Math.ceil(absorbed * 1.35))));
     fort.damageFlash = Math.max(fort.damageFlash, 8);
     bird.penguinFortGuardFxTimer = Math.max(bird.penguinFortGuardFxTimer, 12);
+    PenguinSpecials.emitIceBurst(bird, fort.x, fort.y - 38.0 * bird.sizeMultiplier, attackerCenterX < fort.x ? -1 : 1, 7, fort.ultimate ? Color.GOLD : Color.web("#E1F5FE"));
     return Math.max(0.0, scaledDamage - absorbed);
   }
   static handleBellyCharge(bird, specialHeld) {
@@ -9338,7 +9874,7 @@ export class PenguinSpecials {
       return;
     }
     bird.penguinBellyChargeFrames = Math.min(Bird.PENGUIN_BELLY_CHARGE_MAX_FRAMES, bird.penguinBellyChargeFrames + 1);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 5);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 5));
     bird.vx *= bird.isOnGround() ? 0.5 : 0.78;
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, 1.4);
@@ -9346,6 +9882,7 @@ export class PenguinSpecials {
     let ratio = PenguinSpecials.bellyChargeRatio(bird);
     if ((bird.penguinBellyChargeFrames & 3) === 0) {
       let skidDir = bird.penguinBellyDirection === 0 ? bird.facingDirection() : bird.penguinBellyDirection;
+      bird.game.particles.push(new Particle(bird.bodyCenterX() - skidDir * (24.0 + ratio * 26.0) * bird.sizeMultiplier, bird.bodyBottomY() - 5.0 * bird.sizeMultiplier, -skidDir * (1.0 + ratio * 2.3 + bird.game.nextParticleRandom() * 1.4), -0.8 - bird.game.nextParticleRandom() * (1.4 + ratio * 1.8), (bird.penguinBellyUltimate ? Color.GOLD : Color.web("#E1F5FE")).deriveColor(0, 1, 1, 0.66 + ratio * 0.16)));
     }
   }
   static releaseBellySlide(bird) {
@@ -9369,8 +9906,9 @@ export class PenguinSpecials {
     } else {
       bird.vy = Math.min(bird.vy * 0.35, -(bird.penguinBellyUltimate ? 5.0 : 3.8) - ratio * 3.0);
     }
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.penguinBellySlideTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.penguinBellySlideTimer));
     bird.penguinIceFxTimer = Math.max(bird.penguinIceFxTimer, bird.penguinBellySlideTimer + 10);
+    PenguinSpecials.emitIceBurst(bird, bird.bodyCenterX(), bird.bodyBottomY() - 8.0 * bird.sizeMultiplier, dir, 18 + Math.trunc(Math.round(ratio * 30.0)), bird.penguinBellyUltimate ? Color.GOLD : Color.web("#80DEEA"));
   }
   static handleBellySlide(bird) {
     let dir = bird.penguinBellyDirection === 0 ? bird.facingDirection() : bird.penguinBellyDirection;
@@ -9380,6 +9918,9 @@ export class PenguinSpecials {
     bird.vx += (desired - bird.vx) * (bird.isOnGround() ? 0.24 : 0.14);
     if (bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, -0.25);
+    }
+    if ((bird.penguinBellySlideTimer & 2) === 0) {
+      bird.game.particles.push(new Particle(bird.bodyCenterX() - dir * 34.0 * bird.sizeMultiplier, bird.bodyBottomY() - 4.0 * bird.sizeMultiplier, -dir * (1.8 + bird.game.nextParticleRandom() * 2.8), -1.0 - bird.game.nextParticleRandom() * 2.4, (bird.penguinBellyUltimate ? Color.GOLD : Color.web("#B3E5FC")).deriveColor(0, 1, 1, 0.7)));
     }
     let centerX = bird.bodyCenterX() + dir * 18.0 * bird.sizeMultiplier;
     let centerY = bird.bodyCenterY() + 12.0 * bird.sizeMultiplier;
@@ -9404,6 +9945,7 @@ export class PenguinSpecials {
       other.vy -= (bird.penguinBellyUltimate ? 7.0 : 5.3) + ratio * 3.8;
       bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, bird.penguinBellyUltimate ? 4 : 2);
       bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, bird.penguinBellyUltimate ? 8 : 5);
+      PenguinSpecials.emitIceBurst(bird, other.bodyCenterX(), other.bodyCenterY(), dir, bird.penguinBellyUltimate ? 22 : 14, bird.penguinBellyUltimate ? Color.GOLD : Color.web("#90CAF9"));
     }
   }
   static startFlopFromRocket(bird) {
@@ -9412,7 +9954,7 @@ export class PenguinSpecials {
     let entryFallSpeed = bird.penguinRocketUltimate ? 1.35 : 1.05;
     bird.vy = Math.max(bird.vy * 0.28 + entryFallSpeed, entryFallSpeed);
     bird.vx *= 0.96;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.penguinFlopTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.penguinFlopTimer));
   }
   static handleRocket(bird, specialHeld) {
     let inputDir = bird.horizontalInputDirection();
@@ -9440,8 +9982,11 @@ export class PenguinSpecials {
       return;
     }
     if ((bird.penguinRocketTimer & 1) === 0) {
-      let exhaust = color;
+      let exhaust = bird.penguinRocketUltimate ? Color.GOLD : Color.web("#E1F5FE");
       let drift = clamp(bird.vx / 10.0, -1.0, 1.0);
+      for (let side = -1; side <= 1; side += 2) {
+        bird.game.particles.push(new Particle(bird.bodyCenterX() + side * 20.0 * bird.sizeMultiplier - drift * 14.0 * bird.sizeMultiplier, bird.bodyBottomY() - 5.0 * bird.sizeMultiplier, side * (0.6 + bird.game.nextParticleRandom() * 1.2) - drift * (1.7 + bird.game.nextParticleRandom() * 1.1), 4.5 + bird.game.nextParticleRandom() * 4.8, exhaust.deriveColor(0, 1, 1, 0.6 + thrustLeft * 0.14)));
+      }
     }
     let centerX = bird.bodyCenterX();
     let centerY = bird.bodyCenterY() - 28.0 * bird.sizeMultiplier;
@@ -9464,6 +10009,7 @@ export class PenguinSpecials {
       let launchDir = Math.sign(dx === 0.0 ? bird.facingDirection() : dx);
       other.vx += launchDir * (bird.penguinRocketUltimate ? 6.5 : 4.2);
       other.vy -= bird.penguinRocketUltimate ? 11.0 : 8.5;
+      PenguinSpecials.emitIceBurst(bird, other.bodyCenterX(), other.bodyCenterY(), Math.trunc(launchDir), bird.penguinRocketUltimate ? 18 : 12, bird.penguinRocketUltimate ? Color.GOLD : Color.web("#B3E5FC"));
     }
   }
   static handleFlop(bird) {
@@ -9487,6 +10033,9 @@ export class PenguinSpecials {
     let fallAccel = (bird.penguinRocketUltimate ? 0.24 : 0.19) + eased * (bird.penguinRocketUltimate ? 0.34 : 0.28);
     let fallFloor = (bird.penguinRocketUltimate ? 1.25 : 0.95) + eased * (bird.penguinRocketUltimate ? 2.3 : 1.75);
     bird.vy = clamp(bird.vy + fallAccel, fallFloor, fallCap);
+    if ((bird.penguinFlopTimer & 2) === 0) {
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * 36.0 * bird.sizeMultiplier, bird.bodyCenterY() - 12.0 * bird.sizeMultiplier, (bird.game.nextParticleRandom() - 0.5) * 1.7 - Math.sign(bird.vx) * 0.35, -2.4 - bird.game.nextParticleRandom() * 2.8, (bird.penguinRocketUltimate ? Color.GOLD : Color.web("#B3E5FC")).deriveColor(0, 1, 1, 0.58)));
+    }
     let centerX = bird.bodyCenterX();
     let centerY = bird.bodyBottomY() + 14.0 * bird.sizeMultiplier;
     for (let other of bird.game.players) {
@@ -9510,6 +10059,7 @@ export class PenguinSpecials {
       other.vy += bird.penguinRocketUltimate ? 11.0 : 8.0;
       bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, bird.penguinRocketUltimate ? 5 : 3);
       bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, bird.penguinRocketUltimate ? 12 : 8);
+      PenguinSpecials.emitIceBurst(bird, other.bodyCenterX(), other.bodyBottomY(), Math.trunc(dir), bird.penguinRocketUltimate ? 30 : 20, bird.penguinRocketUltimate ? Color.GOLD : Color.web("#E1F5FE"));
     }
   }
   static triggerIcyGroundBlast(bird) {
@@ -9543,6 +10093,7 @@ export class PenguinSpecials {
     bird.penguinIceFxTimer = Math.max(bird.penguinIceFxTimer, 34);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 16 : 11);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 6 : 4);
+    PenguinSpecials.emitIceBurst(bird, centerX, groundY - 8.0 * bird.sizeMultiplier, bird.facingDirection(), ultimate ? 70 : 50, ultimate ? Color.GOLD : Color.web("#B3E5FC"));
   }
   static updateSnowFort(bird) {
     if (bird.penguinSnowFort === null) {
@@ -9557,6 +10108,7 @@ export class PenguinSpecials {
       fort.damageFlash--;
     }
     if (fort.health <= 0) {
+      PenguinSpecials.emitIceBurst(bird, fort.x, fort.y - 24.0 * bird.sizeMultiplier, fort.direction, fort.ultimate ? 32 : 22, fort.ultimate ? Color.GOLD : Color.web("#E1F5FE"));
       bird.penguinSnowFort = null;
       return;
     }
@@ -9632,6 +10184,7 @@ export class PenguinSpecials {
     if (dir === 0.0) {
       dir = -fort.direction;
     }
+    PenguinSpecials.emitIceBurst(owner, fort.x + dir * halfWidth * 0.75, fort.y - height * 0.48, Math.trunc(dir), fort.ultimate ? 16 : 11, fort.ultimate ? Color.GOLD : Color.WHITE);
     owner.game.shakeIntensity = Math.max(owner.game.shakeIntensity, fort.ultimate ? 5 : 3);
   }
   static snowFortAttackDamage(owner, attacker, rawDamage) {
@@ -9690,6 +10243,7 @@ export class PenguinSpecials {
         object.shattered = true;
         fort.health = 0;
         spawnedObjects.push(new PenguinIceObject(fort.x + object.direction * 34.0 * bird.sizeMultiplier, fort.y - 58.0 * bird.sizeMultiplier, object.direction * (object.ultimate ? 11.8 : 9.4), -2.0, object.direction, object.ultimate, true));
+        PenguinSpecials.emitIceBurst(bird, fort.x, fort.y - 34.0 * bird.sizeMultiplier, object.direction, object.ultimate ? 42 : 30, object.ultimate ? Color.GOLD : Color.web("#E1F5FE"));
       }
       let worldLeft = bird.game.battlefieldLeftBound() - 70.0;
       let worldRight = bird.game.battlefieldRightBound() + 70.0;
@@ -9700,7 +10254,11 @@ export class PenguinSpecials {
       if (!object.shattered) {
         PenguinSpecials.handleIceObjectHits(bird, object);
       }
+      if (!object.shattered && (object.ageFrames & 3) === 0) {
+        bird.game.particles.push(new Particle(object.x - Math.sign(object.vx === 0.0 ? object.direction : object.vx) * radius * 0.7, object.y + radius * 0.65, -Math.sign(object.vx === 0.0 ? object.direction : object.vx) * (0.8 + bird.game.nextParticleRandom() * 1.8), -0.4 - bird.game.nextParticleRandom() * 1.5, (object.ultimate ? Color.GOLD : Color.web("#B3E5FC")).deriveColor(0, 1, 1, 0.58)));
+      }
       if (object.shattered) {
+        PenguinSpecials.emitIceBurst(bird, object.x, object.y, object.direction, object.snowball ? 24 : 14, object.ultimate ? Color.GOLD : Color.web("#90CAF9"));
         it.remove();
       }
     }
@@ -9767,6 +10325,7 @@ export class PenguinSpecials {
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 12 : 8);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, hitAny ? 4 : 2);
+    PenguinSpecials.emitIceBurst(bird, object.x, surfaceY - 22.0 * s, object.direction, hitAny ? 38 : 26, object.ultimate ? Color.GOLD : Color.web("#E1F5FE"));
   }
   static specialPhase(timer, totalFrames) {
     if (timer <= 0 || totalFrames <= 0) {
@@ -9818,12 +10377,12 @@ export class PhoenixSpecials {
     bird.phoenixSpiralUsed = false;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.PHOENIX_REBIRTH_NOVA_WINDUP_FRAMES + 18);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.PHOENIX_REBIRTH_NOVA_WINDUP_FRAMES + 18));
     bird.vx *= 0.18;
     bird.vy = Math.min(bird.vy, -6.5);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 18);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 8);
-    PhoenixSpecials.spawnImpactBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), bird.scaledParticleCount(34), color, color);
+    PhoenixSpecials.spawnImpactBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), bird.scaledParticleCount(34), Color.web("#FFF8C4"), Color.web("#FF7043"));
   }
   static neutral(bird, ultimate) {
     bird.phoenixCharging = true;
@@ -9862,14 +10421,14 @@ export class PhoenixSpecials {
     bird.phoenixFireballReuseTimer = Math.max(bird.phoenixFireballReuseTimer, ultimate ? Bird.PHOENIX_FIREBALL_ULTIMATE_REUSE_FRAMES : Bird.PHOENIX_FIREBALL_REUSE_FRAMES);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.phoenixCastLockTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.phoenixCastLockTimer));
     bird.vx = 0.0;
     if (airborne) {
       bird.vy = Math.min(bird.vy, 1.0);
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 8 : 6);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 4 : 3);
-    PhoenixSpecials.spawnImpactBurst(bird, bird.bodyCenterX() + dir * 18.0 * bird.sizeMultiplier, bird.bodyCenterY() - 6.0 * bird.sizeMultiplier, ultimate ? 16 : 10, ultimate ? color : color, ultimate ? color : color);
+    PhoenixSpecials.spawnImpactBurst(bird, bird.bodyCenterX() + dir * 18.0 * bird.sizeMultiplier, bird.bodyCenterY() - 6.0 * bird.sizeMultiplier, ultimate ? 16 : 10, ultimate ? Color.web("#FFD180") : Color.GOLD, ultimate ? Color.web("#FF7043") : Color.ORANGERED);
   }
   static up(bird, ultimate) {
     bird.phoenixSpiralTimer = ultimate ? Bird.PHOENIX_SPIRAL_ULTIMATE_FRAMES : Bird.PHOENIX_SPIRAL_FRAMES;
@@ -9898,7 +10457,7 @@ export class PhoenixSpecials {
     bird.phoenixLavaReuseTimer = Math.max(bird.phoenixLavaReuseTimer, ultimate ? Bird.PHOENIX_LAVA_ULTIMATE_REUSE_FRAMES : Bird.PHOENIX_LAVA_REUSE_FRAMES);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.phoenixCastLockTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.phoenixCastLockTimer));
     if (airborne) {
       bird.vx *= 0.25;
       bird.vy = Math.max(bird.vy, 0.0);
@@ -9908,7 +10467,7 @@ export class PhoenixSpecials {
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 10 : 7);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 5 : 3);
-    PhoenixSpecials.spawnImpactBurst(bird, bird.phoenixLavaX, bird.phoenixLavaY - 8.0, ultimate ? 22 : 14, ultimate ? color : color, ultimate ? color : color);
+    PhoenixSpecials.spawnImpactBurst(bird, bird.phoenixLavaX, bird.phoenixLavaY - 8.0, ultimate ? 22 : 14, ultimate ? Color.web("#FFD180") : Color.GOLD, ultimate ? Color.web("#FF7043") : Color.ORANGERED);
   }
   static handleState(bird) {
     if (bird.type !== 'PHOENIX' && !bird.mockingbirdCopiedNeutralFrom('PHOENIX')) {
@@ -10006,6 +10565,7 @@ export class PhoenixSpecials {
     } else {
       bird.vy = Math.min(bird.vy + 0.08, 2.2);
     }
+    PhoenixSpecials.emitRebirthNovaChargeParticles(bird, elapsed);
     if (!bird.phoenixRebirthNovaDetonated && elapsed >= Bird.PHOENIX_REBIRTH_NOVA_WINDUP_FRAMES) {
       PhoenixSpecials.detonateRebirthNova(bird);
     }
@@ -10025,9 +10585,24 @@ export class PhoenixSpecials {
     if (bird.phoenixFireballReuseTimer > 0) { bird.phoenixFireballReuseTimer--; }
     if (bird.phoenixLavaReuseTimer > 0) { bird.phoenixLavaReuseTimer--; }
     if ((bird.phoenixRebirthNovaBuffTimer & 7) === 0) {
-      let angle = -Math.PI / 2.0 + (0.5 - 0.5) * 1.7;
-      let radius = (18.0 + 0.5 * 38.0) * bird.sizeMultiplier;
-      let c = color;
+      let angle = -Math.PI / 2.0 + (bird.game.nextParticleRandom() - 0.5) * 1.7;
+      let radius = (18.0 + bird.game.nextParticleRandom() * 38.0) * bird.sizeMultiplier;
+      let c = bird.game.nextParticleRandom() < 0.44 ? Color.web("#FFF8C4") : Color.web("#FF7043");
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * radius, bird.bodyCenterY() + (bird.game.nextParticleRandom() - 0.5) * radius * 0.7, Math.cos(angle) * (1.2 + bird.game.nextParticleRandom() * 2.4), Math.sin(angle) * (2.8 + bird.game.nextParticleRandom() * 4.0), c.deriveColor(0, 1, 1, 0.72)));
+    }
+  }
+  static emitRebirthNovaChargeParticles(bird, elapsed) {
+    if ((elapsed & 1) !== 0) {
+      return;
+    }
+    let charge = clamp(elapsed / Bird.PHOENIX_REBIRTH_NOVA_WINDUP_FRAMES, 0.0, 1.0);
+    let count = bird.phoenixRebirthNovaDetonated ? 3 : 3 + Math.trunc(Math.round(charge * 3.0));
+    for (let i = 0; i < count; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let orbit = (42.0 + charge * 152.0 + bird.game.nextParticleRandom() * 46.0) * bird.sizeMultiplier;
+      let inward = bird.phoenixRebirthNovaDetonated ? -1.0 : 1.0;
+      let c = i % 3 === 0 ? Color.web("#FFF8C4") : (bird.game.nextParticleRandom() < 0.5 ? Color.GOLD : Color.web("#FF7043"));
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(angle) * orbit, bird.bodyCenterY() + Math.sin(angle) * orbit * 0.76, -Math.cos(angle) * (2.0 + charge * 5.2) * inward, -Math.sin(angle) * (1.4 + charge * 4.0) * inward - 2.0, c.deriveColor(0, 1, 1, 0.86)));
     }
   }
   static detonateRebirthNova(bird) {
@@ -10067,9 +10642,15 @@ export class PhoenixSpecials {
       other.vx += dx / safeDist * launch;
       other.vy -= 12.0 + proximity * 7.0;
       other.applyStun(18 + Math.trunc(Math.round(proximity * 10.0)));
-      PhoenixSpecials.spawnImpactBurst(bird, other.bodyCenterX(), other.bodyCenterY(), bird.scaledParticleCount(28), color, color);
+      PhoenixSpecials.spawnImpactBurst(bird, other.bodyCenterX(), other.bodyCenterY(), bird.scaledParticleCount(28), Color.web("#FFF8C4"), Color.web("#FF3D00"));
     }
     let burstCount = bird.scaledParticleCount(72);
+    for (let i = 0; i < burstCount; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 7.0 + bird.game.nextParticleRandom() * 17.0;
+      let c = i % 4 === 0 ? Color.WHITE : i % 3 === 0 ? Color.web("#FFF8C4") : bird.game.nextParticleRandom() < 0.55 ? Color.GOLD : Color.web("#FF3D00");
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(angle) * 22.0 * bird.sizeMultiplier, bird.bodyCenterY() + Math.sin(angle) * 22.0 * bird.sizeMultiplier, Math.cos(angle) * speed, Math.sin(angle) * speed - 4.0, c.deriveColor(0, 1, 1, 0.92)));
+    }
   }
   static handleCharge(bird) {
     bird.phoenixChargeTimer = Math.min(Bird.PHOENIX_CHARGE_MAX_FRAMES, bird.phoenixChargeTimer + 1);
@@ -10093,6 +10674,13 @@ export class PhoenixSpecials {
     if (bird.y < 100) { bird.y = 100; }
     let chargeRatio = clamp(bird.phoenixChargeTimer / Bird.PHOENIX_CHARGE_MAX_FRAMES, 0.0, 1.0);
     let emberCount = bird.phoenixChargeUltimate ? 4 : 3;
+    for (let i = 0; i < emberCount; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2;
+      let orbit = (16 + bird.game.nextParticleRandom() * 24 + chargeRatio * 34) * bird.sizeMultiplier;
+      let lift = 0.5 + chargeRatio * 1.4;
+      let ember = bird.phoenixChargeUltimate && bird.game.nextParticleRandom() < 0.45 ? Color.web("#FFF3B0") : (bird.game.nextParticleRandom() < 0.6 ? Color.ORANGERED : Color.GOLD);
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(angle) * orbit, bird.bodyCenterY() + Math.sin(angle) * orbit * 0.72, -Math.sin(angle) * (1.2 + chargeRatio * 1.8), -lift - bird.game.nextParticleRandom() * 1.8, ember.deriveColor(0, 1, 1, 0.82)));
+    }
   }
   static releaseCharge(bird) {
     bird.phoenixCharging = false;
@@ -10134,8 +10722,19 @@ export class PhoenixSpecials {
       if (ultimate) { kb *= 1.3; }
       other.vx += dx / safeDist * kb;
       other.vy -= kb * 0.8;
+      for (let i = 0; i < 10 + chargeLevel * 4; i++) {
+        let angle = bird.game.nextParticleRandom() * Math.PI * 2;
+        let spark = ultimate && bird.game.nextParticleRandom() < 0.35 ? Color.web("#FFF3B0") : (bird.game.nextParticleRandom() < 0.5 ? Color.ORANGERED : Color.GOLD);
+        bird.game.particles.push(new Particle(other.bodyCenterX(), other.bodyCenterY(), Math.cos(angle) * (3 + bird.game.nextParticleRandom() * 5) + dx / safeDist * 1.8, Math.sin(angle) * (3 + bird.game.nextParticleRandom() * 5) - 2.6, spark.deriveColor(0, 1, 1, 0.9)));
+      }
     }
     let particleCount = 8 + chargeLevel * 4;
+    for (let i = 0; i < particleCount; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2;
+      let speed = 3.0 + bird.game.nextParticleRandom() * 4.5;
+      let c = ultimate && bird.game.nextParticleRandom() < 0.35 ? Color.web("#FFF3B0") : (bird.game.nextParticleRandom() < 0.5 ? Color.ORANGERED : Color.GOLD);
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(angle) * 20, bird.bodyCenterY() + Math.sin(angle) * 20, Math.cos(angle) * speed, Math.sin(angle) * speed - 2.2, c.deriveColor(0, 1, 1, 0.9)));
+    }
     bird.phoenixChargeTimer = 0;
   }
   static updateAirSideLandingCue(bird) {
@@ -10148,6 +10747,12 @@ export class PhoenixSpecials {
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 2.8);
     let footY = bird.bodyBottomY() - 4.0 * bird.sizeMultiplier;
     let centerX = bird.bodyCenterX();
+    for (let i = 0; i < 12; i++) {
+      let side = (i < 6 ? -1.0 : 1.0);
+      let speed = 1.6 + bird.game.nextParticleRandom() * 3.2;
+      let spark = i % 3 === 0 ? Color.GOLD : Color.web("#FF7043");
+      bird.game.particles.push(new Particle(centerX + (bird.game.nextParticleRandom() - 0.5) * 30.0 * bird.sizeMultiplier, footY + (bird.game.nextParticleRandom() - 0.5) * 8.0 * bird.sizeMultiplier, side * speed + (bird.game.nextParticleRandom() - 0.5) * 0.8, -1.8 - bird.game.nextParticleRandom() * 2.8, spark.deriveColor(0, 1, 1, 0.82)));
+    }
   }
   static handleFireball(bird) {
     if (bird.phoenixCastLockTimer > 0) {
@@ -10162,7 +10767,10 @@ export class PhoenixSpecials {
       bird.phoenixFireballX = bird.bodyCenterX() + dir * (24.0 + windup * 14.0) * bird.sizeMultiplier;
       bird.phoenixFireballY = downwardShot ? bird.bodyCenterY() + (6.0 + windup * 16.0) * bird.sizeMultiplier : bird.bodyCenterY() - (18.0 + windup * 18.0) * bird.sizeMultiplier;
       if ((bird.phoenixCastLockTimer & 1) === 0) {
-        let c = color;
+        let c = bird.phoenixFireballUltimate ? Color.web("#FFD180") : Color.GOLD;
+        for (let i = 0; i < 3; i++) {
+          bird.game.particles.push(new Particle(bird.phoenixFireballX - dir * (4.0 + bird.game.nextParticleRandom() * 10.0) * bird.sizeMultiplier, bird.phoenixFireballY + (bird.game.nextParticleRandom() - 0.5) * 14.0 * bird.sizeMultiplier, -dir * (0.6 + bird.game.nextParticleRandom() * 1.4), downwardShot ? 1.1 + bird.game.nextParticleRandom() * 1.8 : -2.0 - bird.game.nextParticleRandom() * 2.2, c.deriveColor(0, 1, 1, 0.82)));
+        }
       }
       return;
     }
@@ -10193,7 +10801,7 @@ export class PhoenixSpecials {
       } else {
         other.vy -= bird.phoenixFireballUltimate ? 6.3 : 4.8;
       }
-      PhoenixSpecials.spawnImpactBurst(bird, bird.phoenixFireballX, bird.phoenixFireballY, bird.phoenixFireballUltimate ? 26 : 18, bird.phoenixFireballUltimate ? color : color, bird.phoenixFireballUltimate ? color : color);
+      PhoenixSpecials.spawnImpactBurst(bird, bird.phoenixFireballX, bird.phoenixFireballY, bird.phoenixFireballUltimate ? 26 : 18, bird.phoenixFireballUltimate ? Color.web("#FFD180") : Color.GOLD, bird.phoenixFireballUltimate ? Color.web("#FF7043") : Color.ORANGERED);
       bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, bird.phoenixFireballUltimate ? 8 : 6);
       bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, bird.phoenixFireballUltimate ? 4 : 3);
       bird.phoenixFireballTimer = 0;
@@ -10213,6 +10821,12 @@ export class PhoenixSpecials {
       let uy = bird.phoenixFireballVY / speed;
       let nx = -uy;
       let ny = ux;
+      for (let i = 0; i < 5; i++) {
+        let lateral = (bird.game.nextParticleRandom() - 0.5) * 22.0;
+        let back = 12.0 + bird.game.nextParticleRandom() * 24.0;
+        let c = i === 0 ? (bird.phoenixFireballUltimate ? Color.web("#FFD180") : Color.GOLD) : (bird.phoenixFireballUltimate ? Color.web("#FF7043") : Color.ORANGE);
+        bird.game.particles.push(new Particle(bird.phoenixFireballX - ux * back + nx * lateral, bird.phoenixFireballY - uy * back + ny * lateral, (bird.game.nextParticleRandom() - 0.5) * 1.4 - bird.phoenixFireballVX * 0.16, (bird.game.nextParticleRandom() - 0.5) * 1.4 - bird.phoenixFireballVY * 0.08 - 1.0, c.deriveColor(0, 1, 1, 0.86)));
+      }
     }
     if (bird.phoenixFireballTimer <= 1) {
       PhoenixSpecials.startFireballFizzle(bird);
@@ -10235,6 +10849,12 @@ export class PhoenixSpecials {
     let totalFrames = bird.phoenixFireballUltimate ? Bird.PHOENIX_FIREBALL_ULTIMATE_FIZZLE_FRAMES : Bird.PHOENIX_FIREBALL_FIZZLE_FRAMES;
     let fade = clamp(bird.phoenixFireballFizzleTimer / totalFrames, 0.0, 1.0);
     let count = bird.phoenixFireballUltimate ? 5 : 4;
+    for (let i = 0; i < count; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 0.8 + bird.game.nextParticleRandom() * (2.2 + fade * 1.8);
+      let c = i === 0 ? (bird.phoenixFireballUltimate ? Color.web("#FFD180") : Color.GOLD) : (bird.game.nextParticleRandom() < 0.5 ? Color.web("#FF7043") : Color.web("#4E342E"));
+      bird.game.particles.push(new Particle(bird.phoenixFireballX + Math.cos(angle) * (5.0 + bird.game.nextParticleRandom() * 13.0) * bird.sizeMultiplier, bird.phoenixFireballY + Math.sin(angle) * (5.0 + bird.game.nextParticleRandom() * 13.0) * bird.sizeMultiplier, Math.cos(angle) * speed + bird.phoenixFireballVX * 0.18, Math.sin(angle) * speed - 1.0 + (1.0 - fade) * 0.8, c.deriveColor(0, 1, 1, 0.34 + fade * 0.52)));
+    }
   }
   static handleSpiral(bird) {
     let totalFrames = bird.phoenixSpiralUltimate ? Bird.PHOENIX_SPIRAL_ULTIMATE_FRAMES : Bird.PHOENIX_SPIRAL_FRAMES;
@@ -10273,9 +10893,22 @@ export class PhoenixSpecials {
       bird.game.damageDealt[bird.playerIndex] += dealt;
       if (other.health <= 0 && oldHealth > 0) { bird.game.eliminations[bird.playerIndex]++; }
       bird.phoenixSpiralHitCooldown[other.playerIndex] = bird.phoenixSpiralUltimate ? 4 : 5;
+      for (let i = 0; i < (bird.phoenixSpiralUltimate ? 10 : 7); i++) {
+        let burstAngle = -Math.PI / 2.0 + (bird.game.nextParticleRandom() - 0.5) * 1.25;
+        let spark = bird.phoenixSpiralUltimate && bird.game.nextParticleRandom() < 0.4 ? Color.web("#FFD180") : (bird.game.nextParticleRandom() < 0.55 ? Color.GOLD : Color.ORANGERED);
+        bird.game.particles.push(new Particle(other.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * 18.0, other.bodyCenterY() + (bird.game.nextParticleRandom() - 0.5) * 18.0, Math.cos(burstAngle) * (2.0 + bird.game.nextParticleRandom() * 3.0), Math.sin(burstAngle) * (5.0 + bird.game.nextParticleRandom() * 5.0), spark.deriveColor(0, 1, 1, 0.88)));
+      }
     }
-    if (bird.phoenixSpiralTimer % 2 === 0) {} else {
-      let plumeX = bird.bodyCenterX() + (0.5 - 0.5) * 28.0 * bird.sizeMultiplier;
+    if (bird.phoenixSpiralTimer % 2 === 0) {
+      for (let i = 0; i < 4; i++) {
+        let flameAngle = angle + Math.PI / 2 + i * Math.PI / 2.0;
+        let flameRadius = radius * (0.72 + i * 0.1);
+        let flame = bird.phoenixSpiralUltimate && i % 2 === 0 ? Color.web("#FFD180") : Color.ORANGERED;
+        bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(flameAngle) * flameRadius, bird.bodyCenterY() + Math.sin(flameAngle) * flameRadius, Math.cos(flameAngle) * (bird.phoenixSpiralUltimate ? 4.4 : 3.4), Math.sin(flameAngle) * (bird.phoenixSpiralUltimate ? 4.4 : 3.4) - 4.2, flame));
+      }
+    } else {
+      let plumeX = bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * 28.0 * bird.sizeMultiplier;
+      bird.game.particles.push(new Particle(plumeX, bird.bodyBottomY() - 4.0 * bird.sizeMultiplier, (bird.game.nextParticleRandom() - 0.5) * 2.2, -4.5 - bird.game.nextParticleRandom() * 4.5, bird.phoenixSpiralUltimate ? Color.web("#FFD180") : Color.ORANGERED));
     }
     if (bird.isOnGround() && bird.vy >= 0.0) {
       bird.phoenixSpiralTimer = 0;
@@ -10323,6 +10956,15 @@ export class PhoenixSpecials {
       if (bird.phoenixLavaTimer % 6 === 0) {
         Arrays.fill(bird.phoenixLavaHitCooldown, false);
       }
+      if (bird.phoenixLavaTimer % 2 === 0) {
+        for (let i = 0; i < 7; i++) {
+          let flow = i / 6.0;
+          let sparkY = bird.phoenixLavaY + length * flow + (bird.game.nextParticleRandom() - 0.5) * 18.0;
+          let taper = 1.0 - flow * 0.48;
+          let spark = i % 3 === 0 ? (bird.phoenixLavaUltimate ? Color.web("#FFD180") : Color.GOLD) : (bird.phoenixLavaUltimate ? Color.web("#FF7043") : Color.web("#FF9800"));
+          bird.game.particles.push(new Particle(bird.phoenixLavaX + (bird.game.nextParticleRandom() - 0.5) * width * taper, sparkY, (bird.game.nextParticleRandom() - 0.5) * (1.4 + flow * 1.8), -3.0 - bird.game.nextParticleRandom() * 2.6 - flow * 1.4, spark.deriveColor(0, 1, 1, 0.84)));
+        }
+      }
       return;
     }
     let phase = bird.phoenixSpecialPhase(bird.phoenixLavaTimer, bird.phoenixLavaUltimate ? Bird.PHOENIX_LAVA_ULTIMATE_FRAMES : Bird.PHOENIX_LAVA_FRAMES);
@@ -10349,10 +10991,28 @@ export class PhoenixSpecials {
       other.vx += launchDir * (bird.phoenixLavaUltimate ? 3.4 : 2.6);
       other.vy -= bird.phoenixLavaUltimate ? 12.4 : 10.4;
       bird.phoenixLavaHitCooldown[other.playerIndex] = true;
+      for (let i = 0; i < (bird.phoenixLavaUltimate ? 14 : 10); i++) {
+        let sparkX = bird.phoenixLavaX + (bird.game.nextParticleRandom() - 0.5) * eruptionRadius * 1.25;
+        let spark = i % 2 === 0 ? (bird.phoenixLavaUltimate ? Color.web("#FFD180") : Color.GOLD) : Color.web("#FF7043");
+        bird.game.particles.push(new Particle(sparkX, bird.phoenixLavaY - bird.game.nextParticleRandom() * 26.0 * bird.sizeMultiplier, (bird.game.nextParticleRandom() - 0.5) * (bird.phoenixLavaUltimate ? 3.0 : 2.2), -5.2 - bird.game.nextParticleRandom() * 6.4, spark.deriveColor(0, 1, 1, 0.86)));
+      }
     }
     let plumeCount = bird.phoenixLavaUltimate ? 10 : 8;
+    for (let i = 0; i < plumeCount; i++) {
+      let offset = (bird.game.nextParticleRandom() - 0.5) * eruptionRadius * 1.35;
+      let lift = activeHeight * (0.36 + bird.game.nextParticleRandom() * 0.44);
+      let flame = i % 2 === 0 ? (bird.phoenixLavaUltimate ? Color.web("#FFD180") : Color.GOLD) : (bird.phoenixLavaUltimate ? Color.web("#FF7043") : Color.web("#FF9800"));
+      bird.game.particles.push(new Particle(bird.phoenixLavaX + offset, bird.phoenixLavaY - bird.game.nextParticleRandom() * 12.0 * bird.sizeMultiplier, offset * 0.018 + (bird.game.nextParticleRandom() - 0.5) * 0.9, -3.6 - bird.game.nextParticleRandom() * 4.8 - lift * 0.022, flame.deriveColor(0, 1, 1, 0.8)));
+    }
   }
-  static spawnImpactBurst(bird, burstX, burstY, particleCount, core, outer) {}
+  static spawnImpactBurst(bird, burstX, burstY, particleCount, core, outer) {
+    for (let i = 0; i < particleCount; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2;
+      let speed = 2.4 + bird.game.nextParticleRandom() * 5.8;
+      let c = bird.game.nextParticleRandom() < 0.4 ? core : outer;
+      bird.game.particles.push(new Particle(burstX, burstY, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.8, c.deriveColor(0, 1, 1, 0.88)));
+    }
+  }
 }
 
 export class PigeonSpecials {
@@ -10389,7 +11049,7 @@ export class PigeonSpecials {
     bird.pigeonFeatherBurstUltimate = ultimate;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 2);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 2));
     bird.vx *= 0.68;
   }
   static neutralReachForCharge(chargeFrames) {
@@ -10405,9 +11065,12 @@ export class PigeonSpecials {
       bird.facingRight = inputDir > 0;
     }
     bird.vx *= bird.isOnGround() ? 0.62 : 0.86;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 2);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 2));
     if (bird.specialHeld() && bird.pigeonFeatherChargeFrames < Bird.PIGEON_NEUTRAL_MAX_CHARGE_FRAMES) {
       bird.pigeonFeatherChargeFrames++;
+      if ((bird.pigeonFeatherChargeFrames % 8) === 0) {
+        PigeonSpecials.emitNeutralChargeParticle(bird);
+      }
       if (bird.pigeonFeatherChargeFrames < Bird.PIGEON_NEUTRAL_MAX_CHARGE_FRAMES) {
         return;
       }
@@ -10425,7 +11088,7 @@ export class PigeonSpecials {
     bird.pigeonFeatherBurstTimer = Bird.PIGEON_NEUTRAL_BURST_FRAMES;
     bird.specialCooldown = Bird.PIGEON_NEUTRAL_COOLDOWN_FRAMES + (bird.pigeonFeatherBurstUltimate ? 6 : 0);
     bird.specialMaxCooldown = bird.specialCooldown;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.pigeonFeatherBurstTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.pigeonFeatherBurstTimer));
     bird.vx *= 0.38;
     let centerX = bird.bodyCenterX() + dir * bird.bodyWidth() * 0.42;
     let centerY = bird.bodyCenterY() - 2.0 * bird.sizeMultiplier;
@@ -10451,6 +11114,17 @@ export class PigeonSpecials {
       other.vy += launchY;
     }
     let particleCount = bird.scaledParticleCount(10 + Math.trunc(Math.round(chargeRatio * 12.0)));
+    for (let i = 0; i < particleCount; i++) {
+      let progress = bird.game.nextParticleRandom();
+      let lateral = (bird.game.nextParticleRandom() - 0.5) * (14.0 + chargeRatio * 18.0);
+      bird.game.particles.push(new Particle(centerX + dir * reach * progress, centerY + lateral * bird.sizeMultiplier, dir * (3.5 + bird.game.nextParticleRandom() * (4.0 + chargeRatio * 4.0)), (bird.game.nextParticleRandom() - 0.5) * 2.4, (bird.pigeonFeatherBurstUltimate ? Color.GOLD : Color.WHITE).deriveColor(0, 1, 1, 0.82)));
+    }
+  }
+  static emitNeutralChargeParticle(bird) {
+    let ratio = PigeonSpecials.neutralChargeRatio(bird.pigeonFeatherChargeFrames);
+    let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+    let radius = (20.0 + ratio * 22.0) * bird.sizeMultiplier;
+    bird.game.particles.push(new Particle(bird.bodyCenterX() + bird.facingDirection() * bird.bodyWidth() * 0.34 + Math.cos(angle) * radius, bird.bodyCenterY() + Math.sin(angle) * radius, -Math.cos(angle) * (0.8 + ratio * 1.4), -Math.sin(angle) * (0.8 + ratio * 1.4), (bird.pigeonFeatherBurstUltimate ? Color.GOLD : Color.web("#FFF59D")).deriveColor(0, 1, 1, 0.76)));
   }
   static side(bird, ultimate) {
     let dir = bird.horizontalInputDirection();
@@ -10464,7 +11138,7 @@ export class PigeonSpecials {
     Arrays.fill(bird.pigeonRushHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.pigeonRushTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.pigeonRushTimer));
     bird.vx = dir * PigeonSpecials.rushSpeed(bird);
     if (!bird.pigeonRushGrounded) {
       bird.vy = Math.min(bird.vy, ultimate ? 0.8 : 1.4);
@@ -10491,7 +11165,7 @@ export class PigeonSpecials {
     Arrays.fill(bird.pigeonFlutterHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.pigeonFlutterTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.pigeonFlutterTimer));
     bird.canDoubleJump = false;
     bird.vx = dir * (ultimate ? 3.2 : 2.2);
     bird.vy = ultimate ? -16.4 : -14.6;
@@ -10505,7 +11179,7 @@ export class PigeonSpecials {
     bird.pigeonScavengeTimer = Bird.PIGEON_SCAVENGE_MAX_HOLD_FRAMES + Bird.PIGEON_SCAVENGE_RELEASE_FRAMES;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.pigeonScavengeTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.pigeonScavengeTimer));
     bird.vx *= bird.pigeonScavengeAirborne ? 0.62 : 0.18;
     if (bird.pigeonScavengeAirborne) {
       bird.vy = Math.max(bird.vy, ultimate ? 7.5 : 6.5);
@@ -10561,7 +11235,7 @@ export class PigeonSpecials {
     Arrays.fill(bird.pigeonCoronationFinalHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.PIGEON_SEED_WAVE_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.PIGEON_SEED_WAVE_FRAMES));
     bird.vx *= 0.18;
     bird.vy = Math.min(bird.vy, -17.5);
     bird.canDoubleJump = false;
@@ -10571,6 +11245,11 @@ export class PigeonSpecials {
     bird.shieldStunFrames = 0;
     bird.blockCooldown = 0;
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 16.0);
+    for (let i = 0; i < bird.scaledParticleCount(48); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 4.0 + bird.game.nextParticleRandom() * 10.0;
+      bird.game.particles.push(new Particle(bird.pigeonCoronationX + Math.cos(angle) * (12.0 + bird.game.nextParticleRandom() * 42.0), bird.pigeonCoronationY + Math.sin(angle) * (12.0 + bird.game.nextParticleRandom() * 42.0), Math.cos(angle) * speed, Math.sin(angle) * speed - 4.0, (bird.game.nextParticleRandom() < 0.72 ? Color.web("#F4C76B") : Color.web("#FFF3C4")).deriveColor(0, 1, 1, 0.9)));
+    }
   }
   static reset(bird) {
     bird.pigeonFeatherBurstTimer = 0;
@@ -10635,6 +11314,13 @@ export class PigeonSpecials {
       other.vx += launchX;
       other.vy += launchY;
       bird.pigeonRushHit[other.playerIndex] = true;
+      for (let i = 0; i < 14; i++) {
+        let angle = bird.game.nextParticleRandom() * Math.PI * 2;
+        bird.game.particles.push(new Particle(other.x + 40, other.y + 40, Math.cos(angle) * (4 + bird.game.nextParticleRandom() * 6), Math.sin(angle) * (4 + bird.game.nextParticleRandom() * 6) - 2.8, bird.pigeonRushUltimate ? Color.GOLD.deriveColor(0, 1, 1, 0.82) : Color.web("#CFD8DC").deriveColor(0, 1, 1, 0.78)));
+      }
+    }
+    for (let i = 0; i < 3; i++) {
+      bird.game.particles.push(new Particle(bird.x + bird.bodyWidth() * (dir > 0 ? 0.2 : 0.8), bird.y + bird.bodyHeight() * 0.78 + (bird.game.nextParticleRandom() - 0.5) * 10, -dir * (1.6 + bird.game.nextParticleRandom() * 2.4), -1.4 - bird.game.nextParticleRandom() * 1.8, bird.pigeonRushUltimate ? Color.GOLD.deriveColor(0, 1, 1, 0.8) : Color.LIGHTGRAY.deriveColor(0, 1, 1, 0.62)));
     }
   }
   static handleFlutter(bird) {
@@ -10671,6 +11357,10 @@ export class PigeonSpecials {
       other.vy += launchY;
       bird.pigeonFlutterHit[other.playerIndex] = true;
     }
+    for (let i = 0; i < 4; i++) {
+      let angle = -Math.PI / 2 + (bird.game.nextParticleRandom() - 0.5) * 1.4;
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * 26, bird.bodyCenterY() + 18 + (bird.game.nextParticleRandom() - 0.5) * 18, Math.cos(angle) * (2.4 + bird.game.nextParticleRandom() * 3.2), Math.sin(angle) * (3.0 + bird.game.nextParticleRandom() * 5.0), bird.pigeonFlutterUltimate ? Color.GOLD.deriveColor(0, 1, 1, 0.85) : Color.web("#E3F2FD").deriveColor(0, 1, 1, 0.76)));
+    }
   }
   static handleScavenge(bird) {
     for (let i = 0; i < bird.pigeonScavengeHitCooldown.length; i++) {
@@ -10681,12 +11371,13 @@ export class PigeonSpecials {
       bird.pigeonScavengeHoldFrames++;
     } else {
       bird.pigeonScavengeTimer = Math.min(bird.pigeonScavengeTimer, Bird.PIGEON_SCAVENGE_RELEASE_FRAMES);
-      bird.attackAnimationTimer = Math.min(bird.attackAnimationTimer, Bird.PIGEON_SCAVENGE_RELEASE_FRAMES);
+      bird.attackAnimationTimer = Math.min(bird.attackAnimationTimer, poseFrames(bird, Bird.PIGEON_SCAVENGE_RELEASE_FRAMES, 'min'));
     }
     if (bird.pigeonScavengeAirborne && bird.isOnGround()) {
       bird.pigeonScavengeAirborne = false;
       bird.pigeonScavengeResolved = true;
       Arrays.fill(bird.pigeonScavengeHitCooldown, 0);
+      PigeonSpecials.emitDrillLandingParticles(bird);
     }
     if (!bird.pigeonScavengeAirborne && !bird.isOnGround()) {
       PigeonSpecials.reset(bird);
@@ -10699,6 +11390,7 @@ export class PigeonSpecials {
         let drillSpeed = bird.pigeonScavengeUltimate ? 19.5 : 17.5;
         bird.vy = Math.min(drillSpeed, Math.max(bird.vy + 1.15, bird.pigeonScavengeUltimate ? 8.0 : 7.0));
         PigeonSpecials.resolveAerialDrillHits(bird);
+        PigeonSpecials.emitAerialDrillParticles(bird);
       } else {
         bird.vy = Math.min(bird.vy, bird.pigeonScavengeUltimate ? 13.0 : 11.5);
       }
@@ -10707,6 +11399,9 @@ export class PigeonSpecials {
       bird.vy = Math.min(bird.vy, 0.0);
       if (holding) {
         PigeonSpecials.resolveGroundCrackHits(bird);
+        if ((bird.pigeonScavengeHoldFrames % 3) === 0) {
+          PigeonSpecials.emitGroundCrackParticles(bird);
+        }
       }
     }
   }
@@ -10777,6 +11472,27 @@ export class PigeonSpecials {
       bird.pigeonScavengeHitCooldown[index] = frames;
     }
   }
+  static emitAerialDrillParticles(bird) {
+    for (let i = 0; i < 2; i++) {
+      let angle = bird.pigeonScavengeHoldFrames * 0.72 + i * Math.PI;
+      let radius = (12.0 + bird.game.nextParticleRandom() * 10.0) * bird.sizeMultiplier;
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(angle) * radius, bird.bodyBottomY() + 12.0 * bird.sizeMultiplier + Math.sin(angle) * radius * 0.35, Math.cos(angle) * 1.8, -1.0 - bird.game.nextParticleRandom() * 1.6, (bird.pigeonScavengeUltimate ? Color.GOLD : Color.web("#D7CCC8")).deriveColor(0, 1, 1, 0.78)));
+    }
+  }
+  static emitGroundCrackParticles(bird) {
+    let reach = PigeonSpecials.groundCrackReachForHold(bird.pigeonScavengeHoldFrames) * bird.sizeMultiplier;
+    for (let side of [-1, 1]) {
+      let distance = reach * (0.48 + bird.game.nextParticleRandom() * 0.48);
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + side * distance, bird.bodyBottomY() - 5.0 * bird.sizeMultiplier, side * (0.7 + bird.game.nextParticleRandom() * 1.3), -1.5 - bird.game.nextParticleRandom() * 2.0, (bird.pigeonScavengeUltimate ? Color.GOLD : Color.web("#8D6E63")).deriveColor(0, 1, 1, 0.76)));
+    }
+  }
+  static emitDrillLandingParticles(bird) {
+    for (let i = 0; i < bird.scaledParticleCount(18); i++) {
+      let direction = bird.game.nextParticleRandom() < 0.5 ? -1.0 : 1.0;
+      let speed = 1.5 + bird.game.nextParticleRandom() * 4.0;
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + direction * bird.game.nextParticleRandom() * 22.0, bird.bodyBottomY() - 6.0, direction * speed, -1.2 - bird.game.nextParticleRandom() * 3.2, (bird.pigeonScavengeUltimate ? Color.GOLD : Color.web("#A1887F")).deriveColor(0, 1, 1, 0.82)));
+    }
+  }
   static handleCoronation(bird) {
     if (bird.health <= 0) {
       PigeonSpecials.resetCoronation(bird);
@@ -10796,9 +11512,17 @@ export class PigeonSpecials {
       let ascentSpeed = -15.5 + 8.0 * ascentProgress;
       bird.vy = Math.min(bird.vy, ascentSpeed);
       bird.vx *= 0.82;
-      bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 3);
+      bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 3));
     } else {
       bird.vx *= 0.92;
+    }
+    for (let i = 0; i < bird.scaledParticleCount(3); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let shellRadius = radius * (0.93 + bird.game.nextParticleRandom() * 0.13);
+      let seedX = bird.pigeonCoronationX + Math.cos(angle) * shellRadius;
+      let seedY = bird.pigeonCoronationY + Math.sin(angle) * shellRadius * Bird.PIGEON_SEED_WAVE_VERTICAL_SCALE;
+      let speed = 2.8 + bird.game.nextParticleRandom() * 5.4;
+      bird.game.particles.push(new Particle(seedX, seedY, Math.cos(angle) * speed, Math.sin(angle) * speed * 0.45 - 1.8, (i % 3 === 0 ? Color.web("#FFF8DC") : Color.web("#D9A441")).deriveColor(0, 1, 1, 0.82)));
     }
     for (let other of bird.game.players) {
       if (!bird.canDamageTarget(other)) { continue; }
@@ -10821,7 +11545,15 @@ export class PigeonSpecials {
       other.vy += launchY;
       other.applyStun(20);
       let isKill = other.health <= 0 && oldHealth > 0;
+      PigeonSpecials.emitCoronationHitParticles(bird, other, 22, Color.web("#FFD166"));
       bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 14.0);
+    }
+  }
+  static emitCoronationHitParticles(bird, other, requested, color) {
+    for (let i = 0; i < bird.scaledParticleCount(requested); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 2.0 + bird.game.nextParticleRandom() * 5.5;
+      bird.game.particles.push(new Particle(other.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * other.bodyWidth() * 0.5, other.bodyCenterY() + (bird.game.nextParticleRandom() - 0.5) * other.bodyHeight() * 0.5, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.4, color.deriveColor(0, 1, 1, 0.76)));
     }
   }
   static rushSpeed(bird) {
@@ -10915,7 +11647,7 @@ export class PterodactylSpecials {
       } })();
       if (input === 'UP') { state.upUsed = true; }
     }
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 12);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
     if (state.phase === PterodactylSpecials.WINDUP && bird.isOnGround()) { bird.vy = -10; }
   }
   static reset(bird, full) {
@@ -10945,7 +11677,7 @@ export class PterodactylSpecials {
       return;
     }
     state.elapsed++;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 2);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 2));
     switch (state.phase) {
       case PterodactylSpecials.GUST: {
         {
@@ -11100,7 +11832,7 @@ export class PterodactylSpecials {
     state.ultimate = false;
     state.groundLaunch = false;
     bird.specialCooldown = bird.specialMaxCooldown = 70;
-    bird.attackAnimationTimer = 23;
+    bird.attackAnimationTimer = poseFrames(bird, 23, 'set');
   }
 }
 
@@ -11142,7 +11874,7 @@ export class RaptorSpecials {
     bird.raptorEggCharging = true;
     bird.raptorEggChargeFrames = 0;
     bird.raptorCryUltimate = ultimate;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 2);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 2));
     let eagle = RaptorSpecials.usesEagleProfile(bird);
     bird.vx *= eagle ? 0.58 : 0.68;
     if (!bird.isOnGround()) {
@@ -11162,7 +11894,7 @@ export class RaptorSpecials {
     bird.raptorRushChargeFrames = 0;
     bird.raptorRushChargeRatio = 0.0;
     Arrays.fill(bird.raptorRushHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 2);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 2));
     bird.vx *= 0.45;
     if (bird.raptorRushGrounded) {
       bird.vy = Math.min(bird.vy, 0.0);
@@ -11189,7 +11921,7 @@ export class RaptorSpecials {
     bird.raptorClimbUltimate = ultimate;
     bird.raptorClimbTimer = eagle ? (ultimate ? Bird.EAGLE_CLIMB_ULTIMATE_FRAMES : Bird.EAGLE_CLIMB_FRAMES) : (ultimate ? Bird.FALCON_CLIMB_ULTIMATE_FRAMES : Bird.FALCON_CLIMB_FRAMES);
     Arrays.fill(bird.raptorClimbHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.raptorClimbTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.raptorClimbTimer));
     bird.canDoubleJump = false;
     bird.vx = dir * (eagle ? (ultimate ? 3.8 : 3.1) : (ultimate ? 6.3 : 5.5));
     bird.vy = eagle ? (ultimate ? -17.4 : -14.4) : (ultimate ? -16.2 : -14.2);
@@ -11209,8 +11941,18 @@ export class RaptorSpecials {
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 20 : 16);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 11 : 9);
     let trailCount = bird.scaledParticleCount(ultimate ? 140 : 100);
+    for (let i = 0; i < trailCount; i++) {
+      let angle = Math.atan2(bird.vy, bird.vx) + Math.PI;
+      let dist = i * 10;
+      bird.game.particles.push(new Particle(bird.x + 40 + Math.cos(angle) * dist, bird.y + 40 + Math.sin(angle) * dist, 0, 0, Color.CRIMSON.deriveColor(0, 1, 1, 1.0 - i / trailCount)));
+    }
     let predictX = bird.x + bird.vx * 40;
     let warningCount = bird.scaledParticleCount(31);
+    for (let i = 0; i < warningCount; i++) {
+      let progress = warningCount === 1 ? 0.0 : (i / (warningCount - 1));
+      let laneOffset = -15.0 + progress * 30.0;
+      bird.game.particles.push(new Particle(predictX + laneOffset * 60.0, 2400 - 20, 0, -5 - bird.game.nextParticleRandom() * 8, Color.ORANGERED.brighter()));
+    }
     if (grounded) {
       bird.vy = ultimate ? -12 : -8;
       bird.vx *= ultimate ? 0.45 : 0.35;
@@ -11220,7 +11962,7 @@ export class RaptorSpecials {
       bird.vx *= ultimate ? 0.82 : 0.7;
       bird.eagleDiveCountdown = 0;
     }
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 16);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 16));
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     bird.shieldStunFrames = 0;
@@ -11237,6 +11979,12 @@ export class RaptorSpecials {
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 16 : 12);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 9 : 7);
     let trailCount = bird.scaledParticleCount(ultimate ? 110 : 78);
+    for (let i = 0; i < trailCount; i++) {
+      let angle = Math.atan2(bird.vy, bird.vx) + Math.PI;
+      let dist = i * 7.5;
+      let c = i % 2 === 0 ? Color.web("#FF7043") : Color.web("#FFE082");
+      bird.game.particles.push(new Particle(bird.x + 40 + Math.cos(angle) * dist, bird.y + 40 + Math.sin(angle) * dist, 0, 0, c.deriveColor(0, 1, 1, 1.0 - i / trailCount)));
+    }
     if (grounded) {
       bird.vy = ultimate ? -11 : -8;
       bird.vx *= ultimate ? 0.55 : 0.45;
@@ -11246,7 +11994,7 @@ export class RaptorSpecials {
       bird.vx += (bird.facingRight ? 1 : -1) * (ultimate ? 12 : 8);
       bird.eagleDiveCountdown = 0;
     }
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 14);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 14));
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     bird.shieldStunFrames = 0;
@@ -11371,7 +12119,7 @@ export class RaptorSpecials {
     bird.eagleSkySovereignDiveStartY = Math.max(45.0, bird.eagleSkySovereignTargetY - 560.0);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 28);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 28));
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     bird.shieldStunFrames = 0;
@@ -11381,6 +12129,11 @@ export class RaptorSpecials {
     bird.x = bird.eagleSkySovereignTargetX - bird.bodyWidth() * 0.5;
     bird.y = Math.max(45.0, bird.eagleSkySovereignTargetY - 360.0);
     bird.canDoubleJump = true;
+    for (let i = 0; i < bird.scaledParticleCount(58); i++) {
+      let angle = -Math.PI / 2.0 + (bird.game.nextParticleRandom() - 0.5) * 1.9;
+      let speed = 4.0 + bird.game.nextParticleRandom() * 10.0;
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * bird.bodyWidth(), bird.bodyCenterY() + (bird.game.nextParticleRandom() - 0.5) * bird.bodyHeight() * 0.4, Math.cos(angle) * speed, Math.sin(angle) * speed, Color.GOLD.deriveColor(0, 1, 1, 0.9)));
+    }
   }
   static resetSkySovereign(bird) {
     bird.eagleSkySovereignActive = false;
@@ -11414,7 +12167,7 @@ export class RaptorSpecials {
     Arrays.fill(bird.falconTerminalVelocityHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.FALCON_TERMINAL_VELOCITY_WARNING_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.FALCON_TERMINAL_VELOCITY_WARNING_FRAMES));
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     bird.shieldStunFrames = 0;
@@ -11426,6 +12179,11 @@ export class RaptorSpecials {
     bird.canDoubleJump = true;
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 10);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 10.0);
+    for (let i = 0; i < bird.scaledParticleCount(42); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 3.0 + bird.game.nextParticleRandom() * 8.0;
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(angle) * (10.0 + bird.game.nextParticleRandom() * 30.0), bird.bodyCenterY() + Math.sin(angle) * (10.0 + bird.game.nextParticleRandom() * 30.0), Math.cos(angle) * speed, Math.sin(angle) * speed - 1.2, Color.web("#FFCC80").deriveColor(0, 1, 1, 0.86)));
+    }
   }
   static resetTerminalVelocity(bird) {
     bird.falconTerminalVelocityActive = false;
@@ -11468,10 +12226,11 @@ export class RaptorSpecials {
     bird.vx = 0.0;
     bird.vy = 0.0;
     bird.canDoubleJump = true;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 8);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 8));
     if ((bird.eagleSkySovereignTimer & 7) === 0) {
-      let angle = 0.5 * Math.PI * 2.0;
-      let dist = 32.0 + 0.5 * Bird.EAGLE_SKY_SOVEREIGN_RADIUS * 0.9;
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let dist = 32.0 + bird.game.nextParticleRandom() * Bird.EAGLE_SKY_SOVEREIGN_RADIUS * 0.9;
+      bird.game.particles.push(new Particle(bird.eagleSkySovereignTargetX + Math.cos(angle) * dist, bird.eagleSkySovereignTargetY + Math.sin(angle) * dist * 0.62, Math.cos(angle) * 0.4, -1.4 - bird.game.nextParticleRandom() * 1.2, Color.web("#FFF59D").deriveColor(0, 1, 1, 0.58)));
     }
     let elapsed = Bird.EAGLE_SKY_SOVEREIGN_TARGET_FRAMES - bird.eagleSkySovereignTimer;
     let releaseRequested = elapsed >= Bird.EAGLE_SKY_SOVEREIGN_RELEASE_LOCK_FRAMES && !bird.specialHeld();
@@ -11487,9 +12246,13 @@ export class RaptorSpecials {
     bird.y = bird.eagleSkySovereignDiveStartY;
     bird.vx = 0.0;
     bird.vy = 0.0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.EAGLE_SKY_SOVEREIGN_DIVE_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.EAGLE_SKY_SOVEREIGN_DIVE_FRAMES));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 16.0);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 5);
+    for (let i = 0; i < bird.scaledParticleCount(36); i++) {
+      let spread = (bird.game.nextParticleRandom() - 0.5) * 95.0;
+      bird.game.particles.push(new Particle(bird.eagleSkySovereignTargetX + spread, bird.eagleSkySovereignTargetY - 210.0 - bird.game.nextParticleRandom() * 80.0, -spread * 0.018, 6.0 + bird.game.nextParticleRandom() * 8.0, Color.GOLD.deriveColor(0, 1, 1, 0.82)));
+    }
   }
   static handleSkySovereignDive(bird) {
     if (bird.eagleSkySovereignTimer <= 0) {
@@ -11503,7 +12266,10 @@ export class RaptorSpecials {
     bird.y = bird.eagleSkySovereignDiveStartY + (targetY - bird.eagleSkySovereignDiveStartY) * eased;
     bird.vx = 0.0;
     bird.vy = 0.0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 3);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 3));
+    if ((bird.eagleSkySovereignTimer & 1) === 0) {
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * 32.0, bird.bodyCenterY() - 24.0, (bird.game.nextParticleRandom() - 0.5) * 3.0, -3.5 - bird.game.nextParticleRandom() * 3.0, Color.web("#FFFDE7").deriveColor(0, 1, 1, 0.76)));
+    }
   }
   static resolveSkySovereignImpact(bird) {
     if (bird.eagleSkySovereignHitResolved) {
@@ -11546,12 +12312,14 @@ export class RaptorSpecials {
       let safeDistance = Math.max(1.0, distance);
       other.vx += launchDir * (sweetspot ? 14.0 : 9.0) + dx / safeDistance * (sweetspot ? 3.0 : 1.6);
       other.vy -= sweetspot ? 16.0 : 10.5;
+      RaptorSpecials.emitSkySovereignImpactParticles(bird, other.bodyCenterX(), other.bodyCenterY(), sweetspot ? 34 : 20, sweetspot ? Color.GOLD : Color.web("#FFF59D"));
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 34.0 : 18.0);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, hitAny ? 12 : 6);
     if (!hitAny) {
       bird.applySpecialLandingLag(Bird.EAGLE_SKY_SOVEREIGN_MISS_LANDING_LAG_FRAMES);
     }
+    RaptorSpecials.emitSkySovereignImpactParticles(bird, bird.eagleSkySovereignTargetX, bird.eagleSkySovereignTargetY, hitAny ? 84 : 48, Color.GOLD);
     RaptorSpecials.resetSkySovereign(bird);
   }
   static nearestSkySovereignTarget(bird) {
@@ -11580,6 +12348,13 @@ export class RaptorSpecials {
     bird.eagleSkySovereignTargetX = clamp(bird.eagleSkySovereignTargetX, 90.0, 6000 - 90.0);
     bird.eagleSkySovereignTargetY = clamp(bird.eagleSkySovereignTargetY, 120.0, 3000 - 140.0);
   }
+  static emitSkySovereignImpactParticles(bird, centerX, centerY, requested, color) {
+    for (let i = 0; i < bird.scaledParticleCount(requested); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 4.0 + bird.game.nextParticleRandom() * 12.0;
+      bird.game.particles.push(new Particle(centerX + Math.cos(angle) * (8.0 + bird.game.nextParticleRandom() * 28.0), centerY + Math.sin(angle) * (8.0 + bird.game.nextParticleRandom() * 28.0), Math.cos(angle) * speed, Math.sin(angle) * speed - 3.2, color.deriveColor(0, 1, 1, 0.82)));
+    }
+  }
   static handleTerminalVelocity(bird) {
     if (bird.health <= 0 || bird.type !== 'FALCON') {
       RaptorSpecials.resetTerminalVelocity(bird);
@@ -11596,16 +12371,17 @@ export class RaptorSpecials {
     bird.y = bird.falconTerminalVelocityStartY - bird.bodyHeight() * 0.5;
     bird.vx = 0.0;
     bird.vy = 0.0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 4);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 4));
     if ((bird.falconTerminalVelocityTimer & 3) === 0) {
-      let t = 0.5;
+      let t = bird.game.nextParticleRandom();
       let x = bird.falconTerminalVelocityStartX + (bird.falconTerminalVelocityEndX - bird.falconTerminalVelocityStartX) * t;
       let y = bird.falconTerminalVelocityStartY + (bird.falconTerminalVelocityEndY - bird.falconTerminalVelocityStartY) * t;
+      bird.game.particles.push(new Particle(x, y, (bird.game.nextParticleRandom() - 0.5) * 1.8, -1.6 - bird.game.nextParticleRandom() * 1.8, Color.web("#FFE0B2").deriveColor(0, 1, 1, 0.62)));
     }
     if (bird.falconTerminalVelocityTimer <= 0) {
       bird.falconTerminalVelocityStriking = true;
       bird.falconTerminalVelocityTimer = Bird.FALCON_TERMINAL_VELOCITY_STRIKE_FRAMES;
-      bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.FALCON_TERMINAL_VELOCITY_STRIKE_FRAMES);
+      bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.FALCON_TERMINAL_VELOCITY_STRIKE_FRAMES));
       bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 16.0);
       bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 4);
     }
@@ -11620,8 +12396,11 @@ export class RaptorSpecials {
     bird.y = bird.falconTerminalVelocityStartY + (bird.falconTerminalVelocityEndY - bird.falconTerminalVelocityStartY) * progress - bird.bodyHeight() * 0.5;
     bird.vx = bird.falconTerminalVelocityDirection * 34.0;
     bird.vy = 18.0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 2);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 2));
     RaptorSpecials.applyTerminalVelocityHits(bird);
+    for (let i = 0; i < bird.scaledParticleCount(5); i++) {
+      bird.game.particles.push(new Particle(bird.bodyCenterX() - bird.falconTerminalVelocityDirection * (16.0 + bird.game.nextParticleRandom() * 42.0), bird.bodyCenterY() + (bird.game.nextParticleRandom() - 0.5) * 18.0, -bird.falconTerminalVelocityDirection * (5.0 + bird.game.nextParticleRandom() * 8.0), -1.0 - bird.game.nextParticleRandom() * 2.5, Color.web("#FF7043").deriveColor(0, 1, 1, 0.78)));
+    }
   }
   static finishTerminalVelocity(bird) {
     bird.x = bird.falconTerminalVelocityEndX - bird.bodyWidth() * 0.5;
@@ -11667,6 +12446,7 @@ export class RaptorSpecials {
       other.vy -= sweetspot ? 14.0 : 8.0;
       bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, sweetspot ? 30.0 : 18.0);
       bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, sweetspot ? 10 : 6);
+      RaptorSpecials.emitTerminalVelocityHitParticles(bird, other.bodyCenterX(), other.bodyCenterY(), sweetspot ? 34 : 18, sweetspot ? Color.web("#FFF59D") : Color.web("#FFAB91"));
     }
   }
   static selectTerminalVelocityTarget(bird, dir) {
@@ -11720,6 +12500,13 @@ export class RaptorSpecials {
     let closestY = ay + (by - ay) * t;
     return Math.hypot(px - closestX, py - closestY);
   }
+  static emitTerminalVelocityHitParticles(bird, centerX, centerY, requested, color) {
+    for (let i = 0; i < bird.scaledParticleCount(requested); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 3.5 + bird.game.nextParticleRandom() * 9.0;
+      bird.game.particles.push(new Particle(centerX + (bird.game.nextParticleRandom() - 0.5) * 28.0, centerY + (bird.game.nextParticleRandom() - 0.5) * 28.0, Math.cos(angle) * speed + bird.falconTerminalVelocityDirection * 3.0, Math.sin(angle) * speed - 2.0, color.deriveColor(0, 1, 1, 0.82)));
+    }
+  }
   static handleEggCharge(bird, specialHeld) {
     let eagle = RaptorSpecials.usesEagleProfile(bird);
     let directionInput = bird.horizontalInputDirection();
@@ -11731,7 +12518,7 @@ export class RaptorSpecials {
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, eagle ? 1.5 : 1.0);
     }
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 2);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 2));
     let aiCharge = bird.playerIndex >= 0 && bird.playerIndex < bird.game.isAI.length && bird.game.isAI[bird.playerIndex];
     let aiLevel = aiCharge ? bird.game.getCpuLevel(bird.playerIndex) : 1;
     let aiGoal = Math.min(Bird.RAPTOR_EGG_MAX_CHARGE_FRAMES, 12 + Math.max(1, aiLevel) * 4);
@@ -11754,7 +12541,7 @@ export class RaptorSpecials {
     bird.raptorEggChargeFrames = 0;
     bird.raptorCryTimer = eagle ? (bird.raptorCryUltimate ? Bird.EAGLE_CRY_ULTIMATE_FRAMES : Bird.EAGLE_CRY_FRAMES) : (bird.raptorCryUltimate ? Bird.FALCON_CRY_ULTIMATE_FRAMES : Bird.FALCON_CRY_FRAMES);
     bird.raptorCryReuseTimer = RaptorSpecials.cryReuseFrames(bird, bird.raptorCryUltimate);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.raptorCryTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.raptorCryTimer));
     let originX = bird.bodyCenterX() + dir * bird.bodyWidth() * 0.48;
     let originY = bird.bodyCenterY() - 7.0 * bird.sizeMultiplier;
     let baseSpeed = (eagle ? 13.2 : 15.2) * (1.0 + chargeRatio * 0.12);
@@ -11769,7 +12556,12 @@ export class RaptorSpecials {
       bird.raptorEggPower[slot] = chargeRatio;
       bird.raptorEggLife[slot] = eagle ? 84 : 76;
     }
-    let shell = color;
+    let shell = eagle ? Color.web("#FFF1B8") : Color.web("#FFE0A3");
+    for (let i = 0; i < bird.scaledParticleCount(12 + eggCount * 3); i++) {
+      let spread = (bird.game.nextParticleRandom() - 0.5) * 1.4;
+      let speed = 2.0 + bird.game.nextParticleRandom() * 4.0;
+      bird.game.particles.push(new Particle(originX, originY, dir * Math.cos(spread) * speed, Math.sin(spread) * speed, shell.deriveColor(0, 1, 1, 0.78)));
+    }
   }
   static allocateEggSlot(bird) {
     let oldestSlot = 0;
@@ -11831,6 +12623,7 @@ export class RaptorSpecials {
       let dir = bird.raptorEggVX[egg] >= 0.0 ? 1 : -1;
       other.vx += dir * ((eagle ? 4.7 : 4.2) + power * (eagle ? 2.2 : 2.6));
       other.vy -= (eagle ? 3.8 : 3.3) + power * (eagle ? 1.8 : 2.1);
+      RaptorSpecials.emitEggBreakParticles(bird, egg, eagle);
       return true;
     }
     return false;
@@ -11842,10 +12635,19 @@ export class RaptorSpecials {
     let radius = 8.0 * bird.sizeMultiplier;
     for (let platform of bird.game.platforms) {
       if (bird.raptorEggX[egg] >= platform.x - radius && bird.raptorEggX[egg] <= platform.x + platform.w + radius && previousY <= platform.y + radius && bird.raptorEggY[egg] >= platform.y - radius && bird.raptorEggY[egg] <= platform.y + platform.h + radius) {
+        RaptorSpecials.emitEggBreakParticles(bird, egg, RaptorSpecials.usesEagleProfile(bird));
         return true;
       }
     }
     return false;
+  }
+  static emitEggBreakParticles(bird, egg, eagle) {
+    let shell = eagle ? Color.web("#FFF0B3") : Color.web("#FFD59A");
+    for (let i = 0; i < bird.scaledParticleCount(9); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 1.8 + bird.game.nextParticleRandom() * 4.2;
+      bird.game.particles.push(new Particle(bird.raptorEggX[egg], bird.raptorEggY[egg], Math.cos(angle) * speed, Math.sin(angle) * speed - 1.0, shell.deriveColor(0, 1, 1, 0.84)));
+    }
   }
   static handleRushCharge(bird, specialHeld) {
     let eagle = RaptorSpecials.usesEagleProfile(bird);
@@ -11858,7 +12660,7 @@ export class RaptorSpecials {
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, eagle ? 1.2 : 0.7);
     }
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 2);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 2));
     let aiCharge = bird.playerIndex >= 0 && bird.playerIndex < bird.game.isAI.length && bird.game.isAI[bird.playerIndex];
     let aiLevel = aiCharge ? bird.game.getCpuLevel(bird.playerIndex) : 1;
     let aiGoal = Math.min(Bird.RAPTOR_RUSH_MAX_CHARGE_FRAMES, 10 + Math.max(1, aiLevel) * 3);
@@ -11879,7 +12681,7 @@ export class RaptorSpecials {
     bird.raptorRushTimer = baseFrames + bonusFrames + (bird.raptorRushUltimate ? (eagle ? 2 : 1) : 0);
     bird.raptorRushReuseTimer = RaptorSpecials.rushReuseFrames(bird, bird.raptorRushUltimate) + Math.trunc(Math.round(bird.raptorRushChargeRatio * 12.0));
     Arrays.fill(bird.raptorRushHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.raptorRushTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.raptorRushTimer));
     let dir = bird.raptorRushDirection === 0 ? bird.facingDirection() : bird.raptorRushDirection;
     bird.vx = dir * RaptorSpecials.rushSpeed(bird);
     if (bird.raptorRushGrounded) {
@@ -11898,7 +12700,11 @@ export class RaptorSpecials {
       return;
     }
     let dir = bird.facingDirection();
-    let particleColor = color;
+    let particleColor = eagle ? Color.web("#F0C766") : Color.web("#FFB56E");
+    for (let i = 0; i < 2; i++) {
+      let spread = (bird.game.nextParticleRandom() - 0.5) * (eagle ? 16.0 : 10.0);
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + dir * (28 + bird.game.nextParticleRandom() * 20), bird.bodyCenterY() - 8 + spread, dir * (2.6 + bird.game.nextParticleRandom() * 2.4), spread * 0.08, particleColor.deriveColor(0, 1, 1, 0.76)));
+    }
   }
   static handleRush(bird) {
     let dir = bird.raptorRushDirection === 0 ? bird.facingDirection() : bird.raptorRushDirection;
@@ -11934,7 +12740,11 @@ export class RaptorSpecials {
       other.vx += dir * (sweetspot ? 13.0 : eagle ? 10.8 : 8.8) * launchScale;
       other.vy -= (sweetspot ? 12.2 : eagle ? 9.4 : 8.6) * launchScale;
       bird.raptorRushHit[other.playerIndex] = true;
-      let spark = color;
+      let spark = sweetspot ? Color.web("#FFF0A6") : eagle ? Color.web("#E7B653") : Color.web("#FF9F68");
+      for (let i = 0; i < (sweetspot ? 18 : 12); i++) {
+        let angle = bird.game.nextParticleRandom() * Math.PI * 2;
+        bird.game.particles.push(new Particle(other.x + 40, other.y + 40, Math.cos(angle) * (3 + bird.game.nextParticleRandom() * 5), Math.sin(angle) * (3 + bird.game.nextParticleRandom() * 5) - 2, spark));
+      }
     }
   }
   static handleClimb(bird) {
@@ -11972,7 +12782,11 @@ export class RaptorSpecials {
       other.vx += launchDir * (sweetspot ? 8.0 : eagle ? 6.2 : 5.6);
       other.vy -= sweetspot ? 10.2 : eagle ? 8.8 : 7.8;
       bird.raptorClimbHit[other.playerIndex] = true;
-      let spark = color;
+      let spark = eagle ? Color.web("#F3D37D") : sweetspot ? Color.web("#FFF0A6") : Color.web("#FFB86F");
+      for (let i = 0; i < (sweetspot ? 16 : 10); i++) {
+        let angle = -Math.PI / 2 + (bird.game.nextParticleRandom() - 0.5) * 1.3;
+        bird.game.particles.push(new Particle(other.x + 40, other.y + 40, Math.cos(angle) * (4 + bird.game.nextParticleRandom() * 5), Math.sin(angle) * (7 + bird.game.nextParticleRandom() * 7), spark));
+      }
     }
   }
   static rushSpeed(bird) {
@@ -12142,7 +12956,7 @@ export class RavenSpecials {
       return;
     }
     if (RavenSpecials.active(bird)) {
-      bird.attackAnimationTimer = 0;
+      bird.attackAnimationTimer = poseFrames(bird, 0, 'set');
     }
     RavenSpecials.reset(bird, false);
   }
@@ -12215,7 +13029,7 @@ export class RazorbillSpecials {
     bird.razorbillStormReuseTimer = ultimate ? 44 : Bird.RAZORBILL_NEUTRAL_REUSE_FRAMES;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 14);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 14));
     bird.vx *= 0.52;
     bird.vy = Math.min(bird.vy, ultimate ? -1.4 : -0.85);
     Arrays.fill(bird.razorbillStormHitCooldown, 0);
@@ -12239,10 +13053,11 @@ export class RazorbillSpecials {
     bird.razorbillDashVY = -verticalSpeed;
     bird.vx *= 0.25;
     bird.vy *= 0.35;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.RAZORBILL_DASH_STARTUP_FRAMES + 3);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.RAZORBILL_DASH_STARTUP_FRAMES + 3));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 12 : 7);
     let trailReach = (ultimate ? 220.0 : 180.0) * bird.sizeMultiplier;
     let trailRise = trailReach * bird.razorbillDashVY / Math.max(1.0, Math.abs(bird.razorbillDashVX));
+    RazorbillSpecials.emitSlashTrail(bird, bird.bodyCenterX() - dir * 40.0 * bird.sizeMultiplier, bird.bodyCenterY(), bird.bodyCenterX() + dir * trailReach, bird.bodyCenterY() + trailRise, ultimate ? 32 : 22, ultimate ? Color.GOLD.brighter() : Color.web("#80DEEA"));
   }
   static up(bird, ultimate) {
     let dir = bird.horizontalInputDirection();
@@ -12255,7 +13070,7 @@ export class RazorbillSpecials {
     bird.razorbillShearTimer = ultimate ? Bird.RAZORBILL_SHEAR_FRAMES + 8 : Bird.RAZORBILL_SHEAR_FRAMES;
     bird.razorbillShearUltimate = ultimate;
     Arrays.fill(bird.razorbillShearHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 12);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
     bird.canDoubleJump = true;
     let centerX = bird.bodyCenterX();
     let centerY = bird.bodyCenterY();
@@ -12263,6 +13078,7 @@ export class RazorbillSpecials {
     let endY = centerY - (ultimate ? 188.0 : 145.0) * bird.sizeMultiplier;
     bird.vx = bird.vx * 0.28 + dir * (ultimate ? 10.5 : 8.6) * bird.speedMultiplier;
     bird.vy = -Math.max(15.0, (ultimate ? 20.6 : 17.2) * bird.speedMultiplier);
+    RazorbillSpecials.emitSlashTrail(bird, centerX - dir * 8.0 * bird.sizeMultiplier, centerY + 20.0 * bird.sizeMultiplier, endX, endY, ultimate ? 30 : 20, ultimate ? Color.GOLD.brighter() : Color.web("#B2EBF2"));
   }
   static counter(bird, ultimate) {
     bird.razorbillCounterTimer = ultimate ? Bird.RAZORBILL_COUNTER_WINDOW_FRAMES + 8 : Bird.RAZORBILL_COUNTER_WINDOW_FRAMES;
@@ -12274,11 +13090,12 @@ export class RazorbillSpecials {
     bird.razorbillCounterAttemptActive = true;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.razorbillCounterTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.razorbillCounterTimer));
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     bird.vx *= 0.35;
     bird.vy *= 0.55;
+    RazorbillSpecials.emitSlashBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), bird.facingDirection(), ultimate ? Color.GOLD : Color.web("#ECEFF1"), ultimate ? 22 : 14);
   }
   static counterWindowActive(bird) {
     return bird.type === 'RAZORBILL' && bird.health > 0 && bird.razorbillCounterTimer > 0 && bird.razorbillCounterAttemptActive && !bird.razorbillCountered;
@@ -12293,7 +13110,7 @@ export class RazorbillSpecials {
     bird.razorbillCounterTimer = 0;
     bird.razorbillCounterWhiffTimer = 0;
     bird.razorbillCounterBurstTimer = ultimate ? Bird.RAZORBILL_COUNTER_BURST_FRAMES + 5 : Bird.RAZORBILL_COUNTER_BURST_FRAMES;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.razorbillCounterBurstTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.razorbillCounterBurstTimer));
     bird.stunTime = 0.0;
     bird.knockdownTimer = 0;
     bird.isBlocking = false;
@@ -12316,6 +13133,7 @@ export class RazorbillSpecials {
     attacker.vx += dir * (ultimate ? 13.0 : 9.2) * RazorbillSpecials.SPECIAL_KNOCKBACK_MULTIPLIER;
     attacker.vy -= (ultimate ? 10.2 : 7.0) * RazorbillSpecials.SPECIAL_KNOCKBACK_MULTIPLIER;
     attacker.applyStun(ultimate ? 42 : 28);
+    RazorbillSpecials.emitSlashBurst(bird, attacker.bodyCenterX(), attacker.bodyCenterY(), dir, ultimate ? Color.GOLD.brighter() : Color.web("#ECEFF1"), ultimate ? 42 : 28);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 18 : 12);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 8 : 5);
     return true;
@@ -12338,7 +13156,28 @@ export class RazorbillSpecials {
     if (other.health <= 0 && oldHealth > 0) {
       bird.game.eliminations[bird.playerIndex]++;
     }
+    RazorbillSpecials.emitSlashBurst(bird, other.bodyCenterX(), other.bodyCenterY(), Math.sign(launchX), ultimate ? Color.GOLD : Color.web("#80DEEA"), ultimate ? 18 : 12);
     return dealt;
+  }
+  static emitSlashTrail(bird, x1, y1, x2, y2, count, color) {
+    let particles = bird.scaledParticleCount(count);
+    for (let i = 0; i < particles; i++) {
+      let t = bird.game.nextParticleRandom();
+      let px = x1 + (x2 - x1) * t;
+      let py = y1 + (y2 - y1) * t;
+      let angle = Math.atan2(y2 - y1, x2 - x1) + Math.PI * 0.5 + (bird.game.nextParticleRandom() - 0.5) * 0.75;
+      let speed = 2.5 + bird.game.nextParticleRandom() * 6.5;
+      bird.game.particles.push(new Particle(px, py, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.6, color.deriveColor(0, 1, 1, 0.78)));
+    }
+  }
+  static emitSlashBurst(bird, cx, cy, dir, color, count) {
+    let baseAngle = dir === 0.0 ? 0.0 : (dir > 0.0 ? 0.0 : Math.PI);
+    let particles = bird.scaledParticleCount(count);
+    for (let i = 0; i < particles; i++) {
+      let angle = baseAngle + (bird.game.nextParticleRandom() - 0.5) * 1.7;
+      let speed = 4.5 + bird.game.nextParticleRandom() * 9.5;
+      bird.game.particles.push(new Particle(cx + (bird.game.nextParticleRandom() - 0.5) * 18.0, cy + (bird.game.nextParticleRandom() - 0.5) * 18.0, Math.cos(angle) * speed, Math.sin(angle) * speed - 2.5, color.deriveColor(0, 1, 1, 0.82)));
+    }
   }
   static active(bird) {
     return bird.razorbillStormTimer > 0 || bird.bladeStormFrames > 0 || bird.razorbillShearTimer > 0 || bird.razorbillCounterTimer > 0 || bird.razorbillCounterBurstTimer > 0 || bird.razorbillCounterWhiffTimer > 0 || bird.razorbillGuillotineTimer > 0;
@@ -12433,12 +13272,18 @@ export class RazorbillSpecials {
     RazorbillSpecials.setGuillotineChainLine(bird, 0);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.RAZORBILL_GUILLOTINE_WINDUP_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.RAZORBILL_GUILLOTINE_WINDUP_FRAMES));
     bird.vx *= 0.08;
     bird.vy = Math.min(bird.vy * 0.15, -2.8);
     Arrays.fill(bird.razorbillGuillotineHitCooldown, 0);
     Arrays.fill(bird.razorbillGuillotineWakeHitCooldown, 0);
     let particles = bird.scaledParticleCount(48);
+    for (let i = 0; i < particles; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let radius = 18.0 + bird.game.nextParticleRandom() * 58.0;
+      let speed = 1.8 + bird.game.nextParticleRandom() * 5.4;
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(angle) * radius, bird.bodyCenterY() + Math.sin(angle) * radius * 0.45, Math.cos(angle + Math.PI * 0.5) * speed, Math.sin(angle + Math.PI * 0.5) * speed - 1.6, Color.web("#8CEBFF", 0.82)));
+    }
   }
   static handleGuillotineWake(bird) {
     if (bird.razorbillGuillotineWakeTimer > 0) {
@@ -12448,7 +13293,7 @@ export class RazorbillSpecials {
       return;
     }
     let elapsed = Bird.RAZORBILL_GUILLOTINE_TOTAL_FRAMES - bird.razorbillGuillotineTimer;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 4);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 4));
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     if (elapsed < Bird.RAZORBILL_GUILLOTINE_WINDUP_FRAMES) {
@@ -12456,6 +13301,9 @@ export class RazorbillSpecials {
       RazorbillSpecials.moveToCenter(bird, bird.razorbillGuillotineAnchorX, bird.razorbillGuillotineAnchorY - 18.0 * bird.sizeMultiplier + hover);
       bird.vx = 0.0;
       bird.vy = 0.0;
+      if (elapsed % 4 === 0) {
+        RazorbillSpecials.emitGuillotineRiftParticles(bird, 7, Color.web("#31D9FF", 0.88));
+      }
       return;
     }
     while (bird.razorbillGuillotineSlashIndex < Bird.RAZORBILL_GUILLOTINE_SLASH_COUNT && elapsed >= Bird.RAZORBILL_GUILLOTINE_WINDUP_FRAMES + bird.razorbillGuillotineSlashIndex * Bird.RAZORBILL_GUILLOTINE_SLASH_SPACING) {
@@ -12471,6 +13319,9 @@ export class RazorbillSpecials {
     RazorbillSpecials.moveToCenter(bird, bird.razorbillGuillotineTargetX + Math.cos(angle) * orbit, bird.razorbillGuillotineTargetY + Math.sin(angle) * orbit * 0.48 - 18.0 * bird.sizeMultiplier);
     bird.vx = 0.0;
     bird.vy = 0.0;
+    if (elapsed % 5 === 0) {
+      RazorbillSpecials.emitGuillotineRiftParticles(bird, 5, Color.web("#E8FBFF", 0.84));
+    }
   }
   static performGuillotineSlash(bird, slashIndex) {
     RazorbillSpecials.setGuillotineChainLine(bird, slashIndex);
@@ -12500,6 +13351,8 @@ export class RazorbillSpecials {
         hitAny = true;
       }
     }
+    RazorbillSpecials.emitSlashTrail(bird, sx, sy, ex, ey, 16, Color.web("#8CEBFF"));
+    RazorbillSpecials.emitSlashBurst(bird, ex, ey, Math.sign(ex - sx), Color.web("#E8FBFF"), 14);
     RazorbillSpecials.moveToCenter(bird, ex, ey);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 11 : 6);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, hitAny ? 3 : 1);
@@ -12532,6 +13385,8 @@ export class RazorbillSpecials {
         other.applyStun(18);
       }
     }
+    RazorbillSpecials.emitSlashTrail(bird, x, startY, x, endY, 36, Color.web("#E8FBFF"));
+    RazorbillSpecials.emitSlashBurst(bird, x, surfaceY - 42.0 * bird.sizeMultiplier, bird.facingDirection(), Color.web("#31D9FF"), 42);
     RazorbillSpecials.moveToCenter(bird, x + bird.facingDirection() * 72.0 * bird.sizeMultiplier, Math.max(96.0, surfaceY - 108.0 * bird.sizeMultiplier));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 22 : 16);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, hitAny ? 7 : 4);
@@ -12556,6 +13411,9 @@ export class RazorbillSpecials {
       if (dealt > 0) {
         bird.razorbillGuillotineWakeHitCooldown[index] = 24;
       }
+    }
+    if (bird.razorbillGuillotineWakeTimer % 9 === 0) {
+      RazorbillSpecials.emitSlashTrail(bird, left + bird.game.nextParticleRandom() * Math.max(1.0, right - left), wakeY + 2.0 * bird.sizeMultiplier, left + bird.game.nextParticleRandom() * Math.max(1.0, right - left), wakeY - (18.0 + bird.game.nextParticleRandom() * 34.0) * bird.sizeMultiplier, 4, Color.web("#31D9FF"));
     }
   }
   static nearestTarget(bird) {
@@ -12595,6 +13453,14 @@ export class RazorbillSpecials {
       bird.razorbillGuillotineLastEndX = RazorbillSpecials.clamp(targetX + side * reach * 0.62, 24.0, 6000 - 24.0);
       bird.razorbillGuillotineLastEndY = RazorbillSpecials.clamp(targetY - high * 0.72, 36.0, 2400 + 80.0);
     } }
+  }
+  static emitGuillotineRiftParticles(bird, count, color) {
+    let particles = bird.scaledParticleCount(count);
+    for (let i = 0; i < particles; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let radius = 30.0 + bird.game.nextParticleRandom() * 92.0;
+      bird.game.particles.push(new Particle(bird.razorbillGuillotineTargetX + Math.cos(angle) * radius, bird.razorbillGuillotineTargetY + Math.sin(angle) * radius * 0.45, -Math.cos(angle) * (1.8 + bird.game.nextParticleRandom() * 3.2), -Math.sin(angle) * (1.2 + bird.game.nextParticleRandom() * 2.4) - 1.0, color));
+    }
   }
   static findWakeSurfaceY(bird, x, referenceY) {
     let best = 2400;
@@ -12661,19 +13527,25 @@ export class RazorbillSpecials {
       let holdRatio = clamp(bird.razorbillStormHoldFrames / Bird.RAZORBILL_STORM_MAX_HOLD_FRAMES, 0.0, 1.0);
       bird.vy = Math.min(bird.vy, -(bird.razorbillStormUltimate ? 1.75 : 1.25) - holdRatio * (bird.razorbillStormUltimate ? 1.1 : 0.75));
       bird.y = Math.max(96.0, bird.y - (bird.razorbillStormUltimate ? 0.22 : 0.14));
-      bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 4);
+      bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 4));
       if ((bird.razorbillStormHoldFrames + bird.razorbillStormTimer) % 3 === 0) {
-        let slash = color;
+        let slash = bird.razorbillStormUltimate ? Color.GOLD.brighter() : Color.web("#CFD8DC");
         let angle = (bird.razorbillStormHoldFrames * 0.56) % (Math.PI * 2.0);
+        for (let i = 0; i < (bird.razorbillStormUltimate ? 4 : 3); i++) {
+          let a = angle + i * Math.PI * 2.0 / (bird.razorbillStormUltimate ? 4 : 3);
+          let orbit = (34.0 + bird.game.nextParticleRandom() * 42.0) * bird.sizeMultiplier;
+          bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(a) * orbit, bird.bodyCenterY() + Math.sin(a) * orbit * 0.72, -Math.sin(a) * (3.0 + bird.game.nextParticleRandom() * 3.2), Math.cos(a) * (2.2 + bird.game.nextParticleRandom() * 2.6) - 2.0, slash.deriveColor(0, 1, 1, 0.82)));
+        }
       }
       return;
     }
     bird.vx *= 0.91;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 3);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 3));
     if (bird.razorbillStormTimer % 2 === 0) {
-      let slash = color;
-      let angle = 0.5 * Math.PI * 2.0;
-      let distance = (46.0 + 0.5 * 46.0) * bird.sizeMultiplier;
+      let slash = bird.razorbillStormUltimate ? Color.GOLD.brighter() : Color.web("#ECEFF1");
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let distance = (46.0 + bird.game.nextParticleRandom() * 46.0) * bird.sizeMultiplier;
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(angle) * distance, bird.bodyCenterY() + Math.sin(angle) * distance * 0.72, Math.cos(angle) * (2.6 + bird.game.nextParticleRandom() * 3.8), Math.sin(angle) * (1.9 + bird.game.nextParticleRandom() * 2.8) - 1.0, slash.deriveColor(0, 1, 1, 0.78)));
     }
   }
   static releaseStorm(bird) {
@@ -12682,7 +13554,7 @@ export class RazorbillSpecials {
     }
     bird.razorbillStormReleased = true;
     bird.razorbillStormTimer = Math.max(bird.razorbillStormTimer, Bird.RAZORBILL_STORM_RELEASE_FRAMES);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.RAZORBILL_STORM_RELEASE_FRAMES + 3);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.RAZORBILL_STORM_RELEASE_FRAMES + 3));
     bird.vx *= 0.72;
     bird.vy = Math.min(bird.vy, bird.razorbillStormUltimate ? -2.8 : -2.0);
     let centerX = bird.bodyCenterX();
@@ -12709,14 +13581,16 @@ export class RazorbillSpecials {
         hitAny = true;
       }
     }
-    let slash = color;
+    let slash = bird.razorbillStormUltimate ? Color.GOLD.brighter() : Color.web("#ECEFF1");
     let bladeCount = bird.razorbillStormUltimate ? 10 : 8;
     let spin = bird.razorbillStormHoldFrames * 0.13;
     for (let i = 0; i < bladeCount; i++) {
       let angle = spin + i * Math.PI * 2.0 / bladeCount;
-      let inner = (20.0 + 0.5 * 10.0) * bird.sizeMultiplier;
-      let outer = radius * (0.72 + 0.5 * 0.22);
+      let inner = (20.0 + bird.game.nextParticleRandom() * 10.0) * bird.sizeMultiplier;
+      let outer = radius * (0.72 + bird.game.nextParticleRandom() * 0.22);
+      RazorbillSpecials.emitSlashTrail(bird, centerX + Math.cos(angle) * inner, centerY + Math.sin(angle) * inner * 0.74, centerX + Math.cos(angle) * outer, centerY + Math.sin(angle) * outer * 0.74, bird.razorbillStormUltimate ? 5 : 3, slash);
     }
+    RazorbillSpecials.emitSlashBurst(bird, centerX, centerY, bird.facingDirection(), slash, bird.razorbillStormUltimate ? 24 : 16);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? (bird.razorbillStormUltimate ? 16 : 11) : 6);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, hitAny ? (bird.razorbillStormUltimate ? 7 : 5) : 2);
   }
@@ -12726,7 +13600,7 @@ export class RazorbillSpecials {
     if (bird.bladeStormFrames > activeFrames) {
       bird.vx *= 0.62;
       bird.vy *= 0.78;
-      bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 3);
+      bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 3));
       return;
     }
     let dashX = bird.razorbillDashVX;
@@ -12761,6 +13635,13 @@ export class RazorbillSpecials {
       bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 11);
       bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 3);
     }
+    if (bird.bladeStormFrames % 2 === 0) {
+      for (let i = 0; i < 7; i++) {
+        let angle = Math.atan2(dirY, dirX) + Math.PI + (bird.game.nextParticleRandom() - 0.5) * 0.9;
+        let speed = 4 + bird.game.nextParticleRandom() * 6;
+        bird.game.particles.push(new Particle(bird.x + 40 + (bird.game.nextParticleRandom() - 0.5) * 16, bird.y + 40 + (bird.game.nextParticleRandom() - 0.5) * 16, Math.cos(angle) * speed, Math.sin(angle) * speed, Color.WHITE.deriveColor(0, 1, 1, 0.9)));
+      }
+    }
   }
   static handleCliffShear(bird) {
     if (bird.razorbillShearTimer <= 0) {
@@ -12790,6 +13671,7 @@ export class RazorbillSpecials {
     if (bird.razorbillShearTimer % 4 === 0) {
       let cx = bird.bodyCenterX();
       let cy = bird.bodyCenterY();
+      RazorbillSpecials.emitSlashTrail(bird, cx - dir * 18.0 * bird.sizeMultiplier, cy + 20.0 * bird.sizeMultiplier, cx + dir * 72.0 * bird.sizeMultiplier, cy - 92.0 * bird.sizeMultiplier, bird.razorbillShearUltimate ? 9 : 6, bird.razorbillShearUltimate ? Color.GOLD : Color.web("#B2EBF2"));
     }
   }
 }
@@ -12907,7 +13789,7 @@ export class RoadrunnerSpecials {
     Arrays.fill(bird.roadrunnerRedlineCaught, false);
     bird.vx = dir * Bird.ROADRUNNER_REDLINE_DASH_SPEED;
     bird.vy *= 0.08;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.ROADRUNNER_REDLINE_DASH_FRAMES + 8);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.ROADRUNNER_REDLINE_DASH_FRAMES + 8));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.isBlocking = false;
@@ -12916,6 +13798,7 @@ export class RoadrunnerSpecials {
     bird.roadrunnerMomentum = Bird.ROADRUNNER_MOMENTUM_MAX;
     bird.roadrunnerMomentumFxTimer = Math.max(bird.roadrunnerMomentumFxTimer, 72);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 9);
+    RoadrunnerSpecials.emitBurstDust(bird, startX - dir * 20.0 * bird.sizeMultiplier, bird.bodyBottomY() - 10.0 * bird.sizeMultiplier, dir, 38, Color.web("#FF1744"));
   }
   static momentumRatio(bird) {
     return clamp(bird.roadrunnerMomentum / Bird.ROADRUNNER_MOMENTUM_MAX, 0.0, 1.0);
@@ -12975,7 +13858,7 @@ export class RoadrunnerSpecials {
     Arrays.fill(bird.roadrunnerBeepHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 8);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 8));
     bird.vx *= bird.isOnGround() ? 0.72 : 0.84;
   }
   static releaseBeepBlitz(bird) {
@@ -13003,12 +13886,13 @@ export class RoadrunnerSpecials {
     burstSpeed = Math.max(burstSpeed, chargeSpeedFloor);
     bird.vx = bird.roadrunnerBeepDirection * burstSpeed;
     bird.vy = Math.min(bird.vy, bird.isOnGround() ? -1.6 - powerRatio * 2.2 : -3.0 - powerRatio * 2.0);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.roadrunnerBeepBurstTimer + 2);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.roadrunnerBeepBurstTimer + 2));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     RoadrunnerSpecials.spendMomentum(bird, bird.roadrunnerBeepUltimate ? 0.14 : RoadrunnerSpecials.BEEP_MOMENTUM_COST);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 4 + powerRatio * 5.0);
     RoadrunnerSpecials.applyBeepBlitzHit(bird, powerRatio);
+    RoadrunnerSpecials.emitBurstDust(bird, bird.bodyCenterX(), bird.bodyBottomY() - 12.0 * bird.sizeMultiplier, bird.roadrunnerBeepDirection, bird.roadrunnerBeepUltimate ? 36 : 24, RoadrunnerSpecials.sandColor(bird, bird.roadrunnerBeepUltimate));
   }
   static applyBeepBlitzHit(bird, powerRatio) {
     if (bird.roadrunnerBeepBurstTimer <= 0) {
@@ -13035,6 +13919,7 @@ export class RoadrunnerSpecials {
       other.vx += dir * (8.0 + powerRatio * 8.5) * RoadrunnerSpecials.CORE_SPECIAL_KNOCKBACK_MULTIPLIER;
       other.vy -= (3.0 + powerRatio * 3.5) * RoadrunnerSpecials.CORE_SPECIAL_KNOCKBACK_MULTIPLIER;
       RoadrunnerSpecials.addMomentum(bird, 4.5 + dealt * 0.55);
+      RoadrunnerSpecials.emitBurstDust(bird, other.bodyCenterX(), other.bodyCenterY(), dir, 16, RoadrunnerSpecials.trailColor(bird, bird.roadrunnerBeepUltimate));
     }
   }
   static side(bird, ultimate) {
@@ -13055,13 +13940,14 @@ export class RoadrunnerSpecials {
     Arrays.fill(bird.roadrunnerRicochetHitCooldown, 0);
     bird.vx = dir * bird.roadrunnerRicochetSpeed;
     bird.vy *= 0.22;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.roadrunnerRicochetTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.roadrunnerRicochetTimer));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     bird.shieldStunFrames = 0;
     RoadrunnerSpecials.spendMomentum(bird, ultimate ? 0.12 : RoadrunnerSpecials.RICOCHET_MOMENTUM_COST);
+    RoadrunnerSpecials.emitBurstDust(bird, bird.bodyCenterX() - dir * 24.0 * bird.sizeMultiplier, bird.bodyBottomY() - 10.0 * bird.sizeMultiplier, dir, ultimate ? 42 : 28, RoadrunnerSpecials.warmDustColor(bird, ultimate));
   }
   static up(bird, ultimate) {
     if (bird.roadrunnerDustDevilUsed && !ultimate) {
@@ -13075,10 +13961,11 @@ export class RoadrunnerSpecials {
     bird.canDoubleJump = true;
     bird.vx *= 0.32;
     bird.vy = Math.min(bird.vy, -(17.0 + ratio * 7.0 + (ultimate ? 4.0 : 0.0)));
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 14);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 14));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     RoadrunnerSpecials.spendMomentum(bird, ultimate ? 0.12 : RoadrunnerSpecials.DUST_DEVIL_MOMENTUM_COST);
+    RoadrunnerSpecials.emitBurstDust(bird, bird.bodyCenterX(), bird.bodyBottomY() - 4.0 * bird.sizeMultiplier, bird.facingDirection(), ultimate ? 54 : 36, RoadrunnerSpecials.sandColor(bird, ultimate));
   }
   static down(bird, ultimate) {
     let dir = bird.horizontalInputDirection();
@@ -13093,11 +13980,12 @@ export class RoadrunnerSpecials {
     bird.roadrunnerPaintedRoadReuseTimer = ultimate ? 38 : Bird.ROADRUNNER_PAINTED_ROAD_REUSE_FRAMES;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 12);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
     let launchSpeed = ultimate ? 11.5 : 8.4;
     bird.vx = dir * Math.max(Math.abs(bird.vx) * 0.55, launchSpeed);
     bird.vy = Math.min(bird.vy, bird.isOnGround() ? -1.2 : -2.4);
     RoadrunnerSpecials.addMomentum(bird, ultimate ? 6.5 : 3.8);
+    RoadrunnerSpecials.emitBurstDust(bird, roadX, roadY - 8.0, dir, ultimate ? 30 : 20, RoadrunnerSpecials.trailColor(bird, ultimate));
   }
   static roadSurfaceY(bird, roadX) {
     let bestY = bird.hasSolidGroundFloorUnderBody() ? 2400 : Infinity;
@@ -13115,21 +14003,29 @@ export class RoadrunnerSpecials {
   }
   static trailColor(bird, ultimate) {
     if (ultimate) {
-      return color;
+      return Color.GOLD;
     }
-    return bird.isMirageSkin ? color : color;
+    return bird.isMirageSkin ? Color.web("#80DEEA") : Color.web("#90CAF9");
   }
   static sandColor(bird, ultimate) {
     if (ultimate) {
-      return color;
+      return Color.GOLD;
     }
-    return bird.isMirageSkin ? color : color;
+    return bird.isMirageSkin ? Color.web("#DFFBFF") : Color.web("#E6C46F");
   }
   static warmDustColor(bird, ultimate) {
     if (ultimate) {
-      return color;
+      return Color.GOLD;
     }
-    return bird.isMirageSkin ? color : color;
+    return bird.isMirageSkin ? Color.web("#B2EBF2") : Color.web("#D9A04D");
+  }
+  static emitBurstDust(bird, centerX, centerY, dir, baseCount, color) {
+    let particleCount = bird.scaledParticleCount(baseCount);
+    for (let i = 0; i < particleCount; i++) {
+      let side = (bird.game.nextParticleRandom() - 0.5) * 2.0;
+      let speed = 2.0 + bird.game.nextParticleRandom() * 7.5;
+      bird.game.particles.push(new Particle(centerX + side * 22.0 * bird.sizeMultiplier, centerY + (bird.game.nextParticleRandom() - 0.5) * 15.0 * bird.sizeMultiplier, -dir * (1.0 + bird.game.nextParticleRandom() * 2.0) + side * 0.8, -1.2 - bird.game.nextParticleRandom() * speed * 0.38, color.deriveColor(0, 1, 1, 0.62 + bird.game.nextParticleRandom() * 0.18)));
+    }
   }
   static handleSandstorm(bird) {
     if (!RoadrunnerSpecials.sandstormActive(bird)) {
@@ -13141,13 +14037,14 @@ export class RoadrunnerSpecials {
     let intensity = clamp(bird.roadrunnerSandstormTimer / Bird.ROADRUNNER_SANDSTORM_FRAMES, 0.32, 1.0);
     let particleCount = Math.max(3, bird.scaledParticleCount(5));
     for (let i = 0; i < particleCount; i++) {
-      let angle = 0.5 * Math.PI * 2;
-      let ring = 20.0 + 0.5 * (105.0 + intensity * 90.0);
-      let swirl = 2.6 + 0.5 * 5.5 + intensity * 1.2;
-      let sand = color;
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2;
+      let ring = 20.0 + bird.game.nextParticleRandom() * (105.0 + intensity * 90.0);
+      let swirl = 2.6 + bird.game.nextParticleRandom() * 5.5 + intensity * 1.2;
+      let sand = bird.game.nextParticleRandom() < 0.72 ? Color.web("#E8C06A") : Color.web("#C68A3A");
       if (bird.isMirageSkin) {
-        sand = 0.5 < 0.72 ? color : color;
+        sand = bird.game.nextParticleRandom() < 0.72 ? Color.web("#DFFBFF") : Color.web("#80DEEA");
       }
+      bird.game.particles.push(new Particle(centerX + Math.cos(angle) * ring * 0.32, centerY + Math.sin(angle) * ring * 0.22, Math.cos(angle + Math.PI / 2.0) * swirl + bird.vx * 0.12, Math.sin(angle + Math.PI / 2.0) * swirl - 1.2 - intensity, sand.deriveColor(0, 1, 1, 0.56 + intensity * 0.22)));
     }
     if (bird.roadrunnerSandGustTimer <= 0) {
       bird.roadrunnerSandGustTimer = Bird.ROADRUNNER_GUST_INTERVAL;
@@ -13194,13 +14091,14 @@ export class RoadrunnerSpecials {
     }
     let particleCount = bird.scaledParticleCount(openingBurst ? 180 : 72);
     for (let i = 0; i < particleCount; i++) {
-      let angle = 0.5 * Math.PI * 2;
-      let ring = 36.0 + 0.5 * radius;
-      let tangential = (3.5 + 0.5 * 8.0) * (bird.facingRight ? 1.0 : -1.0);
-      let sand = color;
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2;
+      let ring = 36.0 + bird.game.nextParticleRandom() * radius;
+      let tangential = (3.5 + bird.game.nextParticleRandom() * 8.0) * (bird.facingRight ? 1.0 : -1.0);
+      let sand = bird.game.nextParticleRandom() < 0.72 ? Color.web("#E6C46F") : Color.web("#BA7B31");
       if (bird.isMirageSkin) {
-        sand = 0.5 < 0.72 ? color : color;
+        sand = bird.game.nextParticleRandom() < 0.72 ? Color.web("#DFFBFF") : Color.web("#80DEEA");
       }
+      bird.game.particles.push(new Particle(centerX + Math.cos(angle) * ring * 0.24, centerY + Math.sin(angle) * ring * 0.16, Math.cos(angle) * (openingBurst ? 8.5 : 5.2) + tangential * 0.55, Math.sin(angle) * (openingBurst ? 6.0 : 3.4) - (openingBurst ? 2.8 : 1.6), sand.deriveColor(0, 1, 1, openingBurst ? 0.84 : 0.72)));
     }
   }
   static handleState(bird, specialHeld, grabbed) {
@@ -13220,6 +14118,9 @@ export class RoadrunnerSpecials {
       let vibrationRate = 0.26 + chargeRatio * 0.48;
       bird.vx = bird.vx * (bird.isOnGround() ? 0.88 : 0.92) + Math.sin(bird.roadrunnerBeepChargeFrames * vibrationRate) * vibration;
       let dustInterval = Math.max(1, 4 - Math.trunc(Math.floor(chargeRatio * 3.0)));
+      if (bird.roadrunnerBeepChargeFrames % dustInterval === 0) {
+        RoadrunnerSpecials.emitBurstDust(bird, bird.bodyCenterX() - bird.facingDirection() * 18.0 * bird.sizeMultiplier, bird.bodyBottomY() - 8.0 * bird.sizeMultiplier, bird.facingDirection(), bird.roadrunnerBeepUltimate ? 5 : 3, RoadrunnerSpecials.sandColor(bird, bird.roadrunnerBeepUltimate));
+      }
       if (bird.roadrunnerBeepChargeFrames >= Bird.ROADRUNNER_BEEP_CHARGE_MAX_FRAMES) {
         bird.roadrunnerBeepMaxChargeHoldFrames++;
       } else {
@@ -13280,6 +14181,9 @@ export class RoadrunnerSpecials {
     bird.roadrunnerRedlineLastStartY = previousY;
     bird.roadrunnerRedlineLastEndX = currentX;
     bird.roadrunnerRedlineLastEndY = currentY;
+    if ((bird.roadrunnerRedlineTimer & 1) === 0) {
+      RoadrunnerSpecials.emitBurstDust(bird, currentX - dir * 28.0 * bird.sizeMultiplier, bird.bodyBottomY() - 12.0 * bird.sizeMultiplier, dir, 10, Color.web("#FF5252"));
+    }
     if (RoadrunnerSpecials.collectRedlineCaughtInSegment(bird, previousX, previousY, currentX, currentY)) {
       RoadrunnerSpecials.startRedlineCinematic(bird);
       return;
@@ -13342,8 +14246,9 @@ export class RoadrunnerSpecials {
     bird.roadrunnerRedlineAnchorY = anchorY;
     bird.vx = 0.0;
     bird.vy = 0.0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.ROADRUNNER_REDLINE_CINEMATIC_FRAMES + 8);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.ROADRUNNER_REDLINE_CINEMATIC_FRAMES + 8));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 13);
+    RoadrunnerSpecials.emitBurstDust(bird, anchorX, anchorY, bird.roadrunnerRedlineDirection, 48, Color.web("#FFD54F"));
   }
   static handleRedlineCinematic(bird) {
     let elapsed = Bird.ROADRUNNER_REDLINE_CINEMATIC_FRAMES - bird.roadrunnerRedlineTimer;
@@ -13427,9 +14332,11 @@ export class RoadrunnerSpecials {
         other.vx = away * (20.0 + dealt * 0.18);
         other.vy = -15.0 - dealt * 0.06;
         other.applyStun(14.0);
+        RoadrunnerSpecials.emitBurstDust(bird, other.bodyCenterX(), other.bodyCenterY(), Math.trunc(away), 34, Color.web("#FF1744"));
       } else {
         other.vx += dir * (4.0 + strikeIndex);
         other.vy -= 2.2;
+        RoadrunnerSpecials.emitBurstDust(bird, other.bodyCenterX(), other.bodyCenterY(), dir, 12, Color.web("#FFAB40"));
         bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 5);
       }
     }
@@ -13443,7 +14350,8 @@ export class RoadrunnerSpecials {
     Arrays.fill(bird.roadrunnerRedlineCaught, false);
     bird.vx = dir * 8.0;
     bird.vy *= 0.55;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.ROADRUNNER_REDLINE_RECOVERY_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.ROADRUNNER_REDLINE_RECOVERY_FRAMES));
+    RoadrunnerSpecials.emitBurstDust(bird, bird.bodyCenterX(), bird.bodyBottomY() - 8.0 * bird.sizeMultiplier, dir, 16, Color.web("#6D4C41"));
   }
   static endRedlineCinematic(bird) {
     let dir = bird.roadrunnerRedlineDirection === 0 ? bird.facingDirection() : bird.roadrunnerRedlineDirection;
@@ -13452,7 +14360,7 @@ export class RoadrunnerSpecials {
     bird.roadrunnerRedlineCinematic = false;
     bird.vx = dir * 10.0;
     bird.vy = Math.min(bird.vy, -2.0);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.ROADRUNNER_REDLINE_RECOVERY_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.ROADRUNNER_REDLINE_RECOVERY_FRAMES));
   }
   static redlineCaughtCount(bird) {
     let caught = 0;
@@ -13568,10 +14476,14 @@ export class RoadrunnerSpecials {
         other.vx += dir * (8.0 + RoadrunnerSpecials.momentumRatio(bird) * 4.0) * RoadrunnerSpecials.CORE_SPECIAL_KNOCKBACK_MULTIPLIER;
         other.vy -= (bird.roadrunnerRicochetUltimate ? 6.2 : 4.2) * RoadrunnerSpecials.CORE_SPECIAL_KNOCKBACK_MULTIPLIER;
         RoadrunnerSpecials.addMomentum(bird, 4.0 + dealt * 0.4);
+        RoadrunnerSpecials.emitBurstDust(bird, other.bodyCenterX(), other.bodyCenterY(), dir, 18, RoadrunnerSpecials.warmDustColor(bird, bird.roadrunnerRicochetUltimate));
       }
       if (bird.roadrunnerRicochetBounces > 0) {
         RoadrunnerSpecials.tryRicochetBounce(bird, dx >= 0 ? -1 : 1, -6.8);
       }
+    }
+    if ((bird.roadrunnerRicochetTimer & 1) === 0) {
+      RoadrunnerSpecials.emitBurstDust(bird, bird.bodyCenterX() - dir * 26.0 * bird.sizeMultiplier, bird.bodyBottomY() - 12.0 * bird.sizeMultiplier, dir, bird.roadrunnerRicochetUltimate ? 8 : 5, RoadrunnerSpecials.warmDustColor(bird, bird.roadrunnerRicochetUltimate));
     }
   }
   static tryRicochetBounce(bird, newDir, verticalKick) {
@@ -13589,6 +14501,7 @@ export class RoadrunnerSpecials {
     }
     bird.roadrunnerRicochetTimer = Math.max(bird.roadrunnerRicochetTimer, 8);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 5);
+    RoadrunnerSpecials.emitBurstDust(bird, bird.bodyCenterX(), bird.bodyCenterY(), bird.roadrunnerRicochetDirection, bird.roadrunnerRicochetUltimate ? 24 : 16, RoadrunnerSpecials.trailColor(bird, bird.roadrunnerRicochetUltimate));
     return true;
   }
   static handleDustDevil(bird) {
@@ -13598,6 +14511,13 @@ export class RoadrunnerSpecials {
     }
     let centerX = bird.bodyCenterX();
     let centerY = bird.bodyCenterY();
+    for (let i = 0; i < bird.scaledParticleCount(bird.roadrunnerDustDevilUltimate ? 7 : 5); i++) {
+      let spin = (bird.roadrunnerDustDevilTimer * 0.38 + i * 1.55);
+      let radius = (18.0 + i * 9.0 + bird.game.nextParticleRandom() * 14.0) * bird.sizeMultiplier;
+      let liftBand = Math.min(96.0, i * 15.0 + bird.game.nextParticleRandom() * 22.0) * bird.sizeMultiplier;
+      let sand = RoadrunnerSpecials.sandColor(bird, bird.roadrunnerDustDevilUltimate).deriveColor(0, 1, 1, 0.44 + bird.game.nextParticleRandom() * 0.2);
+      bird.game.particles.push(new Particle(centerX + Math.cos(spin) * radius * 0.7, bird.bodyBottomY() - 12.0 * bird.sizeMultiplier - liftBand + Math.sin(spin * 1.2) * 4.0, Math.cos(spin + Math.PI * 0.5) * (2.0 + i * 0.45), -3.2 - i * 0.42 + Math.sin(spin) * 0.5, sand));
+    }
     for (let other of bird.game.players) {
       if (!bird.canDamageTarget(other)) { continue; }
       if (other.playerIndex < 0 || other.playerIndex >= bird.roadrunnerDustDevilHit.length) { continue; }
@@ -13611,6 +14531,10 @@ export class RoadrunnerSpecials {
       other.vx += dx / safe * (bird.roadrunnerDustDevilUltimate ? 7.0 : 5.1);
       other.vy = Math.min(other.vy, -lift);
       bird.roadrunnerDustDevilHit[other.playerIndex] = true;
+      RoadrunnerSpecials.emitBurstDust(bird, other.bodyCenterX(), other.bodyBottomY() - 8.0 * other.sizeMultiplier, dx >= 0.0 ? 1 : -1, bird.roadrunnerDustDevilUltimate ? 18 : 12, RoadrunnerSpecials.sandColor(bird, bird.roadrunnerDustDevilUltimate));
+    }
+    if ((bird.roadrunnerDustDevilTimer & 1) === 0) {
+      RoadrunnerSpecials.emitBurstDust(bird, centerX, bird.bodyBottomY() - 6.0 * bird.sizeMultiplier, bird.facingDirection(), bird.roadrunnerDustDevilUltimate ? 8 : 5, RoadrunnerSpecials.sandColor(bird, bird.roadrunnerDustDevilUltimate));
     }
   }
   static handlePaintedRoads(bird) {
@@ -13662,6 +14586,7 @@ export class RoadrunnerSpecials {
         let roadBoostSpeed = (road.ultimate ? 31.0 : 26.0) + RoadrunnerSpecials.momentumRatio(bird) * 6.0;
         bird.vx = road.direction * Math.max(Math.abs(bird.vx), roadBoostSpeed);
         bird.roadrunnerMomentumFxTimer = Math.max(bird.roadrunnerMomentumFxTimer, 36);
+        RoadrunnerSpecials.emitBurstDust(bird, bird.bodyCenterX(), road.y - 8.0, road.direction, road.ultimate ? 20 : 14, RoadrunnerSpecials.trailColor(bird, road.ultimate));
         if (road.usesRemaining <= 0) {
           RoadrunnerSpecials.collapsePaintedRoad(road);
           continue;
@@ -13678,6 +14603,7 @@ export class RoadrunnerSpecials {
         RoadrunnerSpecials.applySlip(other, bird, bounceDir, road.ultimate);
         other.vx = bounceDir * (road.ultimate ? 25.0 : 20.0);
         other.vy = Math.min(other.vy, road.ultimate ? -4.2 : -3.0);
+        RoadrunnerSpecials.emitBurstDust(bird, other.bodyCenterX(), road.y - 6.0, road.direction, road.ultimate ? 16 : 10, RoadrunnerSpecials.trailColor(bird, road.ultimate));
         if (road.usesRemaining <= 0) {
           RoadrunnerSpecials.collapsePaintedRoad(road);
           break;
@@ -13720,6 +14646,9 @@ export class RoadrunnerSpecials {
     bird.vx += (desired - bird.vx) * (bird.roadrunnerSlipUltimate ? 0.5 : 0.42);
     if (bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, -0.45);
+    }
+    if ((bird.roadrunnerSlipTimer & 3) === 0) {
+      bird.game.particles.push(new Particle(bird.bodyCenterX() - bird.roadrunnerSlipDirection * 22.0 * bird.sizeMultiplier, bird.bodyBottomY() - 7.0 * bird.sizeMultiplier, -bird.roadrunnerSlipDirection * (1.4 + bird.game.nextParticleRandom() * 2.0), -0.8 - bird.game.nextParticleRandom() * 1.8, RoadrunnerSpecials.trailColor(bird, bird.roadrunnerSlipUltimate).deriveColor(0, 1, 1, 0.62)));
     }
   }
   static active(bird) {
@@ -13792,7 +14721,7 @@ export class RoadrunnerSpecials {
       return;
     }
     if (RoadrunnerSpecials.active(bird)) {
-      bird.attackAnimationTimer = 0;
+      bird.attackAnimationTimer = poseFrames(bird, 0, 'set');
     }
     RoadrunnerSpecials.clearNormalActionState(bird);
     RoadrunnerSpecials.clearRedlineState(bird);
@@ -13883,6 +14812,7 @@ export class RoosterSpecials {
     chick.vx = -dir * (1.2 + slotHint * 0.45);
     chick.vy = -4.5 - slotHint;
     bird.game.chickMinions.push(chick);
+    RoosterSpecials.emitCommandBurst(bird, chick.x + chick.width * 0.5, chick.y + chick.height * 0.5, ultimate ? Color.GOLD : RoosterSpecials.chickColor(chick.variant), ultimate ? 22 : 14);
     return chick;
   }
   static ensureStartingChicks(bird) {
@@ -13909,15 +14839,23 @@ export class RoosterSpecials {
   static chickColor(variant) {
     return (() => { switch (variant) {
       case 1: {
-        return color;
+        return Color.web("#4FC3F7");
       }
       case 2: {
-        return color;
+        return Color.web("#8D6E63");
       }
       default: {
-        return color;
+        return Color.web("#FFD54F");
       }
     } })();
+  }
+  static emitCommandBurst(bird, centerX, centerY, color, baseCount) {
+    let particleCount = bird.scaledParticleCount(baseCount);
+    for (let i = 0; i < particleCount; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 2.0 + bird.game.nextParticleRandom() * 5.8;
+      bird.game.particles.push(new Particle(centerX, centerY, Math.cos(angle) * speed, Math.sin(angle) * speed - 2.2, color.deriveColor(0, 1, 1, 0.78)));
+    }
   }
   static neutral(bird, ultimate) {
     let before = RoosterSpecials.ownedCount(bird);
@@ -13933,7 +14871,7 @@ export class RoosterSpecials {
     bird.roosterCommandFxKind = 1;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 12);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
   }
   static dawnStampede(bird) {
     let target = RoosterSpecials.nearestEnemy(bird, bird.bodyCenterX(), bird.bodyCenterY());
@@ -13953,18 +14891,22 @@ export class RoosterSpecials {
       RoosterSpecials.configureStampedeChick(chick, target, dir, i);
       bird.game.chickMinions.push(chick);
       spawned++;
+      if (i % 3 === 0) {
+        RoosterSpecials.emitCommandBurst(bird, chick.x + chick.width * 0.5, chick.y + chick.height * 0.5, Color.web("#FFF176"), 7);
+      }
     }
     bird.roosterCommandFxTimer = Math.max(bird.roosterCommandFxTimer, 68);
     bird.roosterCommandFxKind = 5;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 36);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 36));
     bird.roosterNeutralReuseTimer = Math.max(bird.roosterNeutralReuseTimer, 20);
     bird.roosterSideReuseTimer = Math.max(bird.roosterSideReuseTimer, 18);
     bird.roosterDownReuseTimer = Math.max(bird.roosterDownReuseTimer, 24);
     bird.vx -= dir * 4.0;
     bird.vy = Math.min(bird.vy, -7.5);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 20);
+    RoosterSpecials.emitCommandBurst(bird, centerX, centerY, Color.web("#FFD54F"), 62);
   }
   static configureStampedeChick(chick, target, dir, index) {
     chick.x -= chick.width * 0.5;
@@ -14062,8 +15004,9 @@ export class RoosterSpecials {
     bird.roosterSideReuseTimer = ultimate ? 12 : Bird.ROOSTER_SIDE_REUSE_FRAMES;
     bird.roosterCommandFxTimer = Math.max(bird.roosterCommandFxTimer, 26);
     bird.roosterCommandFxKind = 2;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 14);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 14));
     bird.vx -= dir * 2.2;
+    RoosterSpecials.emitCommandBurst(bird, chick.x + chick.width * 0.5, chick.y + chick.height * 0.5, ultimate ? Color.GOLD : Color.web("#FF7043"), ultimate ? 28 : 18);
   }
   static up(bird, ultimate) {
     if (bird.roosterUpSpecialUsed && !ultimate) {
@@ -14081,7 +15024,7 @@ export class RoosterSpecials {
     bird.vy = Math.min(bird.vy, -(ultimate ? 19.5 : 15.5) - Math.min(5, count) * (ultimate ? 2.8 : 2.15));
     bird.vx *= 0.36;
     bird.canDoubleJump = true;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 18);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 18));
     bird.roosterCommandFxTimer = Math.max(bird.roosterCommandFxTimer, 38);
     bird.roosterCommandFxKind = 3;
     let centerX = bird.bodyCenterX();
@@ -14099,6 +15042,7 @@ export class RoosterSpecials {
       chick.vx = fan * (ultimate ? 3.2 : 2.5);
       chick.vy = -(ultimate ? 18.0 : 14.5) - i * 0.8;
       chick.onGround = false;
+      RoosterSpecials.emitCommandBurst(bird, chick.x + chick.width * 0.5, chick.y + chick.height * 0.5, ultimate ? Color.GOLD : Color.web("#FFF59D"), 8);
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 9 : 6);
   }
@@ -14121,13 +15065,14 @@ export class RoosterSpecials {
       chick.vx = side * (1.0 + i * 0.25);
       chick.vy = -5.0 - i * 0.35;
       chick.onGround = bird.isOnGround();
+      RoosterSpecials.emitCommandBurst(bird, chick.x + chick.width * 0.5, chick.y + chick.height * 0.5, ultimate ? Color.GOLD : Color.web("#FFF176"), 10);
     }
     bird.roosterDownReuseTimer = ultimate ? 18 : Bird.ROOSTER_DOWN_REUSE_FRAMES;
     bird.roosterCommandFxTimer = Math.max(bird.roosterCommandFxTimer, ultimate ? 42 : 32);
     bird.roosterCommandFxKind = 4;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 12);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
   }
   static ready(bird, variant) {
     return (() => { switch (variant) {
@@ -14195,9 +15140,14 @@ export class ShoebillSpecials {
     bird.shoebillStareReuseTimer = Bird.SHOEBILL_STARE_REUSE_FRAMES;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.shoebillStareFxTimer + 4);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.shoebillStareFxTimer + 4));
     bird.vx *= bird.isOnGround() ? 0.22 : 0.55;
-    let stareColor = color;
+    let stareColor = ultimate ? Color.GOLD : Color.web("#B39DDB");
+    for (let i = 0; i < bird.scaledParticleCount(ultimate ? 18 : 10); i++) {
+      let lane = (bird.game.nextParticleRandom() - 0.5) * (ultimate ? 18.0 : 10.0) * bird.sizeMultiplier;
+      let travel = 18.0 + bird.game.nextParticleRandom() * (ultimate ? 92.0 : 58.0);
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + dir * (18.0 + travel * 0.15) * bird.sizeMultiplier, bird.bodyCenterY() - 18.0 * bird.sizeMultiplier + lane, dir * (1.6 + bird.game.nextParticleRandom() * 4.2), (bird.game.nextParticleRandom() - 0.5) * 1.8, stareColor.deriveColor(0, 1, 1, 0.68 + bird.game.nextParticleRandom() * 0.22)));
+    }
   }
   static side(bird, ultimate) {
     let dir = bird.horizontalInputDirection();
@@ -14212,7 +15162,7 @@ export class ShoebillSpecials {
     Arrays.fill(bird.shoebillThrustHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.shoebillThrustTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.shoebillThrustTimer));
     bird.vx *= bird.isOnGround() ? 0.32 : 0.58;
     bird.vy = Math.min(bird.vy, bird.isOnGround() ? 0.0 : 2.4);
     bird.isBlocking = false;
@@ -14234,12 +15184,13 @@ export class ShoebillSpecials {
     bird.canDoubleJump = true;
     bird.vx *= 0.34;
     bird.vy = Math.min(bird.vy, ultimate ? -20.8 : -17.4);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.shoebillMarshLiftTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.shoebillMarshLiftTimer));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     bird.shieldStunFrames = 0;
+    ShoebillSpecials.emitReedBurst(bird, bird.bodyCenterX(), bird.bodyBottomY() - 8.0 * bird.sizeMultiplier, bird.facingDirection(), ultimate ? 42 : 28, ultimate ? Color.GOLD : Color.web("#81C784"));
   }
   static down(bird, ultimate) {
     bird.shoebillStatueTimer = ultimate ? Bird.SHOEBILL_STATUE_FRAMES + 30 : Bird.SHOEBILL_STATUE_FRAMES;
@@ -14251,7 +15202,7 @@ export class ShoebillSpecials {
     Arrays.fill(bird.shoebillCounterHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.shoebillStatueTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.shoebillStatueTimer));
     bird.vx *= bird.isOnGround() ? 0.12 : 0.36;
     bird.vy = Math.min(bird.vy, bird.isOnGround() ? 0.0 : 2.2);
     bird.isBlocking = false;
@@ -14325,10 +15276,11 @@ export class ShoebillSpecials {
     bird.knockdownTimer = 0;
     bird.vx *= 0.08;
     bird.vy = Math.min(bird.vy, -3.6);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.SHOEBILL_COUNTER_BURST_FRAMES + 4);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.SHOEBILL_COUNTER_BURST_FRAMES + 4));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, bird.shoebillStatueUltimate ? 18 : 13);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, bird.shoebillStatueUltimate ? 8 : 5);
     ShoebillSpecials.applyCounterBurstHits(bird, attacker, Math.max(0.0, scaledDamage));
+    ShoebillSpecials.emitReedBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), bird.facingDirection(), bird.shoebillStatueUltimate ? 46 : 32, bird.shoebillStatueUltimate ? Color.GOLD : Color.web("#B0BEC5"));
     return true;
   }
   static interruptOnHit(bird) {
@@ -14336,7 +15288,7 @@ export class ShoebillSpecials {
       return;
     }
     if (ShoebillSpecials.active(bird)) {
-      bird.attackAnimationTimer = 0;
+      bird.attackAnimationTimer = poseFrames(bird, 0, 'set');
     }
     ShoebillSpecials.reset(bird);
   }
@@ -14378,6 +15330,15 @@ export class ShoebillSpecials {
     let elapsed = ShoebillSpecials.finalStillnessElapsed(bird);
     return bird.shoebillFinalStillnessTimer > 0 && elapsed >= Bird.SHOEBILL_FINAL_STILLNESS_BEAM_START_FRAME && elapsed < Bird.SHOEBILL_FINAL_STILLNESS_BEAM_START_FRAME + Bird.SHOEBILL_FINAL_STILLNESS_BEAM_FRAMES;
   }
+  static emitReedBurst(bird, originX, originY, dir, count, baseColor) {
+    let particleCount = bird.scaledParticleCount(count);
+    let safeDir = dir === 0 ? bird.facingDirection() : dir;
+    for (let i = 0; i < particleCount; i++) {
+      let angle = -Math.PI / 2.0 + (bird.game.nextParticleRandom() - 0.5) * Math.PI * 0.85;
+      let speed = 1.2 + bird.game.nextParticleRandom() * 5.0;
+      bird.game.particles.push(new Particle(originX + (bird.game.nextParticleRandom() - 0.5) * 22.0 * bird.sizeMultiplier, originY + (bird.game.nextParticleRandom() - 0.5) * 16.0 * bird.sizeMultiplier, Math.cos(angle) * speed + safeDir * (0.2 + bird.game.nextParticleRandom()), Math.sin(angle) * speed - bird.game.nextParticleRandom() * 2.2, baseColor.deriveColor(0, 1, 1, 0.62 + bird.game.nextParticleRandom() * 0.25)));
+    }
+  }
   static startFinalStillness(bird) {
     ShoebillSpecials.reset(bird);
     let target = ShoebillSpecials.nearestEnemy(bird, bird.bodyCenterX(), bird.bodyCenterY());
@@ -14403,9 +15364,14 @@ export class ShoebillSpecials {
     bird.shieldStunFrames = 0;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.SHOEBILL_FINAL_STILLNESS_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.SHOEBILL_FINAL_STILLNESS_FRAMES));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 28);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 8);
+    for (let i = 0; i < bird.scaledParticleCount(86); i++) {
+      let angle = -Math.PI / 2.0 + (bird.game.nextParticleRandom() - 0.5) * Math.PI * 0.72;
+      let speed = 3.0 + bird.game.nextParticleRandom() * 9.0;
+      bird.game.particles.push(new Particle(statueX + (bird.game.nextParticleRandom() - 0.5) * 170.0 * s, statueY - bird.game.nextParticleRandom() * 36.0 * s, Math.cos(angle) * speed * 0.5, Math.sin(angle) * speed - 1.8 - bird.game.nextParticleRandom() * 2.0, Color.web("#B0BEC5").deriveColor(0, 0.86, 0.82, 0.62 + bird.game.nextParticleRandom() * 0.25)));
+    }
   }
   static handleFinalStillness(bird) {
     let elapsed = ShoebillSpecials.finalStillnessElapsed(bird);
@@ -14413,7 +15379,7 @@ export class ShoebillSpecials {
     ShoebillSpecials.updateFinalStillnessAim(bird, target);
     bird.vx = 0.0;
     bird.vy = 0.0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 8);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 8));
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     bird.shieldStunFrames = 0;
@@ -14421,6 +15387,7 @@ export class ShoebillSpecials {
     bird.knockdownTimer = 0;
     if (elapsed < Bird.SHOEBILL_FINAL_STILLNESS_RISE_FRAMES && (elapsed & 3) === 0) {
       let s = bird.sizeMultiplier;
+      bird.game.particles.push(new Particle(bird.shoebillFinalStillnessStatueX + (bird.game.nextParticleRandom() - 0.5) * 210.0 * s, bird.shoebillFinalStillnessStatueY - (10.0 + bird.game.nextParticleRandom() * 44.0) * s, (bird.game.nextParticleRandom() - 0.5) * 2.2, -2.8 - bird.game.nextParticleRandom() * 4.6, Color.web("#78909C").deriveColor(0, 0.8, 0.88, 0.54 + bird.game.nextParticleRandom() * 0.26)));
     }
     if (!bird.shoebillFinalStillnessBeamResolved && elapsed >= Bird.SHOEBILL_FINAL_STILLNESS_BEAM_START_FRAME + 6) {
       ShoebillSpecials.resolveFinalStillnessBeam(bird, target);
@@ -14471,7 +15438,7 @@ export class ShoebillSpecials {
       if (dealt <= 0) { continue; }
       hitAny = true;
       bird.game.damageDealt[bird.playerIndex] += dealt;
-      bird.confirmSpecialHit(dealt, color);
+      bird.confirmSpecialHit(dealt, Color.web("#FF1744"));
       let launchX = dirX * (primary ? 23.0 : 14.0);
       let launchY = dirY * (primary ? 8.0 : 5.0) - (primary ? 8.0 : 5.0);
       other.vx += launchX;
@@ -14484,6 +15451,13 @@ export class ShoebillSpecials {
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 34 : 22);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, hitAny ? 7 : 3);
     let burstCount = bird.scaledParticleCount(hitAny ? 96 : 58);
+    for (let i = 0; i < burstCount; i++) {
+      let t = bird.game.nextParticleRandom();
+      let px = sx + (ex - sx) * t;
+      let py = sy + (ey - sy) * t;
+      let side = (bird.game.nextParticleRandom() - 0.5) * 46.0 * bird.sizeMultiplier;
+      bird.game.particles.push(new Particle(px - dirY * side, py + dirX * side, dirX * (2.0 + bird.game.nextParticleRandom() * 8.0) + (bird.game.nextParticleRandom() - 0.5) * 3.0, dirY * (2.0 + bird.game.nextParticleRandom() * 8.0) + (bird.game.nextParticleRandom() - 0.5) * 3.0, (i % 3 === 0 ? Color.WHITE : Color.web("#FF1744")).deriveColor(0, 1, 1, 0.72)));
+    }
   }
   static hasDirectStareLine(bird, other, ultimate) {
     let dir = bird.facingDirection();
@@ -14524,7 +15498,12 @@ export class ShoebillSpecials {
       bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 8 : 4);
     }
     let dir = bird.facingDirection();
-    let stareColor = color;
+    let stareColor = ultimate ? Color.GOLD : Color.web("#B39DDB");
+    for (let i = 0; i < bird.scaledParticleCount(ultimate ? 44 : 28); i++) {
+      let lane = (bird.game.nextParticleRandom() - 0.5) * (ultimate ? 18.0 : 10.0) * bird.sizeMultiplier;
+      let travel = 26.0 + bird.game.nextParticleRandom() * (ultimate ? 165.0 : 108.0);
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + dir * (18.0 + travel * 0.15) * bird.sizeMultiplier, bird.bodyCenterY() - 18.0 * bird.sizeMultiplier + lane, dir * (1.6 + bird.game.nextParticleRandom() * 4.2), (bird.game.nextParticleRandom() - 0.5) * 1.8, stareColor.deriveColor(0, 1, 1, 0.68 + bird.game.nextParticleRandom() * 0.22)));
+    }
   }
   static handleHeavyThrust(bird) {
     let total = bird.shoebillThrustUltimate ? Bird.SHOEBILL_THRUST_FRAMES + 8 : Bird.SHOEBILL_THRUST_FRAMES;
@@ -14536,6 +15515,9 @@ export class ShoebillSpecials {
       if (!bird.isOnGround()) {
         bird.vy = Math.min(bird.vy, 2.7);
       }
+      if ((elapsed & 3) === 0) {
+        bird.game.particles.push(new Particle(bird.bodyCenterX() + dir * 34.0 * bird.sizeMultiplier, bird.bodyCenterY() - 14.0 * bird.sizeMultiplier, -dir * (0.6 + bird.game.nextParticleRandom() * 1.4), -0.7 - bird.game.nextParticleRandom() * 1.2, (bird.shoebillThrustUltimate ? Color.GOLD : Color.web("#78909C")).deriveColor(0, 1, 1, 0.62)));
+      }
       return;
     }
     let activeEnd = Bird.SHOEBILL_THRUST_STARTUP_FRAMES + Bird.SHOEBILL_THRUST_ACTIVE_FRAMES;
@@ -14545,6 +15527,9 @@ export class ShoebillSpecials {
       bird.vx = bird.vx * 0.35 + dir * thrustSpeed;
       bird.vy *= bird.isOnGround() ? 0.7 : 0.88;
       ShoebillSpecials.applyThrustHits(bird, activePhase);
+      if ((elapsed & 1) === 0) {
+        ShoebillSpecials.emitReedBurst(bird, bird.bodyCenterX() + dir * (66.0 + activePhase * 50.0) * bird.sizeMultiplier, bird.bodyCenterY() - 8.0 * bird.sizeMultiplier, dir, bird.shoebillThrustUltimate ? 7 : 5, bird.shoebillThrustUltimate ? Color.GOLD : Color.web("#A7C7B2"));
+      }
     } else {
       bird.vx *= bird.isOnGround() ? 0.5 : 0.78;
     }
@@ -14577,6 +15562,7 @@ export class ShoebillSpecials {
       other.applyStun(bird.shoebillThrustUltimate ? 16 : 8);
       bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, bird.shoebillThrustUltimate ? 8 : 5);
       bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, bird.shoebillThrustUltimate ? 17 : 11);
+      ShoebillSpecials.emitReedBurst(bird, other.bodyCenterX(), other.bodyCenterY(), dir, bird.shoebillThrustUltimate ? 24 : 16, bird.shoebillThrustUltimate ? Color.GOLD : Color.web("#CFD8DC"));
     }
   }
   static handleMarshLift(bird) {
@@ -14588,7 +15574,8 @@ export class ShoebillSpecials {
       bird.vy -= bird.shoebillMarshLiftUltimate ? 0.84 : 0.64;
     }
     if ((elapsed & 1) === 0) {
-      let spread = (0.5 - 0.5) * (bird.shoebillMarshLiftUltimate ? 92.0 : 72.0) * s;
+      let spread = (bird.game.nextParticleRandom() - 0.5) * (bird.shoebillMarshLiftUltimate ? 92.0 : 72.0) * s;
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + spread, bird.bodyBottomY() - 5.0 * s, spread * 0.015, -4.0 - bird.game.nextParticleRandom() * (bird.shoebillMarshLiftUltimate ? 6.2 : 4.6), (bird.shoebillMarshLiftUltimate ? Color.GOLD : Color.web("#66BB6A")).deriveColor(0, 1, 1, 0.62)));
     }
     let centerX = bird.bodyCenterX();
     let centerY = bird.bodyCenterY() + 22.0 * s;
@@ -14619,6 +15606,7 @@ export class ShoebillSpecials {
       other.vy = Math.min(other.vy, -(bird.shoebillMarshLiftUltimate ? 17.0 : 13.4));
       other.applyStun(bird.shoebillMarshLiftUltimate ? 12 : 7);
       bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, bird.shoebillMarshLiftUltimate ? 10 : 6);
+      ShoebillSpecials.emitReedBurst(bird, other.bodyCenterX(), other.bodyBottomY(), Math.trunc(pushDir), bird.shoebillMarshLiftUltimate ? 22 : 14, bird.shoebillMarshLiftUltimate ? Color.GOLD : Color.web("#A5D6A7"));
     }
   }
   static handleStatueTrap(bird) {
@@ -14628,14 +15616,17 @@ export class ShoebillSpecials {
     if (!bird.blockPressed() && !bird.shoebillStatueCountered) {
       bird.shoebillStatueTimer = 0;
       bird.shoebillStatueUltimate = false;
-      bird.attackAnimationTimer = Math.min(bird.attackAnimationTimer, 2);
+      bird.attackAnimationTimer = Math.min(bird.attackAnimationTimer, poseFrames(bird, 2, 'min'));
       return;
     }
     bird.vx *= bird.isOnGround() ? 0.05 : 0.42;
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, 1.8);
     }
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.shoebillStatueCountered ? 4 : 10);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.shoebillStatueCountered ? 4 : 10));
+    if ((bird.shoebillStatueTimer & 3) === 0) {
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * 34.0 * bird.sizeMultiplier, bird.bodyBottomY() - 8.0 * bird.sizeMultiplier, (bird.game.nextParticleRandom() - 0.5) * 0.8, -0.8 - bird.game.nextParticleRandom() * 1.4, (bird.shoebillStatueUltimate ? Color.GOLD : Color.web("#455A64")).deriveColor(0, 1, 1, 0.58)));
+    }
   }
   static applyCounterBurstHits(bird, primaryTarget, absorbedDamage) {
     let radius = (bird.shoebillCounterBurstUltimate ? 190.0 : 145.0) * bird.sizeMultiplier;
@@ -14819,11 +15810,12 @@ export class Summons {
           closest.vx += (hostile ? c.vx * 1.65 + hitDirection * 4.8 : c.vx * 0.95 + hitDirection * 2.8) * launchMultiplier;
           closest.vy -= (hostile ? 7.0 : 4.2) * launchMultiplier;
           this.recordOwnedCrowImpact(c, closest, oldHealth, dealtDamage);
-          let particleCount = 0;
-          let particleColor = color;
+          let particleCount = this.scaledParticleBurstCount(hostile ? 35 : 18);
+          let particleColor = hostile ? Color.web("#260108").deriveColor(0, 1, 1, 0.95) : Color.DARKRED.deriveColor(0, 1, 1, 0.9);
           for (let i = 0; i < particleCount; i++) {
-            let angle = 0.5 * Math.PI * 2;
-            let spd = 6 + 0.5 * 20;
+            let angle = this.nextParticleRandom() * Math.PI * 2;
+            let spd = 6 + this.nextParticleRandom() * 20;
+            this.particles.push(new Particle(c.x, c.y, Math.cos(angle) * spd, Math.sin(angle) * spd - 8, particleColor));
           }
           if (hostile) {
             this.shakeIntensity = Math.max(this.shakeIntensity, 20);
@@ -14988,11 +15980,12 @@ export class Summons {
             if (hitDir === 0.0) { hitDir = chick.vx >= 0.0 ? 1.0 : -1.0; }
             target.vx += hitDir * (chick.roosterSwarm ? 4.6 : (chick.ultimate ? 9 : 7));
             target.vy -= chick.roosterSwarm ? 3.8 : (chick.ultimate ? 8 : 6);
-            let particleCount = 0;
-            let puff = color;
+            let particleCount = this.scaledParticleBurstCount(chick.roosterSwarm ? 6 : (chick.ultimate ? 16 : 12));
+            let puff = chick.roosterSwarm ? Color.web("#FFF176") : (chick.ultimate ? Color.GOLD : Color.web("#FFD54F"));
             for (let i = 0; i < particleCount; i++) {
-              let angle = 0.5 * Math.PI * 2;
-              let spd = 4 + 0.5 * 6;
+              let angle = this.nextParticleRandom() * Math.PI * 2;
+              let spd = 4 + this.nextParticleRandom() * 6;
+              this.particles.push(new Particle(ccx, ccy, Math.cos(angle) * spd, Math.sin(angle) * spd - 3, puff));
             }
             if (chick.roosterSwarm) {
               chick.swarmHitsRemaining--;
@@ -15076,8 +16069,9 @@ export class Summons {
       chick.vy = -2.2;
       chick.onGround = false;
       chick.commandFlashFrames = Math.max(chick.commandFlashFrames, 18);
-      for (let i = 0; i < 0; i++) {
-        let angle = 0.5 * Math.PI * 2.0;
+      for (let i = 0; i < this.scaledParticleBurstCount(10); i++) {
+        let angle = this.nextParticleRandom() * Math.PI * 2.0;
+        this.particles.push(new Particle(chick.x + chick.width * 0.5, chick.y + chick.height * 0.5, Math.cos(angle) * (2.0 + this.nextParticleRandom() * 4.0), Math.sin(angle) * (2.0 + this.nextParticleRandom() * 4.0) - 2.0, Color.web("#FFF176").deriveColor(0, 1, 1, 0.72)));
       }
       return;
     }
@@ -15234,18 +16228,20 @@ export class Summons {
     shadow.vy = Math.min(shadow.vy, -3.2);
     shadow.attackCooldown = 58;
     shadow.hitFlashTimer = Math.max(shadow.hitFlashTimer, 6);
-    let particleCount = 0;
+    let particleCount = this.scaledParticleBurstCount(18);
     for (let i = 0; i < particleCount; i++) {
-      let angle = 0.5 * Math.PI * 2.0;
-      let speed = 3.4 + 0.5 * 8.6;
+      let angle = this.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 3.4 + this.nextParticleRandom() * 8.6;
+      this.particles.push(new Particle(shadow.bodyCenterX(), shadow.bodyCenterY(), Math.cos(angle) * speed, Math.sin(angle) * speed - 3.0, (i % 3 === 0 ? Color.web("#EC407A") : Color.BLACK).deriveColor(0, 1, 1, 0.82)));
     }
   }
   shatterMockingbirdShadow(shadow, loud) {
     if (shadow === null) { return; }
-    let particleCount = 0;
+    let particleCount = this.scaledParticleBurstCount(loud ? 32 : 14);
     for (let i = 0; i < particleCount; i++) {
-      let angle = 0.5 * Math.PI * 2.0;
-      let speed = 2.8 + 0.5 * (loud ? 10.5 : 6.2);
+      let angle = this.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 2.8 + this.nextParticleRandom() * (loud ? 10.5 : 6.2);
+      this.particles.push(new Particle(shadow.bodyCenterX(), shadow.bodyCenterY(), Math.cos(angle) * speed, Math.sin(angle) * speed - 2.4, (this.nextParticleRandom() < 0.45 ? Color.web("#EC407A") : Color.BLACK).deriveColor(0, 1, 1, 0.72)));
     }
   }
   updateAnchoredCrowMinion(c) {
@@ -15336,10 +16332,11 @@ export class Summons {
         closest.vx += (hitDirection * 5.4 + c.vx * 0.25) * launchMultiplier;
         closest.vy -= 3.6 * launchMultiplier;
         this.recordOwnedCrowImpact(c, closest, oldHealth, dealtDamage);
-        let particleCount = 0;
+        let particleCount = this.scaledParticleBurstCount(16);
         for (let i = 0; i < particleCount; i++) {
-          let angle = 0.5 * Math.PI * 2;
-          let spd = 4 + 0.5 * 12;
+          let angle = this.nextParticleRandom() * Math.PI * 2;
+          let spd = 4 + this.nextParticleRandom() * 12;
+          this.particles.push(new Particle(c.x, c.y, Math.cos(angle) * spd, Math.sin(angle) * spd - 5, Color.DARKRED.deriveColor(0, 1, 1, 0.86)));
         }
         return true;
       }
@@ -15359,7 +16356,7 @@ export class Summons {
     this.damageDealt[ownerIndex] += shownDamage;
     this.specialHits[ownerIndex]++;
     this.specialDamageDealt[ownerIndex] += shownDamage;
-    owner.confirmSpecialHit(shownDamage, color);
+    owner.confirmSpecialHit(shownDamage, Color.web("#B71C1C"));
     let moveName = crow.displayName();
     this.recordTelemetryMoveImpact(owner, moveName, shownDamage, true);
     let isKill = this.usesHealthDepletionKos() && oldHealth > 0.0 && target.health <= 0.0;
@@ -15428,10 +16425,11 @@ export class TitmouseSpecials {
     bird.titmouseScoldReuseTimer = ultimate ? 10 : Bird.TITMOUSE_SCOLD_REUSE_FRAMES;
     bird.titmouseScoldUltimate = ultimate;
     Arrays.fill(bird.titmouseScoldHit, false);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.titmouseScoldTimer + 3);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.titmouseScoldTimer + 3));
     bird.vx *= bird.isOnGround() ? 0.55 : 0.72;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
+    TitmouseSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY() - 8.0 * bird.sizeMultiplier, ultimate ? 28 : 18, ultimate ? Color.GOLD : Color.web("#CFD8DC"));
   }
   static side(bird) {
     let dir = bird.horizontalInputDirection();
@@ -15450,11 +16448,12 @@ export class TitmouseSpecials {
       bird.x = stash.x - bird.bodyWidth() * 0.5;
       bird.y = stash.y - bird.bodyHeight();
       bird.vy = Math.min(bird.vy, -8.0);
+      TitmouseSpecials.emitBurst(bird, stash.x, stash.y - 14.0, 16, Color.web("#90CAF9"));
     } else {
       bird.vy *= 0.22;
     }
     bird.vx = dir * (bird.titmouseBarkskipRebounded ? 33.0 : 28.0);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.titmouseBarkskipTimer + 2);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.titmouseBarkskipTimer + 2));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.isBlocking = false;
@@ -15474,9 +16473,10 @@ export class TitmouseSpecials {
     bird.canDoubleJump = true;
     bird.vx *= 0.24;
     bird.vy = Math.min(bird.vy, -(bird.titmouseVaultBoosted ? 30.0 : 24.0));
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.titmouseVaultTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.titmouseVaultTimer));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
+    TitmouseSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyBottomY() - 6.0 * bird.sizeMultiplier, bird.titmouseVaultBoosted ? 28 : 20, Color.web("#B0BEC5"));
   }
   static down(bird) {
     bird.titmouseStashCharging = true;
@@ -15485,7 +16485,7 @@ export class TitmouseSpecials {
     bird.titmouseStashReuseTimer = Bird.TITMOUSE_STASH_REUSE_FRAMES;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.TITMOUSE_STASH_HOLD_FRAMES + 4);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.TITMOUSE_STASH_HOLD_FRAMES + 4));
   }
   static placeSeedStash(bird, ultimate) {
     while (bird.titmouseSeedStashes.length >= Bird.TITMOUSE_MAX_STASHES) {
@@ -15494,6 +16494,7 @@ export class TitmouseSpecials {
     let stashX = bird.bodyCenterX();
     let stashY = TitmouseSpecials.stashSurfaceY(bird, stashX);
     bird.titmouseSeedStashes.push(new TitmouseSeedStash(stashX, stashY, ultimate));
+    TitmouseSpecials.emitBurst(bird, stashX, stashY - 10.0, ultimate ? 20 : 14, ultimate ? Color.GOLD : Color.web("#A1887F"));
   }
   static ultimate(bird) {
     bird.titmouseMobbingNodes.splice(0);
@@ -15531,7 +16532,7 @@ export class TitmouseSpecials {
     bird.titmouseMobbingNodeIndex = 0;
     bird.isZipping = true;
     bird.zipTimer = bird.titmouseMobbingTimer;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.TITMOUSE_MOBBING_STEP_FRAMES * bird.titmouseMobbingNodes.length + 6);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.TITMOUSE_MOBBING_STEP_FRAMES * bird.titmouseMobbingNodes.length + 6));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.powerMultiplier = Math.max(bird.powerMultiplier, bird.basePowerMultiplier * 1.22);
@@ -15627,7 +16628,7 @@ export class TitmouseSpecials {
         if (dealt <= 0) { continue; }
         hitAny = true;
         bird.game.damageDealt[bird.playerIndex] += dealt;
-        bird.confirmSpecialHit(dealt, ultimate || stash.ultimate ? color : color);
+        bird.confirmSpecialHit(dealt, ultimate || stash.ultimate ? Color.GOLD : Color.web("#BCAAA4"));
         if (other.health <= 0 && oldHealth > 0) {
           bird.game.eliminations[bird.playerIndex]++;
         }
@@ -15636,12 +16637,21 @@ export class TitmouseSpecials {
         other.vy -= (ultimate || stash.ultimate ? 11.0 : 8.0) + (marked ? 2.5 : 0.0);
         if (marked) {
           other.applyStun(ultimate || stash.ultimate ? 14 : 9);
+          TitmouseSpecials.emitBurst(bird, other.bodyCenterX(), other.bodyCenterY(), ultimate || stash.ultimate ? 18 : 12, ultimate || stash.ultimate ? Color.GOLD : Color.web("#64B5F6"));
         }
       }
+      TitmouseSpecials.emitBurst(bird, stash.x, stash.y - 12.0, ultimate || stash.ultimate ? 34 : 24, ultimate || stash.ultimate ? Color.GOLD : Color.web("#BCAAA4"));
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 10 : 6);
     bird.game.recordTrainingTitmouseStashDetonation(bird, hitAny);
     bird.titmouseSeedStashes.splice(0);
+  }
+  static emitBurst(bird, originX, originY, count, color) {
+    for (let i = 0; i < bird.scaledParticleCount(count); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 1.8 + bird.game.nextParticleRandom() * 4.8;
+      bird.game.particles.push(new Particle(originX, originY, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.5, color.deriveColor(0, 1, 1, 0.78)));
+    }
   }
   static handleState(bird) {
     if (bird.type !== 'TITMOUSE' && !bird.mockingbirdCopiedNeutralFrom('TITMOUSE')) {
@@ -15661,6 +16671,9 @@ export class TitmouseSpecials {
     let verticalRadius = radius * 0.72;
     let centerX = bird.bodyCenterX();
     let centerY = bird.bodyCenterY() - 8.0 * bird.sizeMultiplier;
+    if ((bird.titmouseScoldTimer & 2) === 0) {
+      TitmouseSpecials.emitBurst(bird, centerX, centerY, bird.titmouseScoldUltimate ? 4 : 3, bird.titmouseScoldUltimate ? Color.GOLD : Color.web("#ECEFF1"));
+    }
     for (let other of bird.game.players) {
       if (!bird.canDamageTarget(other)) { continue; }
       if (other.playerIndex < 0 || other.playerIndex >= bird.titmouseScoldHit.length) { continue; }
@@ -15675,7 +16688,7 @@ export class TitmouseSpecials {
       let dealt = Math.trunc(bird.applyDamageTo(other, dmg));
       if (dealt <= 0) { continue; }
       bird.game.damageDealt[bird.playerIndex] += dealt;
-      bird.confirmSpecialHit(dealt, bird.titmouseScoldUltimate ? color : color);
+      bird.confirmSpecialHit(dealt, bird.titmouseScoldUltimate ? Color.GOLD : Color.web("#CFD8DC"));
       if (other.health <= 0 && oldHealth > 0) {
         bird.game.eliminations[bird.playerIndex]++;
       }
@@ -15696,6 +16709,9 @@ export class TitmouseSpecials {
     let activeSpeed = alreadyConnected ? Math.min(committedSpeed, Bird.TITMOUSE_BARKSKIP_HIT_SPEED) : Math.max(Math.abs(bird.vx), committedSpeed);
     bird.vx = dir * activeSpeed;
     bird.vy *= 0.82;
+    if ((bird.titmouseBarkskipTimer & 1) === 0) {
+      TitmouseSpecials.emitBurst(bird, bird.bodyCenterX() - dir * 28.0 * bird.sizeMultiplier, bird.bodyCenterY(), bird.titmouseBarkskipUltimate ? 4 : 3, bird.titmouseBarkskipUltimate ? Color.GOLD : Color.web("#90CAF9"));
+    }
     for (let other of bird.game.players) {
       if (!bird.canDamageTarget(other)) { continue; }
       if (other.playerIndex < 0 || other.playerIndex >= bird.titmouseBarkskipHit.length) { continue; }
@@ -15712,7 +16728,7 @@ export class TitmouseSpecials {
       let dealt = Math.trunc(bird.applyDamageTo(other, dmg));
       if (dealt <= 0) { continue; }
       bird.game.damageDealt[bird.playerIndex] += dealt;
-      bird.confirmSpecialHit(dealt, bird.titmouseBarkskipUltimate ? color : color);
+      bird.confirmSpecialHit(dealt, bird.titmouseBarkskipUltimate ? Color.GOLD : Color.web("#90CAF9"));
       if (other.health <= 0 && oldHealth > 0) {
         bird.game.eliminations[bird.playerIndex]++;
       }
@@ -15731,12 +16747,16 @@ export class TitmouseSpecials {
         bird.canDoubleJump = true;
         bird.vy = Math.min(bird.vy, bird.titmouseBarkskipUltimate ? -13.0 : -10.0);
         bird.titmouseVaultUsed = false;
+        TitmouseSpecials.emitBurst(bird, other.bodyCenterX(), other.bodyCenterY(), bird.titmouseBarkskipUltimate ? 24 : 16, bird.titmouseBarkskipUltimate ? Color.GOLD : Color.web("#4FC3F7"));
       }
     }
   }
   static handleTuftVault(bird) {
     if (bird.titmouseVaultTimer <= 0) {
       return;
+    }
+    if ((bird.titmouseVaultTimer & 2) === 0) {
+      TitmouseSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY() + 18.0 * bird.sizeMultiplier, bird.titmouseVaultUltimate ? 4 : 3, bird.titmouseVaultUltimate ? Color.GOLD : Color.web("#CFD8DC"));
     }
     let radius = (bird.titmouseVaultBoosted ? 88.0 : 72.0) * bird.sizeMultiplier;
     let verticalReach = (bird.titmouseVaultBoosted ? 94.0 : 78.0) * bird.sizeMultiplier;
@@ -15755,7 +16775,7 @@ export class TitmouseSpecials {
       let dealt = Math.trunc(bird.applyDamageTo(other, dmg));
       if (dealt <= 0) { continue; }
       bird.game.damageDealt[bird.playerIndex] += dealt;
-      bird.confirmSpecialHit(dealt, bird.titmouseVaultUltimate ? color : color);
+      bird.confirmSpecialHit(dealt, bird.titmouseVaultUltimate ? Color.GOLD : Color.web("#CFD8DC"));
       if (other.health <= 0 && oldHealth > 0) {
         bird.game.eliminations[bird.playerIndex]++;
       }
@@ -15778,6 +16798,7 @@ export class TitmouseSpecials {
   static confirmMarkedRouteHit(bird, target) {
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 5);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 8);
+    TitmouseSpecials.emitBurst(bird, target.bodyCenterX(), target.bodyCenterY(), 16, Color.web("#4FC3F7"));
   }
   static handleSeedStashCharge(bird) {
     if (!bird.titmouseStashCharging) {
@@ -15786,8 +16807,11 @@ export class TitmouseSpecials {
     let stillHolding = bird.specialHeld() && bird.blockPressed();
     if (stillHolding && bird.titmouseStashHoldFrames < Bird.TITMOUSE_STASH_HOLD_FRAMES) {
       bird.titmouseStashHoldFrames++;
-      bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 4);
+      bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 4));
       bird.vx *= bird.isOnGround() ? 0.56 : 0.78;
+      if ((bird.titmouseStashHoldFrames & 3) === 0) {
+        TitmouseSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyBottomY() - 10.0 * bird.sizeMultiplier, 3, bird.titmouseStashUltimate ? Color.GOLD : Color.web("#BCAAA4"));
+      }
       if (bird.titmouseStashHoldFrames < Bird.TITMOUSE_STASH_HOLD_FRAMES) {
         return;
       }
@@ -15828,6 +16852,7 @@ export class TitmouseSpecials {
     bird.y += dy * 0.58;
     bird.vx = 0.0;
     bird.vy = 0.0;
+    TitmouseSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), 5, Color.GOLD);
     if (bird.titmouseMobbingTimer > 0) {
       return;
     }
@@ -15856,7 +16881,7 @@ export class TitmouseSpecials {
       return;
     }
     bird.game.damageDealt[bird.playerIndex] += dealt;
-    bird.confirmSpecialHit(dealt, color);
+    bird.confirmSpecialHit(dealt, Color.GOLD);
     if (target.health <= 0 && oldHealth > 0) {
       bird.game.eliminations[bird.playerIndex]++;
     }
@@ -15868,6 +16893,7 @@ export class TitmouseSpecials {
     target.vy -= marked ? 20.0 : 17.0;
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 10);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 22);
+    TitmouseSpecials.emitBurst(bird, target.bodyCenterX(), target.bodyCenterY(), 48, Color.GOLD);
   }
   static handleSeedStashes(bird) {
     if ((bird.titmouseSeedStashes.length === 0)) {
@@ -15880,6 +16906,9 @@ export class TitmouseSpecials {
       if (stash.lifeFrames <= 0 || bird.health <= 0) {
         it.remove();
         continue;
+      }
+      if ((stash.ageFrames & 15) === 0) {
+        bird.game.particles.push(new Particle(stash.x + (bird.game.nextParticleRandom() - 0.5) * 28.0, stash.y - 8.0, (bird.game.nextParticleRandom() - 0.5) * 0.9, -0.4 - bird.game.nextParticleRandom() * 1.1, (stash.ultimate ? Color.GOLD : Color.web("#BCAAA4")).deriveColor(0, 1, 1, 0.56)));
       }
     }
   }
@@ -15939,7 +16968,7 @@ export class TitmouseSpecials {
       return;
     }
     if (TitmouseSpecials.active(bird)) {
-      bird.attackAnimationTimer = 0;
+      bird.attackAnimationTimer = poseFrames(bird, 0, 'set');
     }
     TitmouseSpecials.reset(bird, false);
   }
@@ -15997,8 +17026,12 @@ export class TurkeySpecials {
     Arrays.fill(bird.turkeyGobbleHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 8);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 8));
     bird.vx *= bird.isOnGround() ? 0.62 : 0.78;
+    for (let i = 0; i < bird.scaledParticleCount(ultimate ? 16 : 10); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      bird.game.particles.push(new Particle(bird.bodyCenterX(), bird.bodyCenterY(), Math.cos(angle) * (0.8 + bird.game.nextParticleRandom() * 2.2), Math.sin(angle) * (0.8 + bird.game.nextParticleRandom() * 2.2) - 0.8, (ultimate ? Color.GOLD : Color.web("#D7CCC8")).deriveColor(0, 1, 1, 0.72)));
+    }
   }
   static side(bird, ultimate) {
     let dir = bird.horizontalInputDirection();
@@ -16014,7 +17047,7 @@ export class TurkeySpecials {
     Arrays.fill(bird.turkeyStampedeHitCooldown, 0);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 10);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 10));
     bird.vx = dir * (ultimate ? 7.2 : 5.7);
     bird.vy *= bird.isOnGround() ? 0.7 : 0.82;
     bird.isBlocking = false;
@@ -16033,10 +17066,15 @@ export class TurkeySpecials {
     Arrays.fill(bird.turkeyPanicFlapHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.turkeyPanicFlapTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.turkeyPanicFlapTimer));
     bird.canDoubleJump = false;
     bird.vy = Math.min(bird.vy, ultimate ? -20.5 : -17.0);
     bird.vx *= 0.22;
+    for (let i = 0; i < bird.scaledParticleCount(ultimate ? 34 : 22); i++) {
+      let side = i % 2 === 0 ? -1 : 1;
+      let spread = side * (20.0 + bird.game.nextParticleRandom() * 48.0);
+      bird.game.particles.push(new Particle(bird.bodyCenterX() + spread, bird.bodyCenterY() + (bird.game.nextParticleRandom() - 0.5) * 26.0 * bird.sizeMultiplier, side * (2.0 + bird.game.nextParticleRandom() * 2.6), 4.2 + bird.game.nextParticleRandom() * 4.4, (ultimate ? Color.GOLD : Color.web("#F5F5F5")).deriveColor(0, 1, 1, 0.7)));
+    }
   }
   static down(bird, ultimate) {
     let dir = bird.facingDirection();
@@ -16049,12 +17087,15 @@ export class TurkeySpecials {
     bird.turkeyFeastTrapReuseTimer = Math.max(bird.turkeyFeastTrapReuseTimer, ultimate ? 32 : Bird.TURKEY_FEAST_TRAP_REUSE_FRAMES);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 12);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
     bird.vx += dir * 2.4;
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     bird.shieldStunFrames = 0;
     bird.blockCooldown = 0;
+    for (let i = 0; i < bird.scaledParticleCount(ultimate ? 34 : 22); i++) {
+      bird.game.particles.push(new Particle(trapX + (bird.game.nextParticleRandom() - 0.5) * 28.0, trapY - 24.0, (bird.game.nextParticleRandom() - 0.5) * 5.0, -2.0 - bird.game.nextParticleRandom() * 5.0, (ultimate ? Color.GOLD : Color.web("#FFCC80")).deriveColor(0, 1, 1, 0.78)));
+    }
   }
   static handleState(bird) {
     if (bird.type !== 'TURKEY' && !bird.mockingbirdCopiedNeutralFrom('TURKEY')) {
@@ -16111,7 +17152,7 @@ export class TurkeySpecials {
       return;
     }
     if (TurkeySpecials.active(bird)) {
-      bird.attackAnimationTimer = 0;
+      bird.attackAnimationTimer = poseFrames(bird, 0, 'set');
     }
     TurkeySpecials.reset(bird, false);
   }
@@ -16160,6 +17201,10 @@ export class TurkeySpecials {
     bird.stunTime = 0.0;
     bird.knockdownTimer = 0;
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, guarding ? 8 : 5);
+    for (let i = 0; i < bird.scaledParticleCount(guarding ? 16 : 9); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      bird.game.particles.push(new Particle(bird.bodyCenterX(), bird.bodyCenterY(), Math.cos(angle) * (2.0 + bird.game.nextParticleRandom() * 4.0), Math.sin(angle) * (2.0 + bird.game.nextParticleRandom() * 4.0) - 1.4, (guarding ? Color.GOLD : Color.SADDLEBROWN).deriveColor(0, 1, 1, 0.75)));
+    }
     return scaledDamage * (guarding ? 0.35 : 0.58);
   }
   static harvestTribunalProgress(bird) {
@@ -16205,6 +17250,10 @@ export class TurkeySpecials {
     target.turkeyStuffedTimer = 0;
     target.turkeyStuffedOwnerIndex = -1;
     target.turkeyStuffedUltimate = false;
+    for (let i = 0; i < bird.scaledParticleCount(ultimate ? 18 : 12); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      bird.game.particles.push(new Particle(target.bodyCenterX(), target.bodyCenterY(), Math.cos(angle) * (2.0 + bird.game.nextParticleRandom() * 5.0), Math.sin(angle) * (2.0 + bird.game.nextParticleRandom() * 5.0) - 2.0, (ultimate ? Color.GOLD : Color.web("#FFB74D")).deriveColor(0, 1, 1, 0.82)));
+    }
   }
   static handleGobbleCharge(bird) {
     let stillCharging = bird.specialHeld() && !bird.jumpPressed() && !bird.blockPressed() && bird.horizontalInputDirection() === 0 && bird.turkeyGobbleHoldTimer < Bird.TURKEY_GOBBLE_CHARGE_MAX_FRAMES;
@@ -16214,7 +17263,7 @@ export class TurkeySpecials {
     }
     bird.turkeyGobbleHoldTimer = Math.min(Bird.TURKEY_GOBBLE_CHARGE_MAX_FRAMES, bird.turkeyGobbleHoldTimer + 1);
     bird.turkeyGobbleArmorTimer = Math.max(bird.turkeyGobbleArmorTimer, bird.turkeyGobbleCountered ? 4 : 2);
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 5);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 5));
     bird.vx *= bird.isOnGround() ? 0.64 : 0.82;
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, 1.8);
@@ -16224,6 +17273,10 @@ export class TurkeySpecials {
       let centerX = bird.bodyCenterX();
       let centerY = bird.bodyCenterY() - 5.0 * bird.sizeMultiplier;
       let orbit = (28.0 + ratio * 42.0) * bird.sizeMultiplier;
+      for (let i = 0; i < bird.scaledParticleCount(ratio > 0.75 ? 3 : 2); i++) {
+        let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+        bird.game.particles.push(new Particle(centerX + Math.cos(angle) * orbit, centerY + Math.sin(angle) * orbit * 0.62, -Math.cos(angle) * (0.8 + ratio * 1.8), -0.6 - bird.game.nextParticleRandom() * (1.0 + ratio * 1.6), (bird.turkeyGobbleCountered ? Color.GOLD : Color.web("#EFEBE9")).deriveColor(0, 1, 1, 0.62 + ratio * 0.2)));
+      }
     }
   }
   static releaseGobbleGuardCharge(bird) {
@@ -16238,10 +17291,15 @@ export class TurkeySpecials {
     Arrays.fill(bird.turkeyGobbleHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.turkeyGobbleTimer + 3);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.turkeyGobbleTimer + 3));
     bird.vx *= bird.isOnGround() ? 0.46 : 0.68;
     let ratio = TurkeySpecials.gobbleChargeRatio(bird);
     let burstCount = bird.scaledParticleCount(14 + Math.trunc(Math.round(ratio * 22.0)));
+    for (let i = 0; i < burstCount; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 2.0 + bird.game.nextParticleRandom() * (3.4 + ratio * 4.0);
+      bird.game.particles.push(new Particle(bird.bodyCenterX(), bird.bodyCenterY() - 4.0 * bird.sizeMultiplier, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.4, (bird.turkeyGobbleCountered ? Color.GOLD : Color.web("#D7CCC8")).deriveColor(0, 1, 1, 0.78)));
+    }
   }
   static handleGobbleGuard(bird) {
     let chargeRatio = TurkeySpecials.gobbleChargeRatio(bird);
@@ -16253,6 +17311,10 @@ export class TurkeySpecials {
     let centerY = bird.bodyCenterY() - 8.0 * s;
     if ((bird.turkeyGobbleTimer & 2) === 0) {
       let particles = bird.scaledParticleCount(bird.turkeyGobbleCountered ? 8 : 5);
+      for (let i = 0; i < particles; i++) {
+        let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+        bird.game.particles.push(new Particle(centerX + Math.cos(angle) * radius * 0.24, centerY + Math.sin(angle) * verticalRadius * 0.18, Math.cos(angle) * (2.0 + bird.game.nextParticleRandom() * 3.0), Math.sin(angle) * (1.4 + bird.game.nextParticleRandom() * 2.4) - 0.6, (bird.turkeyGobbleCountered ? Color.GOLD : Color.web("#EFEBE9")).deriveColor(0, 1, 1, 0.55)));
+      }
     }
     for (let other of bird.game.players) {
       if (!bird.canDamageTarget(other)) { continue; }
@@ -16304,6 +17366,9 @@ export class TurkeySpecials {
     let speed = (bird.turkeyStampedeUltimate ? 7.2 : 5.7) * (bird.isOnGround() ? 1.0 : 0.86);
     bird.vx = bird.vx * 0.42 + dir * speed;
     bird.vy *= bird.isOnGround() ? 0.74 : 0.9;
+    if ((bird.turkeyStampedeHoldFrames & 3) === 0) {
+      bird.game.particles.push(new Particle(bird.bodyCenterX() - dir * 34.0 * bird.sizeMultiplier, bird.bodyBottomY() - 5.0 * bird.sizeMultiplier, -dir * (1.1 + bird.game.nextParticleRandom() * 1.8), -0.8 - bird.game.nextParticleRandom() * 1.8, (bird.turkeyStampedeUltimate ? Color.GOLD : Color.SADDLEBROWN).deriveColor(0, 1, 1, 0.65)));
+    }
     let centerX = bird.bodyCenterX();
     let centerY = bird.bodyCenterY();
     for (let other of bird.game.players) {
@@ -16333,6 +17398,16 @@ export class TurkeySpecials {
     bird.vx *= 0.82;
     if (bird.vy > -7.0) {
       bird.vy -= bird.turkeyPanicFlapUltimate ? 0.95 : 0.68;
+    }
+    if ((bird.turkeyPanicFlapTimer & 1) === 0) {
+      for (let side = -1; side <= 1; side += 2) {
+        let wingX = bird.bodyCenterX() + side * 42.0 * bird.sizeMultiplier;
+        let wingY = bird.bodyCenterY() + 8.0 * bird.sizeMultiplier;
+        bird.game.particles.push(new Particle(wingX, wingY, side * (1.4 + bird.game.nextParticleRandom() * 1.6), 4.8 + bird.game.nextParticleRandom() * 3.2, (bird.turkeyPanicFlapUltimate ? Color.GOLD : Color.web("#F5F5F5")).deriveColor(0, 1, 1, 0.68)));
+      }
+      if ((bird.turkeyPanicFlapTimer & 3) === 0) {
+        bird.game.particles.push(new Particle(bird.bodyCenterX() + (bird.game.nextParticleRandom() - 0.5) * 36.0 * bird.sizeMultiplier, bird.bodyBottomY() - 4.0 * bird.sizeMultiplier, (bird.game.nextParticleRandom() - 0.5) * 0.8, 7.0 + bird.game.nextParticleRandom() * 4.5, (bird.turkeyPanicFlapUltimate ? Color.web("#FFF59D") : Color.web("#D7CCC8")).deriveColor(0, 1, 1, 0.52)));
+      }
     }
     let centerX = bird.bodyCenterX();
     let centerY = bird.bodyCenterY();
@@ -16370,7 +17445,7 @@ export class TurkeySpecials {
     Arrays.fill(bird.turkeyHarvestTribunalFinalHit, false);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 48);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 48));
     bird.vx *= bird.isOnGround() ? 0.36 : 0.6;
     bird.vy = Math.min(bird.vy, bird.isOnGround() ? 0.0 : 2.0);
     bird.isBlocking = false;
@@ -16379,6 +17454,11 @@ export class TurkeySpecials {
     bird.blockCooldown = 0;
     bird.facingRight = bird.turkeyHarvestTribunalX >= bird.bodyCenterX();
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 14);
+    for (let i = 0; i < bird.scaledParticleCount(58); i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let radius = 24.0 + bird.game.nextParticleRandom() * 120.0;
+      bird.game.particles.push(new Particle(bird.turkeyHarvestTribunalX + Math.cos(angle) * radius, bird.turkeyHarvestTribunalY - 8.0 + Math.sin(angle) * radius * 0.24, Math.cos(angle) * (1.0 + bird.game.nextParticleRandom() * 2.6), -1.8 - bird.game.nextParticleRandom() * 4.2, (bird.game.nextParticleRandom() < 0.55 ? Color.web("#FFB74D") : Color.GOLDENROD).deriveColor(0, 1, 1, 0.76)));
+    }
   }
   static nearestHarvestTarget(bird) {
     let best = null;
@@ -16398,7 +17478,7 @@ export class TurkeySpecials {
   static handleHarvestTribunal(bird) {
     let elapsed = Bird.TURKEY_HARVEST_TRIBUNAL_FRAMES - bird.turkeyHarvestTribunalTimer;
     bird.facingRight = bird.turkeyHarvestTribunalX >= bird.bodyCenterX();
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 8);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 8));
     bird.vx *= bird.isOnGround() ? 0.5 : 0.76;
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, 2.4);
@@ -16408,6 +17488,9 @@ export class TurkeySpecials {
     }
     if (!bird.turkeyHarvestTribunalFinalResolved && elapsed >= Bird.TURKEY_HARVEST_TRIBUNAL_FINAL_FRAME) {
       TurkeySpecials.resolveHarvestVerdict(bird);
+    }
+    if ((bird.turkeyHarvestTribunalTimer & 3) === 0) {
+      TurkeySpecials.emitHarvestAmbientParticles(bird, elapsed);
     }
   }
   static applyHarvestPull(bird, elapsed) {
@@ -16474,6 +17557,22 @@ export class TurkeySpecials {
     }
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, heaviestHit > 0 ? 7 : 4);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, heaviestHit > 0 ? 18 : 12);
+    for (let i = 0; i < bird.scaledParticleCount(92); i++) {
+      let side = bird.game.nextParticleRandom() < 0.5 ? -1.0 : 1.0;
+      let travel = 34.0 + bird.game.nextParticleRandom() * 240.0;
+      let ySpread = (bird.game.nextParticleRandom() - 0.5) * 82.0;
+      bird.game.particles.push(new Particle(centerX - side * travel, centerY + ySpread, side * (4.0 + bird.game.nextParticleRandom() * 10.0), -2.4 + (bird.game.nextParticleRandom() - 0.5) * 5.0, (bird.game.nextParticleRandom() < 0.62 ? Color.GOLD : Color.web("#FF7043")).deriveColor(0, 1, 1, 0.86)));
+    }
+  }
+  static emitHarvestAmbientParticles(bird, elapsed) {
+    let centerX = bird.turkeyHarvestTribunalX;
+    let centerY = bird.turkeyHarvestTribunalY - 42.0 * bird.sizeMultiplier;
+    let orbit = (72.0 + Math.min(1.0, elapsed / 72.0) * 146.0) * bird.sizeMultiplier;
+    let count = bird.scaledParticleCount(elapsed < Bird.TURKEY_HARVEST_TRIBUNAL_FINAL_FRAME ? 4 : 7);
+    for (let i = 0; i < count; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      bird.game.particles.push(new Particle(centerX + Math.cos(angle) * orbit, centerY + Math.sin(angle) * orbit * 0.32, -Math.cos(angle) * (1.0 + bird.game.nextParticleRandom() * 2.0), -0.9 - bird.game.nextParticleRandom() * 2.2, (bird.game.nextParticleRandom() < 0.5 ? Color.web("#FFB74D") : Color.web("#FFF59D")).deriveColor(0, 1, 1, 0.58)));
+    }
   }
 }
 
@@ -16554,12 +17653,13 @@ export class VultureSpecials {
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.crowSwarmCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 18);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 18));
     bird.vx *= bird.isOnGround() ? 0.42 : 0.68;
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, 1.4);
     }
     VultureSpecials.spawnCallCrow(bird, ultimate);
+    VultureSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY() - 12.0 * bird.sizeMultiplier, bird.facingDirection(), ultimate ? 28 : 18, ultimate ? Color.GOLD : Color.web("#21162B"));
   }
   static side(bird) {
     let dir = bird.horizontalInputDirection();
@@ -16575,9 +17675,10 @@ export class VultureSpecials {
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.crowSwarmCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.vultureGlideTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.vultureGlideTimer));
     bird.vx = dir * 16.4;
     bird.vy = Math.min(bird.vy, bird.isOnGround() ? -2.0 : 1.2);
+    VultureSpecials.emitBurst(bird, bird.bodyCenterX() - dir * 28.0 * bird.sizeMultiplier, bird.bodyCenterY(), -dir, 15, Color.web("#394049"));
   }
   static up(bird) {
     if (bird.vultureUpSpecialUsed) {
@@ -16593,10 +17694,11 @@ export class VultureSpecials {
     Arrays.fill(bird.vultureThermalHitCooldown, 0);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, bird.vultureThermalTimer);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, bird.vultureThermalTimer));
     bird.vy = Math.min(bird.vy, -12.4);
     bird.vx += bird.horizontalInputDirection() * 2.8;
     bird.canDoubleJump = true;
+    VultureSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyBottomY() - 10.0 * bird.sizeMultiplier, bird.facingDirection(), 20, Color.web("#B0BEC5"));
   }
   static down(bird) {
     let dir = bird.horizontalInputDirection();
@@ -16611,13 +17713,14 @@ export class VultureSpecials {
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.crowSwarmCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 16);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 16));
     bird.isBlocking = false;
     bird.shieldHoldVisual = 0.0;
     bird.vx *= bird.isOnGround() ? 0.45 : 0.7;
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, 2.0);
     }
+    VultureSpecials.emitBurst(bird, baitX, baitY - 18.0 * bird.sizeMultiplier, dir, 16, Color.web("#D7CCC8"));
   }
   static blackSky(bird) {
     VultureSpecials.reset(bird, false);
@@ -16631,12 +17734,13 @@ export class VultureSpecials {
     bird.crowSwarmCooldown = 0;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 62);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 62));
     bird.vx *= 0.35;
     bird.vy = Math.min(bird.vy, -5.0);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 30);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 12);
     bird.vultureBlackSkyCrowsSpawned += VultureSpecials.spawnCrowWave(bird, Bird.VULTURE_BLACK_SKY_INITIAL_CROWS, 720.0, 1.34);
+    VultureSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), bird.facingDirection(), 120, Color.BLACK);
   }
   static handleState(bird, specialHeld) {
     if (bird.vultureCallTimer > 0) {
@@ -16677,6 +17781,9 @@ export class VultureSpecials {
     if (bird.vultureCallCrowsSummoned >= maxCrows && bird.vultureCallHoldFrames > Bird.VULTURE_CALL_SPAWN_INTERVAL) {
       bird.vultureCallTimer = Math.min(bird.vultureCallTimer, 3);
     }
+    if ((bird.vultureCallHoldFrames & 3) === 0) {
+      VultureSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY() - 16.0 * bird.sizeMultiplier, bird.facingDirection(), bird.vultureCallUltimate ? 5 : 3, bird.vultureCallUltimate ? Color.GOLD : Color.web("#2B1B34"));
+    }
     if (bird.vultureCallTimer <= 0) {
       let reuse = bird.vultureCallUltimate ? 34 + bird.vultureCallCrowsSummoned * 12 : Bird.VULTURE_NEUTRAL_REUSE_FRAMES;
       bird.vultureNeutralReuseTimer = Math.max(bird.vultureNeutralReuseTimer, reuse);
@@ -16705,6 +17812,9 @@ export class VultureSpecials {
       bird.vy *= 0.92;
     }
     VultureSpecials.applyGlideHits(bird);
+    if ((bird.vultureGlideTimer & 1) === 0) {
+      VultureSpecials.emitBurst(bird, bird.bodyCenterX() - dir * 48.0 * bird.sizeMultiplier, bird.bodyCenterY() + 4.0 * bird.sizeMultiplier, -dir, bird.vultureGlideUltimate ? 5 : 3, bird.vultureGlideUltimate ? Color.GOLD : Color.web("#263238"));
+    }
     bird.vultureGlideTimer--;
     if (bird.vultureGlideTimer <= 0) {
       bird.vultureGlideUltimate = false;
@@ -16727,7 +17837,7 @@ export class VultureSpecials {
       if (dy > (bird.vultureGlideUltimate ? 74.0 : 60.0) * bird.sizeMultiplier + other.combatHalfHeight()) { continue; }
       bird.vultureGlideHit[other.playerIndex] = true;
       let assists = VultureSpecials.consumeNearbyOwnedCrows(bird, hitX, hitY, (bird.vultureGlideUltimate ? 190.0 : 150.0) * bird.sizeMultiplier, bird.vultureGlideUltimate ? 2 : 1);
-      let dealt = VultureSpecials.dealDamage(bird, other, (bird.vultureGlideUltimate ? 15 : 11) + assists * 3, dir * ((bird.vultureGlideUltimate ? 15.0 : 11.5) + assists * 2.2), (bird.vultureGlideUltimate ? -5.8 : -4.2) - assists * 1.4, assists > 0 ? "dove with a crow through" : "gravewind-glided through", bird.vultureGlideUltimate ? 22 : 14, assists > 0 ? color : color);
+      let dealt = VultureSpecials.dealDamage(bird, other, (bird.vultureGlideUltimate ? 15 : 11) + assists * 3, dir * ((bird.vultureGlideUltimate ? 15.0 : 11.5) + assists * 2.2), (bird.vultureGlideUltimate ? -5.8 : -4.2) - assists * 1.4, assists > 0 ? "dove with a crow through" : "gravewind-glided through", bird.vultureGlideUltimate ? 22 : 14, assists > 0 ? Color.web("#151515") : Color.web("#455A64"));
       if (dealt > 0) {
         bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, assists > 0 ? 10 : 6);
       }
@@ -16754,6 +17864,9 @@ export class VultureSpecials {
     bird.canDoubleJump = true;
     VultureSpecials.steerOwnedCrowsAroundVulture(bird);
     VultureSpecials.applyThermalHits(bird);
+    if ((bird.vultureThermalTimer & 2) === 0) {
+      VultureSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyBottomY() - 8.0 * bird.sizeMultiplier, bird.facingDirection(), bird.vultureThermalUltimate ? 6 : 4, bird.vultureThermalUltimate ? Color.GOLD : Color.web("#CFD8DC"));
+    }
     bird.vultureThermalTimer--;
     if (bird.vultureThermalTimer <= 0) {
       bird.vultureThermalUltimate = false;
@@ -16778,7 +17891,7 @@ export class VultureSpecials {
       if (pushDir === 0.0) {
         pushDir = bird.facingDirection();
       }
-      VultureSpecials.dealDamage(bird, other, bird.vultureThermalUltimate ? 7 : 5, pushDir * (bird.vultureThermalUltimate ? 5.2 : 3.6), bird.vultureThermalUltimate ? -10.5 : -8.0, "thermal-lifted", bird.vultureThermalUltimate ? 14 : 8, bird.vultureThermalUltimate ? color : color);
+      VultureSpecials.dealDamage(bird, other, bird.vultureThermalUltimate ? 7 : 5, pushDir * (bird.vultureThermalUltimate ? 5.2 : 3.6), bird.vultureThermalUltimate ? -10.5 : -8.0, "thermal-lifted", bird.vultureThermalUltimate ? 14 : 8, bird.vultureThermalUltimate ? Color.GOLD : Color.web("#B0BEC5"));
     }
   }
   static handleBait(bird) {
@@ -16810,6 +17923,9 @@ export class VultureSpecials {
     } else {
       VultureSpecials.updateBaitCrowSwarm(bird, bait);
     }
+    if ((bait.ageFrames & 7) === 0) {
+      VultureSpecials.emitBurst(bird, bait.x, bait.y - 18.0 * bird.sizeMultiplier, 0.0, bait.ultimate ? 4 : 2, bait.releasedCrows ? Color.web("#1A121F") : Color.web("#D7CCC8"));
+    }
   }
   static tryDestroyBait(bird, bait) {
     if (!bait.armed() || bait.damageCooldown > 0) {
@@ -16825,6 +17941,7 @@ export class VultureSpecials {
       bait.health--;
       bait.damageFlash = 10;
       bait.damageCooldown = 12;
+      VultureSpecials.emitBurst(bird, bait.x, bait.y - 20.0 * bird.sizeMultiplier, Math.sign(dx), 12, Color.web("#EF5350"));
       if (bait.health <= 0) {
         VultureSpecials.removeBaitCrows(bird, bait);
         bird.vultureBait = null;
@@ -16838,6 +17955,7 @@ export class VultureSpecials {
     bait.releasedCrows = true;
     bait.spawnCooldown = 0;
     VultureSpecials.updateBaitCrowSwarm(bird, bait);
+    VultureSpecials.emitBurst(bird, bait.x, bait.y - 24.0 * bird.sizeMultiplier, 0.0, bait.ultimate ? 36 : 24, bait.ultimate ? Color.GOLD : Color.web("#21162B"));
   }
   static updateBaitCrowSwarm(bird, bait) {
     let maxCrows = bait.ultimate ? Bird.VULTURE_BAIT_MAX_CROWS + 2 : 8;
@@ -16880,6 +17998,7 @@ export class VultureSpecials {
     for (let it = iter(bird.game.crowMinions); it.hasNext(); ) {
       let crow = it.next();
       if (crow.owner === bird && crow.guardsAnchorNear(bait.x, anchorY, 12.0 * bird.sizeMultiplier)) {
+        VultureSpecials.emitBurst(bird, crow.x, crow.y, 0.0, 8, Color.web("#21162B"));
         it.remove();
       }
     }
@@ -16922,6 +18041,9 @@ export class VultureSpecials {
       bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 34);
       bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 14);
     }
+    if ((bird.vultureBlackSkyTimer & 3) === 0) {
+      VultureSpecials.emitBurst(bird, centerX + (bird.game.nextParticleRandom() - 0.5) * 220.0 * bird.sizeMultiplier, centerY + (bird.game.nextParticleRandom() - 0.5) * 160.0 * bird.sizeMultiplier, 0.0, 5, Color.BLACK);
+    }
     if (bird.vultureBlackSkyTimer <= 0) {
       Arrays.fill(bird.vultureBlackSkyHit, false);
     }
@@ -16942,9 +18064,10 @@ export class VultureSpecials {
       if (pushDir === 0.0) {
         pushDir = bird.facingDirection();
       }
-      VultureSpecials.dealDamage(bird, other, 23, pushDir * 14.5, -16.0, "feasted on", 36, color);
+      VultureSpecials.dealDamage(bird, other, 23, pushDir * 14.5, -16.0, "feasted on", 36, Color.BLACK);
     }
     bird.vultureBlackSkyCrowsSpawned += VultureSpecials.spawnCrowWave(bird, Bird.VULTURE_BLACK_SKY_FINAL_CROWS, 560.0, 1.48);
+    VultureSpecials.emitBurst(bird, centerX, centerY, bird.facingDirection(), 130, Color.BLACK);
   }
   static spawnCallCrow(bird, ultimate) {
     if (!ultimate) {
@@ -17049,6 +18172,7 @@ export class VultureSpecials {
       let dx = crow.x - centerX;
       let dy = crow.y - centerY;
       if (dx * dx + dy * dy > radiusSq) { continue; }
+      VultureSpecials.emitBurst(bird, crow.x, crow.y, Math.sign(dx), 18, Color.BLACK);
       it.remove();
       count++;
     }
@@ -17102,7 +18226,18 @@ export class VultureSpecials {
     if (other.health <= 0 && oldHealth > 0) {
       bird.game.eliminations[bird.playerIndex]++;
     }
+    VultureSpecials.emitBurst(bird, other.bodyCenterX(), other.bodyCenterY(), Math.sign(launchX), 14, particleColor);
     return dealt;
+  }
+  static emitBurst(bird, centerX, centerY, dir, count, color) {
+    let particles = bird.scaledParticleCount(count);
+    let baseAngle = dir === 0.0 ? -Math.PI / 2.0 : (dir > 0.0 ? 0.0 : Math.PI);
+    for (let i = 0; i < particles; i++) {
+      let angle = dir === 0.0 ? bird.game.nextParticleRandom() * Math.PI * 2.0 : baseAngle + (bird.game.nextParticleRandom() - 0.5) * 1.45;
+      let speed = 1.4 + bird.game.nextParticleRandom() * 7.2;
+      let shade = color === Color.BLACK ? (bird.game.nextParticleRandom() < 0.5 ? Color.web("#050308") : Color.web("#190B1F")) : color;
+      bird.game.particles.push(new Particle(centerX + (bird.game.nextParticleRandom() - 0.5) * 18.0 * bird.sizeMultiplier, centerY + (bird.game.nextParticleRandom() - 0.5) * 16.0 * bird.sizeMultiplier, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.3, shade.deriveColor(0, 1, 1, 0.68 + bird.game.nextParticleRandom() * 0.18)));
+    }
   }
   static nullRock(bird, ultimate) {
     switch (bird.selectVultureSpecialVariant()) {
@@ -17130,6 +18265,7 @@ export class VultureSpecials {
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 28 : 20);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 10 : 7);
     bird.carrionSwarmTimer = ultimate ? 240 : 180;
+    VultureSpecials.emitNullRockBurst(bird, ultimate ? 210 : 145, ultimate);
   }
   static nullRockSide(bird, ultimate) {
     VultureSpecials.beginNullRockSpecial(bird, 'SIDE', ultimate);
@@ -17144,7 +18280,7 @@ export class VultureSpecials {
     if (target !== null) {
       bird.facingRight = target.bodyCenterX() >= bird.bodyCenterX();
     }
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, Bird.NULL_ROCK_LASER_FRAMES);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.NULL_ROCK_LASER_FRAMES));
     bird.vx *= 0.18;
     bird.vy = Math.min(bird.vy, 1.0);
   }
@@ -17157,6 +18293,7 @@ export class VultureSpecials {
     VultureSpecials.spawnNullRockHenchmen(bird, 3, ultimate);
     bird.carrionSwarmTimer = Math.max(bird.carrionSwarmTimer, 80);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 20 : 14);
+    VultureSpecials.emitNullRockBurst(bird, ultimate ? 120 : 78, ultimate);
   }
   static nullRockDown(bird, ultimate) {
     VultureSpecials.beginNullRockSpecial(bird, 'DOWN', ultimate);
@@ -17175,7 +18312,7 @@ export class VultureSpecials {
       bird.nullRockSpearDelay[i] = 22 + i * (ultimate ? 6 : 8);
       bird.nullRockSpearSpent[i] = false;
     }
-    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, 56);
+    bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 56));
     bird.vx *= 0.28;
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 24 : 17);
   }
@@ -17326,7 +18463,7 @@ export class VultureSpecials {
       if (VultureSpecials.distanceToSegment(other.bodyCenterX(), other.bodyCenterY(), startX, startY, endX, endY) > radius) {
         continue;
       }
-      VultureSpecials.dealDamage(bird, other, rawDamage, nx * (bird.nullRockLaserUltimate ? 22.0 : 17.0), ny * 10.0 - (bird.nullRockLaserUltimate ? 8.0 : 5.0), "scoured", bird.nullRockLaserUltimate ? 18 : 13, color);
+      VultureSpecials.dealDamage(bird, other, rawDamage, nx * (bird.nullRockLaserUltimate ? 22.0 : 17.0), ny * 10.0 - (bird.nullRockLaserUltimate ? 8.0 : 5.0), "scoured", bird.nullRockLaserUltimate ? 18 : 13, Color.web("#FF1744"));
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, bird.nullRockLaserUltimate ? 34 : 27);
     bird.game.hitstopFrames = preservedHitstop;
@@ -17360,7 +18497,7 @@ export class VultureSpecials {
           continue;
         }
         let side = Math.sign(other.bodyCenterX() - bird.nullRockSpearX[i]);
-        VultureSpecials.dealDamage(bird, other, bird.nullRockSpearUltimate ? 13.0 : 9.0, side * 5.0, bird.nullRockSpearUltimate ? 14.0 : 10.0, "impaled", bird.nullRockSpearUltimate ? 15 : 10, color);
+        VultureSpecials.dealDamage(bird, other, bird.nullRockSpearUltimate ? 13.0 : 9.0, side * 5.0, bird.nullRockSpearUltimate ? 14.0 : 10.0, "impaled", bird.nullRockSpearUltimate ? 15 : 10, Color.web("#B71C1C"));
         bird.nullRockSpearSpent[i] = true;
         break;
       }
@@ -17412,6 +18549,25 @@ export class VultureSpecials {
     if (lengthSq <= 1.0E-4) { return Math.hypot(px - ax, py - ay); }
     let t = clamp(((px - ax) * dx + (py - ay) * dy) / lengthSq, 0.0, 1.0);
     return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+  static emitNullRockBurst(bird, count, ultimate) {
+    let particleCount = bird.scaledParticleCount(count);
+    for (let i = 0; i < particleCount; i++) {
+      let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
+      let speed = 7.0 + bird.game.nextParticleRandom() * 15.0;
+      let shade = (() => { switch (i % 3) {
+        case 1: {
+          return Color.web("#16020C");
+        }
+        case 2: {
+          return Color.web("#25102B");
+        }
+        default: {
+          return Color.BLACK;
+        }
+      } })();
+      bird.game.particles.push(new Particle(bird.bodyCenterX(), bird.bodyCenterY(), Math.cos(angle) * speed, Math.sin(angle) * speed - 5.0, shade.deriveColor(0, 1, 1, ultimate ? 0.95 : 0.82)));
+    }
   }
   static active(bird) {
     return bird.vultureCallTimer > 0 || bird.vultureGlideTimer > 0 || bird.vultureThermalTimer > 0 || bird.vultureBlackSkyTimer > 0 || bird.nullRockLaserTimer > 0 || bird.nullRockLiftTimer > 0 || bird.nullRockSpearTimer > 0 || bird.nullRockVoidRecoveryTimer > 0;
@@ -17483,7 +18639,7 @@ export class VultureSpecials {
       return;
     }
     if (bird.vultureCallTimer > 0 || bird.vultureGlideTimer > 0 || bird.vultureThermalTimer > 0) {
-      bird.attackAnimationTimer = 0;
+      bird.attackAnimationTimer = poseFrames(bird, 0, 'set');
     }
     VultureSpecials.reset(bird, false);
   }

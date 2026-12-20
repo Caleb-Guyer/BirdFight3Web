@@ -1,3 +1,4 @@
+import {advanceArt} from '../art/scene.js';
 import {world} from './world.js';
 
 
@@ -77,7 +78,7 @@ function view(a,p,kind,r=20){
   return {id:a.playerIndex,desktop:true,kind,r,x:p.x-3000,y:p.y-a.game.origin,
     vx:p.vx||0,vy:p.vy||0,age:p.ageFrames||p.age||0,life:p.lifeFrames||1};
 }
-export function refreshViews(g){
+export function refreshViews(g,advance=false){
   const w=world(g);
   g.shots.length=0;g.objects=g.objects.filter(p=>!p.desktop);
   for(const a of w.players){
@@ -121,4 +122,5 @@ export function refreshViews(g){
       g.objects.push(v);
     }
   }
+  if(advance)advanceArt(w);
 }

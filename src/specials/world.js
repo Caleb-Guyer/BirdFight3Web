@@ -53,6 +53,7 @@ class World extends S.Summons {
     this.players=[];this.isAI=[];this.pending=[];
     this.crowMinions=[];this.chickMinions=[];this.mockingbirdShadowMinions=[];
     this.shakeIntensity=0;
+    this.particles=[];this.particleSeed=(g.seed^0x5ef3187)>>>0;
     for(const key of ['scores','damageDealt','eliminations','specialHits','specialDamageDealt','leanTime'])this[key]=Array(48).fill(0);
     this.platforms=g.arena.floors.map(ref=>({ref,h:ref.h,
       get x(){return ref.left+3000;},get w(){return ref.right-ref.left;},
@@ -60,6 +61,24 @@ class World extends S.Summons {
     }));
     if(g.arena.ceiling)this.platforms.push({x:0,y:0,w:6000,h:g.arena.ceiling});
     this.sync();
+  }
+  nextParticleRandom(){
+    this.particleSeed=(Math.imul(1664525,this.particleSeed)+1013904223)>>>0;
+    return this.particleSeed/4294967296;
+  }
+  // Desktop visual load scaling. This pool and stream are deliberately
+  // excluded from gameplay snapshots, collision and the shared match RNG.
+  activeParticleSoftCap(){
+    const c=this.crowMinions.length,h=this.chickMinions.length,s=this.mockingbirdShadowMinions.length;
+    return Math.max(900,(this.activePlayers>=8||c+h+s>=14?1700:2600)-
+      Math.max(0,this.activePlayers-4)*30-Math.min(480,c*8+h*14+s*14));
+  }
+  scaledParticleBurstCount(n){
+    if(n<=0)return 0;
+    const c=this.crowMinions.length,h=this.chickMinions.length,s=this.mockingbirdShadowMinions.length;
+    const penalty=(this.activePlayers>=8||c+h+s>=14?.22:0)+Math.min(.28,Math.max(0,this.activePlayers-4)*.02)+
+      Math.min(.24,c*.004+h*.01+s*.012)+Math.min(.38,this.particles.length/this.activeParticleSoftCap()*.36);
+    return Math.max(n>=180?24:n>=100?18:n>=60?12:6,Math.round(n*Math.max(.24,1-penalty)));
   }
   get activePlayers(){return this.players.length;}
   get hitstopFrames(){return this.match.freeze;}

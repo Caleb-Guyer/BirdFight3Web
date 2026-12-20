@@ -1,3 +1,4 @@
+import {inspectAnimation} from './animation.ci.js';
 // Interactive checks are restricted to GitHub's isolated Linux runners.
 import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
@@ -172,6 +173,8 @@ try{
   await shot('mobile-pause');await page.tap('#menu');await page.tap('#drills');
   await shot('mobile-drills');
   assert.match(await page.textContent('[data-lesson=PIGEON_DRILL]'),/Skill/);
+  await start();
+  await inspectAnimation(page);
   assert.deepEqual(errors,[]);
 } catch(error){
   if(page)await page.screenshot({path:'studio-captures/error.png'});

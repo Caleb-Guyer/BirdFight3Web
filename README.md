@@ -241,13 +241,15 @@ Hold Special to charge Eagle’s eggs or rush and Penguin’s slide. Up + Specia
 
 ## Scope
 
-This standalone JavaScript and Canvas edition uses the desktop fighter stats, artwork, platform geometry, stage music and default keyboard layout. The match loader fetches animation sheets for the chosen fighters and artwork for the chosen stage.
+This standalone JavaScript and Canvas edition uses the desktop fighter stats, artwork, platform geometry, stage music and default keyboard layout. The web renderer draws the desktop vector bodies and attack effects with Canvas. It loads the original Premium Pigeon sheet and the Eagle and Turkey photographs only when their skins are equipped. The poses follow the simulation clock through hitstop, frame stepping and replay seeks. Particle randomness is separate from combat. Browser shadows and compositing approximate JavaFX glow and color filters.
 
 Each fighter has neutral, side, up and down specials and a neutral Ultimate. The 23 kits use the desktop combat code for charge and release, multi-hit sequences, throws, traps, summons, resources, counters, transformations, damage, launch vectors and cooldowns. Try the individual bird drills in Training or open **Settings → Help & language → Fighter move guide**. The simulation runs at 60 Hz independently of rendering. Movement and CPU decisions use desktop tuning with the web game’s collision geometry, seeded random stream, moves and campaign rules. Most backgrounds are snapshots of the desktop artwork with interactive elements drawn over them. Story, Boss Rush and Classic layouts can also be played individually as versus matches.
 
 Campaigns use the desktop scripts, routes and encounter data. Illustrated panels with dialogue and music stand in for animated scenes. The web version adapts encounter balance, boss behavior, bonus objectives and item drops to this combat engine. Classic continues keep their web score penalty and are free. The shop uses in-game coins only. The web replay format cannot import desktop recordings.
 
 ## Development
+
+To rebuild the [fighter animation and effect routines](src/art/desktop.js), run `java tools/ImportVisuals.java ../BirdFight3` after regenerating the special moves. This importer shares the Java parser in `tools/ImportSpecials.java`. The adapters in `src/art` map the desktop graphics calls to Canvas, bind movement and attack states, and keep the pose and particle clocks separate from the combat state. The isolated Chrome checks save review grids alongside the Training and replay captures.
 
 The checked-in [special move simulation](src/specials/desktop.js) comes from the desktop BirdFight3 source at `26bbc03`. To regenerate it after editing the importer, run `java tools/ImportSpecials.java ../BirdFight3` with JDK 25 or newer and that checkout. The importer uses source ranges for shared sections of Bird.java and BirdGame3.java. Review those ranges when updating the desktop revision. The adapters in `src/specials` and `src/moves.js` connect the move logic to web controls, arenas, hit resolution and rendering.
 

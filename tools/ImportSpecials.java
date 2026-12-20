@@ -15,7 +15,7 @@ public class ImportSpecials {
     static final Map<String,ClassTree> types=new TreeMap<>();
     static final Set<String> methods=new TreeSet<>(), fields=new TreeSet<>(), roots=new TreeSet<>();
     static final Map<String,Set<String>> statics=new HashMap<>();
-    static final String adapters="game x y vx vy health facingRight playerIndex type sizeMultiplier isBlocking "+
+    static final String adapters="isVoidHeraldSkin game x y vx vy health facingRight playerIndex type sizeMultiplier isBlocking "+
         "stunTime invulnerabilityTimer grabbedTarget grabbedBy grabTimer ultMeter ultimateMeter "+
         "random speedMultiplier baseSpeedMultiplier shieldStunFrames isDashing canDoubleJump "+
         "roadrunnerMomentum specialCooldown specialMaxCooldown attackPower isOnGround isInDockWater "+
@@ -43,8 +43,8 @@ public class ImportSpecials {
     int depth=0;
     static String name(Tree t){return t.toString().split("<")[0].replaceAll("^.*\\.","");}
     static boolean omit(String n){
-        return exclude.contains(n)||n.startsWith("emit")&&!n.equals("emitBatEchoLance")||n.startsWith("draw")&&!n.equals("drawScale")||n.startsWith("play")&&n.endsWith("Sfx")||
-            n.matches("addToKillFeed|triggerFlash|playHitSound|playSwingSfx|recordMoveKo|recordSpecialImpact|recordLeanFrame|damageClassicPenguinIcework|nextParticleRandom|deriveColor");
+        return exclude.contains(n)||n.matches("emitSpecialImpact|emitCombatImpact.*")||n.startsWith("draw")&&!n.equals("drawScale")||n.startsWith("play")&&n.endsWith("Sfx")||
+            n.matches("addToKillFeed|triggerFlash|playHitSound|playSwingSfx|recordMoveKo|recordSpecialImpact|recordLeanFrame|damageClassicPenguinIcework");
     }
     static boolean adapter(String n){return external.contains(n)||n.matches("select\\w+SpecialVariant");}
     static boolean take(String n){
@@ -116,7 +116,7 @@ public class ImportSpecials {
             "incomingSizeDamageMultiplier","outgoingSizeDamageMultiplier","outgoingDamageMultiplier","incomingDamageMultiplier",
             "beginBatHang","findBatHangablePlatform","loungeHeal","attackLounge","attackCrows","attackChicks","attackMockingbirdShadows",
             "attackPenguinSnowForts","attackGrinchhawkPresents","handleTurkeyStuffedEffect","handleOpiumStatusEffects","handleOpiumBirdEffects","handleOpiumTraps","handleTitmouseSeedStashes",
-            "handleRoadrunnerSandstorm","handleRoadrunnerPaintedRoads","ensureRoosterStartingChicks"));
+            "ravenAccentColor","ravenShadowColor","emitBrittleShatterParticles","handleRoadrunnerSandstorm","handleRoadrunnerPaintedRoads","ensureRoosterStartingChicks"));
         int size=-1;
         while(size!=required.size()){
             size=required.size();
@@ -126,7 +126,10 @@ public class ImportSpecials {
             }
         }
         var js=new StringBuilder("// Generated from Bird Fight 3 by tools/ImportSpecials.java. Edit the adapter or re-import.\\n"+
-            "import {Actor,profileFor,Types,List,Arrays,iter,clamp,mod,ordinal,color,remove,removeIf,random} from './support.js';\\n");
+            "import {feathers} from '../art/palette.js';\n"+
+            "import {Color} from '../art/canvas.js';\n"+
+            "import {Particle,poseFrames} from '../art/cues.js';\n"+
+            "import {Actor,profileFor,Types,List,Arrays,iter,clamp,mod,ordinal,remove,removeIf,random} from './support.js';\\n");
         for(String type:types.keySet())js.append(new ImportSpecials().generate(type));
         Files.writeString(Path.of("src/specials/desktop.js"),js.toString().replace("\\n","\n"));
         System.out.println("Check external calls: "+unknown);
@@ -248,16 +251,15 @@ public class ImportSpecials {
             return owner+"."+method+"("+join(args)+")";
         if(method.equals("shortName"))return args.isEmpty()?(selector instanceof IdentifierTree?"this.shortName()":x(selector)+"()"):x(args.get(0));
         if(method.equals("this"))return "this.constructor"+args.size()+"("+join(args)+")";
-        if(method.equals("scaledParticleBurstCount"))return "0";
+        // Preserve the existing web retarget intervals. Only particle
+        // density responds to scene complexity on the web.
         if(method.equals("isLargeFightLoad"))return "false";
         if(method.equals("nextDouble")&&owner.equals("Summons"))return "random()";
-        if(method.equals("nextParticleRandom"))return "0.5";
-        if(method.matches("deriveColor|brighter|darker"))return "color";
         if(method.matches("distance|normalX|normalY|x|y|ground|serial|target")&&args.isEmpty()&&selector instanceof MemberSelectTree m)return x(m.getExpression())+"."+method;
-        if(omit(method)||selector.toString().contains("particles.add"))return "";
+        if(omit(method))return "";
         var a=join(args);
         String obj=selector instanceof MemberSelectTree s?x(s.getExpression()):"";
-        if(method.equals("deriveColor")||obj.equals("Color"))return "color";
+        if(obj.equals("Color"))return "Color."+method+"("+a+")";
         if(obj.equals("SimRng"))return "random()";
         if(obj.equals("Math"))return switch(method){
             case "clamp"->"clamp("+a+")";
@@ -301,8 +303,9 @@ public class ImportSpecials {
                 if(s.getExpression().toString().endsWith(".type")&&s.getExpression() instanceof MemberSelectTree z)
                     yield x(z.getExpression())+".stats."+s.getIdentifier();
                 var a=x(s.getExpression()); var b=s.getIdentifier().toString();
+                if(b.equals("color")&&a.endsWith("Type"))yield "feathers["+a+"]";
                 if(a.endsWith(".copiedType"))yield "profileFor("+a+")."+(b.equals("jumpHeight")?"jump":b);
-                if(a.equals("Color"))yield "color";
+                if(a.equals("Color"))yield "Color."+b;
                 if(a.equals("BirdGame3")&&b.equals("BirdType"))yield "Types";
                 if(a.equals("Types"))yield "'"+b+"'";
                 if(a.endsWith("Variant")||a.endsWith("SpecialInput")||a.endsWith("MapType")||a.endsWith("Phase")||a.endsWith("DodgeType"))yield "'"+b+"'";
@@ -329,7 +332,19 @@ public class ImportSpecials {
             case ConditionalExpressionTree c->x(c.getCondition())+" ? "+x(c.getTrueExpression())+" : "+x(c.getFalseExpression());
             case TypeCastTree c->c.getType().toString().matches("int|long|byte")?"Math.trunc("+x(c.getExpression())+")":x(c.getExpression());
             case ArrayAccessTree a->x(a.getExpression())+"["+x(a.getIndex())+"]";
-            case AssignmentTree a->x(a.getVariable())+" = "+x(a.getExpression());
+            case AssignmentTree a->{
+                String field=x(a.getVariable()),value=x(a.getExpression());
+                // Send the requested animation duration to the presentation
+                // clock before max/min combines it with the combat timer.
+                if(field.endsWith(".attackAnimationTimer")){
+                    String who=field.substring(0,field.indexOf('.'));
+                    if(a.getExpression() instanceof MethodInvocationTree fn && fn.getMethodSelect().toString().matches("Math.max|Math.min")){
+                        String op=fn.getMethodSelect().toString();
+                        value=op+"("+field+", poseFrames("+who+", "+x(fn.getArguments().get(1))+(op.endsWith("min")?", 'min'":"")+"))";
+                    }else value="poseFrames("+who+", "+value+", 'set')";
+                }
+                yield field+" = "+value;
+            }
             case CompoundAssignmentTree a->x(a.getVariable())+" "+op(t)+" "+x(a.getExpression());
             case MethodInvocationTree c->call(c);
             case ReturnTree r->"return"+(r.getExpression()==null?"":" "+x(r.getExpression()))+";";
@@ -340,7 +355,6 @@ public class ImportSpecials {
             case VariableTree v->{
                 var n=v.getName().toString();
                 locals.add(n);variables.put(n,v.getType().toString());
-                if(v.getType().toString().equals("Color"))yield "let "+n+" = color;";
                 var val=init(v);yield val.isBlank()?"":"let "+n+" = "+val+";";
             }
             case UnaryTree u->t.getKind().toString().startsWith("POST")?x(u.getExpression())+op(t):op(t)+x(u.getExpression());
@@ -370,7 +384,6 @@ public class ImportSpecials {
             case ForLoopTree f->{
                 String init=join(f.getInitializer()).replaceAll(";$","");
                 var b=body(f.getStatement());
-                if(f.getStatement() instanceof BlockTree loop&&loop.getStatements().stream().allMatch(v->v instanceof VariableTree||v.toString().contains(".particles.add(")))yield "";
                 yield b.equals("{}")?"":"for ("+init+"; "+x(f.getCondition())+"; "+join(f.getUpdate())+") "+b;
             }
             case WhileLoopTree w->"while "+x(w.getCondition())+" "+body(w.getStatement());
