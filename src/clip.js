@@ -32,7 +32,12 @@ export function avi(frames){
 export async function exportClip(tape,images,start,end,signal,progress){
   if(start<0||start>=end||end-start>3600)throw Error('Choose a clip between one frame and 60 seconds.');
   const r=new Playback(tape);
-  const canvas=document.createElement('canvas');
+  // Chrome can defer HTMLCanvasElement.toBlob until it considers the
+  // page idle. Prefer an offscreen surface and keep a browser fallback.
+  const offscreen=typeof OffscreenCanvas==='function'&&OffscreenCanvas.prototype.convertToBlob;
+  const canvas=offscreen?new OffscreenCanvas(width,height):document.createElement('canvas');
+  const jpeg=()=>offscreen?canvas.convertToBlob({type:'image/jpeg',quality:.82}):
+    new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.82));
   const renderer=new Renderer(canvas,images,{width,height});
   const frames=[];
   r.seek(start);renderer.age=start;
@@ -43,7 +48,7 @@ export async function exportClip(tape,images,start,end,signal,progress){
       for(const e of r.game.events)renderer.effect(e);
     }
     renderer.draw(r.game,2,0);
-    const frame=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.82));
+    const frame=await jpeg();
     if(frame?.type!=='image/jpeg')throw Error('This browser cannot encode JPEG frames.');
     frames.push(frame);
     progress(Math.round(100*(r.frame-start)/(end-start)));

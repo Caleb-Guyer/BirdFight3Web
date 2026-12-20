@@ -19,7 +19,7 @@ function fit(canvas,fixed) {
   const w=fixed?.width??canvas.clientWidth,h=fixed?.height??canvas.clientHeight;
   const ratio=fixed?1:Math.min(2,devicePixelRatio||1,2560/Math.max(w,h));
   canvas.width=Math.round(w*ratio); canvas.height=Math.round(h*ratio);
-  const c=canvas.getContext('2d',{alpha:false});
+  const c=canvas.getContext('2d',fixed?{alpha:false,willReadFrequently:true}:{alpha:false});
   c.setTransform(ratio,0,0,ratio,0,0);
   return {c,w,h};
 }
@@ -551,7 +551,12 @@ export class Renderer {
     this.resize();
     this.reset();
   }
-  resize(){Object.assign(this,fit(this.canvas,this.fixed));}
+  resize(){
+    Object.assign(this,fit(this.canvas,this.fixed));
+    // Frozen practice and paused replays have zero simulation delta.
+    // Reframe on the very next draw, even before playback resumes.
+    if(this.cam)this.cam.scale=0;
+  }
   reset(){
     this.cam={x:0,y:-265,scale:0};
     this.fx=[];this.call=null;this.shake=0;this.age=0;
