@@ -140,6 +140,21 @@ test('campaign difficulty, rounded Classic intensity and Boss Rush reductions',(
   const rush=new SoloMatch({...run,mode:'rush'});
   assert.deepEqual(rush.foes.map(b=>b.cpu),[3,6]);
 });
+test('CPUs cross split decks, climb reachable shelves and leave ceiling hangs',()=>{
+  for(const [key,stage,level] of [
+    ['kiwi','main-worldseam',9],['grinchhawk','main-worldseam',1],['penguin','main-dock',1],
+    ['goose','main-city',8],['heisenbird','main-city',9],['opiumbird','main-city',9],
+    ['bat','variant-tempest-summit',9]
+  ]){
+    const m=new Match('normal',56+stages.findIndex(s=>s.key===stage),['eagle',key],stage);
+    m.birds[1].cpu=level;
+    let hit=false;
+    for(let t=0;t<75*60&&!hit;t++){
+      m.step();hit=m.events.some(e=>e.id===0&&e.kind==='hit'&&e.detail.type);
+    }
+    assert.ok(hit,key+' on '+stage);
+  }
+});
 test('team CPUs target rivals only and their private state is included in lockstep checks',()=>{
   const slots=['eagle','pigeon','rooster','penguin'].map((key,i)=>fighterSlot(key,i?3*i:0,i%2));
   const all={birds:birds.map(b=>b.key),stages:stages.map(s=>s.key),owned:[]};

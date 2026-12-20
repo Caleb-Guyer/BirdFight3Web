@@ -8,6 +8,19 @@ export const steer=dx=>dx<0?LEFT:dx>0?RIGHT:0;
 const abs=Math.abs;
 const gap=(p,x)=>Math.max(0,p.left-x,x-p.right);
 const freshJump=b=>b.last&UP?0:UP;
+// The desktop planner estimates reachable shelves from jump strength,
+// available lift and the bird's unspent recovery options.
+export function climbReach(b){
+  const power=lift(b);
+  let h=b.profile.jump*17.5+(power>0?90+power*190:0);
+  if(b.canRise)h+=({pigeon:150,penguin:210,roadrunner:145,shoebill:165,razorbill:160,
+    goose:170,kiwi:190,opiumbird:160,heisenbird:160,bat:150,pterodactyl:150,vulture:145}[b.key]||0);
+  if(b.key==='pigeon'&&b.double)h+=115;
+  if(hasFuel(b)&&b.flight<flightTicks&&b.key!=='pigeon')h+=b.key==='goose'?45:55;
+  if(b.flying||b.key==='titmouse'||b.key==='hummingbird')h+=95;
+  if(b.key==='vulture'&&!b.floor)h+=80+Math.max(0,-b.vy)*12;
+  return clamp(h,180,760);
+}
 const upSpecial=b=>b.canRise&&!b.cooldown.up&&!(b.last&SPECIAL)&&
   (b.key!=='rooster'||b.followers)?UP|SPECIAL:0;
 export function budget(b,p){
@@ -115,6 +128,7 @@ function objective(g,b,point){
 export function navigate(g,b,o,level){
   const a=g.arena,s=b.brain,p=a.mainland(b.x),dx=o.x-b.x,dy=o.y-b.y;
   const d=abs(dx),toward=steer(dx),floor=b.floor;
+  if(b.hang)return {force:toward|(b.last&DOWN?0:DOWN)};
   if(inWater(g,b))return {force:toward|UP};
   if(floor){s.returning=0;s.pursuit=0;}
   if(!b.move&&floor&&!b.lag&&a.banks.some(w=>w.hp>0&&(w.x-b.x)*dx>0&&abs(w.x-b.x)<Math.min(d,w.w/2+90)))
@@ -132,15 +146,28 @@ export function navigate(g,b,o,level){
     if(escape!==undefined&&(floor||a.surface(b.x,b.y)))return {force:escape};
   }
   const target=o.respawn?null:o.floor;
+  // An airborne target can be well beyond a grounded fighter's reach.
+  // Follow the lower updraft instead of jumping directly below the target.
+  if(!target&&!o.respawn&&floor&&!b.move&&b.profile.jump<13&&dy< -Math.max(550,climbReach(b))&&a.thermals&&g.rules?.hazards!==false){
+    const vent=a.vents.find(v=>v.y<b.y&&b.y-v.y<climbReach(b)+140&&
+      abs(v.x-b.x)<700&&v.x>=floor.left&&v.x<=floor.right);
+    if(vent){
+      const offset=vent.x-b.x;
+      return {force:abs(offset)>vent.w*.12?steer(offset):b.jump?UP:upSpecial(b)||freshJump(b)};
+    }
+  }
+  if(b.drop&&target&&dy>95&&a.surface(b.x,b.y,b.skip))
+    return {force:(d>36?toward:0)|AIM_DOWN};
   if(!a.classic&&target&&target!==floor){
     // Climb via a nearby shelf when even a rising special cannot bridge
     // the height difference from street level. Keep steering until landing.
     if(floor&&dy< -520&&!b.move){
       let cost=Infinity;
+      const reach=climbReach(b);
       for(const [i,shelf] of a.floors.entries()){
         const height=b.y-shelf.y;
         if(height<100||height>680||shelf.y<o.y-60)continue;
-        const weight=gap(shelf,b.x)+gap(shelf,o.x)*.5-height*.18;
+        const weight=gap(shelf,b.x)+gap(shelf,o.x)*.5-height*.18+(height>reach?2000:0);
         if(weight<cost){s.shelf=i;cost=weight;}
       }
     }
@@ -158,15 +185,19 @@ export function navigate(g,b,o,level){
     }
     const edge=clamp(b.x,target.left+24,target.right-24),dist=abs(edge-b.x);
     const dir=dist>2?steer(edge-b.x):toward;
+    if(!floor&&a.island&&dy>=480&&dist<690&&!a.surface(b.x,b.y)&&!b.canRise)return {force:dir};
     if(floor&&!b.move&&!b.lag&&dist>35&&abs(dy)<465){
       const run=dx<0?b.x-floor.left:floor.right-b.x;
-      if(run<55&&dist<790)return {force:toward|freshJump(b)};
+      if(run<55&&dist<790)return {force:toward|(b.jump?UP:freshJump(b))};
       if(d>160)return {mask:toward};
     }
-    if(!floor&&dist>2&&dist<690&&dy<480&&dy> -410){
+    if(!floor&&dist>2&&dist<690&&dy> -410&&dy<480){
       if(b.move||b.lag)return {mask:dir};
       if(b.vy<0)return {mask:dir|(dy<90&&!hasFuel(b)?UP:0)};
-      if(dy>80&&dist<b.profile.speed*1.7*Math.sqrt(2*dy/.75))return {mask:dir};
+      // Reset on the floating dock before attempting the longer flight.
+      if(b.ice&&a.water&&dist>370&&dy>0&&a.surface(b.x,b.y)?.y-b.y<225)return {force:dir};
+      if(dy>80&&dist<b.profile.speed*1.7*Math.sqrt(2*dy/.75))
+        return a.island&&!a.surface(b.x,b.y)?{force:dir}:{mask:dir};
       if(b.key==='pigeon'&&b.double)return {force:dir|freshJump(b)};
       if(dy<74&&upSpecial(b))return {force:dir|upSpecial(b)};
       return {mask:dir|(b.flying||lift(b)>0?UP:0)};

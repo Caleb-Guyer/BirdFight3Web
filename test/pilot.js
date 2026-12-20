@@ -3,8 +3,8 @@ import { ATTACK, UP, RIGHT, LEFT, SPECIAL, DOWN, GRAB } from '../src/match.js';
 // Deterministic player input for full playthroughs. Strategies release tilts
 // promptly, vary stale moves, and use the game's recovery AI offstage.
 export const tilt={range:145},jab={range:145,jab:true,charge:3},special={range:145,special:true,charge:6};
-export const close={range:100},rush={range:165,charge:18,approach:280};
-export const daily={...jab,range:100,charge:6};
+export const close={range:100},rush={...close,charge:18,approach:280};
+export const daily={...tilt,charge:18};
 export function drive(m,b,t,style=tilt){
   const {range,charge=0,approach=540}=style;
   const target=m.target(b),dx=target.x-b.x,dy=target.y-b.y,d=Math.abs(dx);
