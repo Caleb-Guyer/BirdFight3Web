@@ -15,10 +15,10 @@
 .practiceTile .labSub{font-size:.93em}
 .practiceArt{height:clamp(96px,19dvh,235px);display:grid;place-items:center;border-radius:8px;background:radial-gradient(ellipse at bottom,#c14d42,#68253a);overflow:hidden}
 .practiceArt img{width:100%;height:100%;object-fit:contain;min-height:0;min-width:0;filter:drop-shadow(0 4px 0 #0a122657)}
-.practiceArt.dummy{background:radial-gradient(ellipse at bottom,#348ae5,#1c447d)}
-.practiceArt.stage{background:#122342}
-.practiceArt.stage img{object-fit:cover}
-.practiceArt.preset{background:#101f39;padding:1em;text-align:center;font:italic 900 1.1em/1.18 Barlow,sans-serif;color:#85f7d0}
+.practiceArt.preview-dummy{background:radial-gradient(ellipse at bottom,#348ae5,#1c447d)}
+.practiceArt.preview-stage{background:#122342}
+.practiceArt.preview-stage img{object-fit:cover}
+.practiceArt.preview-preset{background:#101f39;padding:1em;text-align:center;font:italic 900 1.1em/1.18 Barlow,sans-serif;color:#85f7d0}
 .trainingMoves{display:grid;grid-template-columns:repeat(5,1fr);margin:1em 0;border-radius:10px;background:#091329}
 .trainingMoves div{padding:.9em .75em;min-width:0;overflow-wrap:anywhere}
 .trainingMoves .labSub{margin-bottom:.3em}
@@ -37,6 +37,11 @@
 #telemetry{top:1.5%;left:1.5%;max-width:33%;border-left:4px solid #4bc6ff;font-variant-numeric:tabular-nums}
 #telemetry strong,#mission strong{font:italic 900 1.13em Barlow,sans-serif;color:var(--gold)}
 #moveLine{color:#92e0ff}
+#frameBar{display:grid;position:relative;text-align:center;color:#09142b;font:900 .82em Barlow,sans-serif}
+#frameBar span{background:#ffda6d;padding:.22em 0;white-space:nowrap}
+#frameBar span:nth-child(2){background:#ff8067}
+#frameBar span:nth-child(3){background:#81cbff}
+#frameBar i{position:absolute;top:-2px;bottom:-2px;width:2px;box-shadow:0 0 2px 1px #09142b;background:white}
 #mission{top:10%;right:1.5%;max-width:30%;border-right:4px solid var(--gold)}
 #mission #goalLine{color:#83ffda;white-space:pre-wrap}
 #telemetry button,#lessonNext{pointer-events:auto;background:#284770;border:1px solid #637ea7;border-radius:6px;padding:.36em .8em;margin:.2em .4em 0 0;font-weight:900;font-style:italic}
@@ -106,7 +111,7 @@
   .workshop .labSettings{grid-template-columns:repeat(2,minmax(0,1fr))}
   .practiceTile{padding:.55em}
   .practiceArt{height:clamp(88px,14dvh,155px)}
-  .practiceArt.preset{padding:.5em;font-size:.95em}
+  .practiceArt.preview-preset{padding:.5em;font-size:.95em}
   .trainingMoves{grid-template-columns:repeat(3,1fr);font-size:.9em}
   .trainingMoves div{padding:.61em}
   #recordBody .labNote{margin:0}

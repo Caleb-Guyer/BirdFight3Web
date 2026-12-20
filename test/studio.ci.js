@@ -53,6 +53,7 @@ try{
   assert.equal(await frame(),frozen);
   await key('F10');await page.waitForTimeout(200);assert.equal(await frame(),frozen+1);
   await key('F5');await page.waitForTimeout(150);assert.equal(await frame(),0);
+  await key('Space');await key('F10');await page.waitForSelector('#frameBar');
   await shot('training');
   await key('Escape');await shot('pause');
   assert.match(await page.textContent('#trainingOptions'),/Mash Attack/);
@@ -92,6 +93,9 @@ try{
   await key('j');assert.equal(await value(),0);
   await key('i');await key('ArrowRight');await key('o');
   await shot('studio');
+  await page.setViewportSize({width:390,height:844});
+  await shot('mobile-studio');
+  await page.setViewportSize({width:1440,height:900});
   const pending=page.waitForEvent('download',{timeout:60000});
   await page.click('#exportClip');
   const file=await pending;
@@ -136,12 +140,16 @@ try{
   console.log('History, playback, seeking, AVI, starring, reload, deletion and profile isolation verified');
   await start(true);
   await shot('mobile-menu');await page.tap('#openTraining');
-  await shot('mobile-setup');await page.tap('#startPractice');
+  await shot('mobile-setup');
+  assert.ok(await page.isVisible('.practiceArt.preview-stage img'));
+  assert.match(await page.textContent('#trainingMoves'),/Skill/);
+  await page.tap('#startPractice');
   await page.waitForSelector('#telemetry');await page.tap('#freezeButton');
   await page.waitForSelector('#stepButton');await page.tap('#stepButton');
   await shot('mobile-training');await page.tap('#pauseButton');
   await shot('mobile-pause');await page.tap('#menu');await page.tap('#drills');
   await shot('mobile-drills');
+  assert.match(await page.textContent('[data-lesson=PIGEON_DRILL]'),/Skill/);
   assert.deepEqual(errors,[]);
 } catch(error){
   if(page)await page.screenshot({path:'studio-captures/error.png'});

@@ -28,6 +28,7 @@ function train(g,i){
    use(g,DOWN,1,55); use(g,DOWN);g.reset();
    use(g,0,1,15);use(g,RIGHT);
  }
+ if(i===12){use(g,DOWN);use(g);}
  if(i===13){use(g,DOWN);use(g);use(g,RIGHT);}
  if(i===14){use(g,DOWN,1,2);use(g,RIGHT);}
  if(i===15){use(g,DOWN);use(g,0,1,18);use(g,RIGHT);}

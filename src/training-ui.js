@@ -12,6 +12,17 @@ const sections=['freePractice','fundamentals','drills'];
 const directions=['Neutral','Side','Up','Down','Ultimate'];
 const keys=['Shift','A / D + Shift','W + Shift','S + Shift','Full meter'];
 const codes=controls.map((_,i)=>'F'+(i+4));
+const touch=matchMedia('(pointer:coarse), (hover:none)').matches;
+const inputs=touch?['Skill','← / → + Skill','↑ + Skill','↓ + Skill','Full meter']:keys;
+const touchHints=[
+  'Move left and right, jump with ↑, then double-tap a direction on the ground to dash.',
+  'Tap Hit for a quick strike. Hold a direction and Hit to charge, then release up close.',
+  null,
+  'Steer right, jump with ↑ and use ↑ + Skill to get back on the main platform.',
+  'Hold ↓ to shield. Strike back, tap Grab up close, then Hit to throw.',
+  'Use Skill alone, then with a side, up and down. Land before another up special.'
+];
+const hint=lesson=>touch?(touchHints[lesson.index]||lesson.hint.replaceAll('Shift','Skill')):lesson.hint;
 
 export function setupTraining(book,storage,hooks){
   const dialog=$('practice'),body=$('practiceBody'),badges=new Badges(storage);
@@ -45,7 +56,7 @@ export function setupTraining(book,storage,hooks){
     const input=element('select');input.id='train-'+prop;
     for(const {key,name} of items)input.add(new Option(name,key));
     input.value=options[prop];
-    const preview=element('div','practiceArt '+prop);
+    const preview=element('div','practiceArt preview-'+prop);
     function change(){
       const key=input.value;
       options[prop]=prop==='preset'?Number(key):key;
@@ -63,7 +74,7 @@ export function setupTraining(book,storage,hooks){
     const moves=birds.find(b=>b.key===key).moves;
     root.replaceChildren(...moves.map((move,i)=>{
       const box=element('div');
-      box.append(element('span','labSub',keys[i]),element('b','',move));
+      box.append(element('span','labSub',inputs[i]),element('b','',move));
       return box;
     }));
   }
@@ -80,7 +91,8 @@ export function setupTraining(book,storage,hooks){
       field('preset','Behavior',behaviors.map((name,key)=>({name,key}))));
     const controlsBox=element('div','keyStrip');
     controls.forEach((name,i)=>{const box=element('span','',name);box.prepend(element('kbd','',codes[i]));controlsBox.append(box);});
-    body.append(controlsBox,element('p','labNote','Practice with unlocked birds and stages. Pause to change training tools. No time limit, rewards or match history.'));
+    if(!touch)body.append(controlsBox);
+    body.append(element('p','labNote','Practice with unlocked birds and stages. Pause to change training tools. No time limit, rewards or match history.'));
   }
   function academy(core){
     const set=core?lessons.slice(0,fundamentals):lessons.slice(fundamentals);
@@ -96,7 +108,7 @@ export function setupTraining(book,storage,hooks){
       const won=badges.done.has(lesson.id);
       const text=element('div');
       text.append(element('span','labSub', (core?'Lesson '+(lesson.index+1):birds.find(b=>b.key===lesson.player).name)+(won?'   /   ✓ Cleared':'')),
-        element('b','',lesson.title),element('span','lessonText',lesson.hint));
+        element('b','',lesson.title),element('span','lessonText',hint(lesson)));
       tile.append(fighterIcon(lesson.player,0),text);
       if(won)tile.classList.add('cleared');
       grid.append(tile);
@@ -119,7 +131,7 @@ export function setupTraining(book,storage,hooks){
   function command(code){
     const response=active.command(code);
     if(code==='F5')hooks.reset();
-    if(response)hooks.message(response);
+    if(response)hooks.message(touch?response.replace('F10 to step','Tap Step'):response);
     if(hooks.playing(active))update(active);
     else pause(active);
   }
@@ -128,7 +140,7 @@ export function setupTraining(book,storage,hooks){
     panel.hidden=false;
     $('result').textContent='Training paused';
     $('outcome').textContent=g.lesson?.title||g.arena.data.name;
-    $('stats').textContent=g.lesson?.hint||'No time limit  ·  Total damage '+g.damage;
+    $('stats').textContent=g.lesson?hint(g.lesson):'No time limit  ·  Total damage '+g.damage;
     $('retry').textContent=g.lesson?'Restart lesson':'Restart session';
     $('menu').textContent='Training setup';
     panel.replaceChildren(...controls.map((label,i)=>{
@@ -149,12 +161,26 @@ export function setupTraining(book,storage,hooks){
   $('lessonNext').onclick=next;
   $('freezeButton').onclick=()=>command('F9');
   $('stepButton').onclick=()=>command('F10');
+  function attackTiming(m){
+    const bar=$('frameBar');
+    bar.hidden=m?.type!=='attack';
+    if(bar.hidden)return;
+    // The strike is active from startup through startup + 4 inclusive.
+    const phases=[m.startup,5,m.duration-m.startup-5];
+    bar.style.gridTemplateColumns=phases.map(n=>n+'fr').join(' ');
+    bar.lastElementChild.style.left=m.t*100/m.duration+'%';
+    for(let i=0;i<3;i++){
+      const text=['Start ','Hit ','End '][i]+phases[i];
+      if(bar.children[i].textContent!==text)bar.children[i].textContent=text;
+    }
+  }
   function update(g){
     const [p,d]=g.birds,{lesson}=g;
     $('telemetry').hidden=false;
     note('comboLine',g.combo+' hit'+(g.combo===1?'':'s')+' · '+g.comboDamage+' damage  /  Last '+g.lastDamage);
-    note('sessionLine','Total '+g.damage+' · '+g.dps.toFixed(1)+' DPS · '+(g.frozen?'Frozen':g.slow?'35%':'1×')+' · '+g.ticks+'f');
+    note('sessionLine','Total '+g.damage+' · '+g.dps.toFixed(1)+' DPS · '+(g.frozen?'Frozen':g.slow?'35%':'1×')+' · '+g.frames+'f');
     note('stateLine',frameData(p)+'  /  '+frameData(d)+(g.contact?'  ·  '+g.contact:''));
+    attackTiming(p.move);
     const i=p.ult>=100?4:p.last&DOWN?3:p.last&UP?2:p.last&(LEFT|RIGHT)?1:0;
     const wait=p.cooldown[directions[i].toLowerCase()];
     note('moveLine',directions[i]+' · '+p.profile.moves[i]+(wait>0?' · '+Math.ceil(wait/p.profile.rate)+'f':''));
@@ -167,7 +193,7 @@ export function setupTraining(book,storage,hooks){
       hooks.message(badges.local?'Cleared · Badge saved in this tab only':'Academy badge saved');
     }
     note('lessonTitle',lesson.title+'   '+g.goals.size+'/'+lesson.goals.length);
-    note('lessonHint',g.complete?'Lesson cleared!':lesson.hint);
+    note('lessonHint',g.complete?'Lesson cleared!':hint(lesson));
     const goal=s=>s.replace(/([A-Z])/g,' $1').toLowerCase();
     note('goalLine',g.complete?'':lesson.goals.map(s=>(g.goals.has(s)?'✓ ':'○ ')+goal(s)).join('   '));
     note('lessonNext',g.complete?([fundamentals,lessons.length].includes(lesson.index+1)?'Finish':'Next lesson'):'');

@@ -16,10 +16,12 @@ export class TrainingMatch extends VersusMatch{
     this.training=true;this.options=options;this.lesson=lesson;
     this.time=Infinity;this.preset=preset;this.block=0;this.jumpWait=0;
     this.slow=false;this.frozen=false;this.boxes=false;this.steps=0;
-    this.session=0;this.damage=0;this.combo=0;this.comboDamage=0;this.lastDamage=0;
+    this.frames=0;this.session=0;this.damage=0;this.combo=0;this.comboDamage=0;this.lastDamage=0;
     this.contact='';this.lastTick=-Infinity;this.launch=null;
     this.goals=new Set();this.complete=false;this.offTicks=0;this.retry=false;
     const [p,d]=this.birds;
+    this.names=[p.profile.name,d.profile.name];
+    if(lesson?.id==='OPIUM_DRILL'||lesson?.id==='HEISEN_DRILL')p.resource=0;
     d.tag='CPU';
     if(lesson){
       if(lesson.id==='ULTIMATE_FINISH')p.ult=100;
@@ -50,7 +52,7 @@ export class TrainingMatch extends VersusMatch{
   refill(){
     for(const b of this.birds)Object.assign(b,{percent:0,ult:100,shield:60,regen:0,cooldown:{},
       canRise:true,double:true,slow:0,mark:0,brittle:0});
-    this.combo=this.comboDamage=this.block=0;
+    this.combo=this.comboDamage=this.block=this.steps=0;
   }
   command(key){
     switch(key){
@@ -72,6 +74,7 @@ export class TrainingMatch extends VersusMatch{
     const p=this.birds[0],dx=p.x-b.x,dy=p.y-b.y;
     const home=this.arena.center-b.x,here=b.floor||this.arena.surface(b.x,b.y);
     if(b.respawn||b.held)return 0;
+    if(!b.move&&!b.stun)b.facing=Math.sign(dx)||b.facing;
     if(b.ledge)return UP|travel(home);
     if(b.stun)return this.preset===4?travel(-b.vx||home):0;
     if(!here){
@@ -186,12 +189,14 @@ export class TrainingMatch extends VersusMatch{
   }
   step(mask=0){
     if(this.retry)this.reset();
+    this.frames++;
     const [p,d]=this.birds,resource=p.resource;
     if(this.freeze){super.step();return;}
     this.session++;
     if(this.session-this.lastTick>90)this.combo=this.comboDamage=0;
     if(this.jumpWait)this.jumpWait--;
     super.step(mask,this.dummyInput(d));
+    d.tag='CPU';
     if(!this.lesson||this.complete)return;
     if(mask&LEFT)this.mark('left');
     if(mask&RIGHT)this.mark('right');

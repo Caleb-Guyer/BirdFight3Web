@@ -125,7 +125,7 @@ export function setupStudio(hooks){
     else handlers[id]();
   };
   dialog.oncancel=e=>{e.preventDefault();exit();};
-  dialog.onclose=()=>{pause();replay=renderer=null;};
+  dialog.onclose=()=>{job?.abort();pause();replay=renderer=null;};
   window.addEventListener('resize',resize);
   window.addEventListener('blur',()=>{if(dialog.open)pause();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)pause();});

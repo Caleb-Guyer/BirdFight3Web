@@ -420,7 +420,7 @@ function matchImages(next){
   return versusImages(next.keys,next.slots.map(s=>byKey.get(s.skin)||null),next.arena.key);
 }
 const training=setupTraining(book,storage,{
-  load:matchImages,message,exit:()=>back(),resume:play,reset:()=>renderer.reset(),
+  load:matchImages,message,exit:()=>back(),resume:play,reset(){clearInput();renderer.reset();},
   playing:g=>!!g&&game===g&&state==='play',
   start(next,images){
     generation++;game=next;advanced=false;
