@@ -39,16 +39,20 @@ async function shot(name){
         Math.min(a.right,b.right)<=Math.max(a.left,b.left)+1||Math.min(a.bottom,b.bottom)<=Math.max(a.top,b.top)+1));
   }),'Overflow on '+name);
 }
-// Drive P1 through the same CPU input masks as the simulation tests. Only the
+// Drive P1 through the same player inputs as the simulation tests. Only the
 // isolated page advances extra ticks per frame. Hits and outcomes are real.
 async function selfPlay(){
   await page.evaluate(async()=>{
     const {SoloMatch}=await import('./src/solo-match.js');
+    const {drive}=await import('./test/pilot.js');
     const step=SoloMatch.prototype.step;
+    const frames=new WeakMap();
     SoloMatch.prototype.step=function(input){
       if(!this.flockRun)return step.call(this,input);
       const player=this.birds[0];player.cpu=9;
-      for(let frame=0;frame<12&&this.winner===null;frame++)step.call(this,this.cpu(player,this.target(player)));
+      let t=frames.get(this)||0;
+      for(let frame=0;frame<12&&this.winner===null;frame++)step.call(this,drive(this,player,t++));
+      frames.set(this,t);
     };
   });
 }
@@ -105,10 +109,10 @@ try{
     assert.equal((await stored()).run.index,i+1);
   }
   await shot('medal');await reload();
-  assert.equal((await stored()).medals.pigeon,3);assert.equal((await stored()).best,1731);
+  assert.equal((await stored()).medals.pigeon,3);assert.equal((await stored()).best,1720);
   await click('#newFlock');assert.match(await page.textContent('.flockSelect .record'),/Gold/);
   await click('#begin');await click('#endFlock');await click('#confirmFlock');
-  assert.equal((await stored()).best,1731);
+  assert.equal((await stored()).best,1720);
   console.log('Verified Flock Run roster, skin, pausing, resume, both elite drafts, recovery, guardian and Gold after reload');
   await open(true);await page.tap(mode);await shot('mobile-select');
   await page.tap('#begin');await shot('mobile-opening');

@@ -42,18 +42,26 @@ async function shot(name){
         Math.min(a.right,b.right)<=Math.max(a.left,b.left)+1||Math.min(a.bottom,b.bottom)<=Math.max(a.top,b.top)+1));
   }),'Overflow on '+name);
 }
-// Batch CPU-issued masks only in this test page. Combat resolves every hit,
+// Batch player inputs only in this test page. Combat resolves every hit,
 // reward and save through the running game.
-async function selfPlay(){
-  await page.evaluate(async()=>{
+async function selfPlay(walkOff=false){
+  await page.evaluate(async walkOff=>{
     const {SoloMatch}=await import('./src/solo-match.js');
+    const {drive}=await import('./test/pilot.js');
+    const {LEFT}=await import('./src/match.js');
     const step=SoloMatch.prototype.step;
+    const frames=new WeakMap();
     SoloMatch.prototype.step=function(input){
       if(!this.daily)return step.call(this,input);
       const player=this.birds[0];player.cpu=9;
-      for(let i=0;i<15&&this.winner===null;i++)step.call(this,player.stocks?this.cpu(player,this.target(player)):0);
+      let t=frames.get(this)||0;
+      for(let i=0;i<15&&this.winner===null;i++){
+        const mask=walkOff?LEFT:player.stocks?drive(this,player,t):0;
+        step.call(this,mask);t++;
+      }
+      frames.set(this,t);
     };
-  });
+  },walkOff);
 }
 async function fight(){
   await click('#launchSolo');await page.waitForSelector('#overlay:visible');
@@ -104,13 +112,14 @@ try{
   await page.setViewportSize({width:320,height:640});await shot('narrow');
   await page.setViewportSize({width:844,height:390});await shot('landscape');
   await page.setViewportSize({width:390,height:844});
+  // Walk off the stage to test all three retries independently of CPU matchups.
   await fixed('2026-12-20T18:00:00Z');await reload();
-  await page.selectOption('#dailyBird','shoebill');await page.tap('#begin');await selfPlay();
+  await page.selectOption('#dailyBird','shoebill');await page.tap('#begin');await selfPlay(true);
   for(let loss=1;loss<=3;loss++){
     const title=await fight();assert.equal(title,loss===3?'Daily run failed':'Life lost');
     if(loss===1){
       await reload();assert.equal((await disk()).daily.run.deaths,1);await shot('phone-retry');
-      await page.tap('#begin');await selfPlay();
+      await page.tap('#begin');await selfPlay(true);
     }else await page.tap('#resume');
   }
   assert.equal((await disk()).daily.run,null);assert.equal((await disk()).coins,0);

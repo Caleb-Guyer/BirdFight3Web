@@ -6,7 +6,7 @@ const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.png
   '.jpg':'image/jpeg','.wav':'audio/wav','.mp3':'audio/mpeg','.ttf':'font/ttf'};
 createServer(async (req,res)=>{
   let path=new URL(req.url,'http://localhost').pathname.replace(/^\/(BirdFight3Web\/)?/,'')||'index.html';
-  if(!/^(assets\/|src\/|(?:style|solo|vault)\.css$|index\.html$)/.test(path)||!types[extname(path)]||path.includes('..')) {
+  if(!/^(assets\/|src\/|test\/pilot\.js$|(?:style|solo|vault)\.css$|index\.html$)/.test(path)||!types[extname(path)]||path.includes('..')) {
     res.writeHead(404).end();return;
   }
   try{
