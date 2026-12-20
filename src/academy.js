@@ -1,0 +1,85 @@
+// Original Academy order and lineups. The instructions use the web kits
+// and their actual inputs. Each goal is credited by the practice simulation.
+export const fundamentals=8;
+export const lessons=[
+  ['STAGE_CONTROL','Stage Control','pigeon','pigeon','main-battlefield',0,
+    'left right jump dash','Move with A and D, jump with W, then double-tap a direction on the ground to dash.'],
+  ['DAMAGE_AND_CHARGE','Damage And Charge','pigeon','pigeon','main-battlefield',0,
+    'quick charged','Land a quick Space hit, then hold a direction and Space to charge. Release up close.'],
+  ['RING_OUT','Ring Out','eagle','pigeon','main-battlefield',0,
+    'launch','Charge a side attack and launch the dummy past the edge for 12 frames.'],
+  ['RECOVERY_AND_LEDGE','Recovery And Ledge','penguin','pigeon','main-battlefield',0,
+    'recover','Steer right, jump with W and use W + Shift to get back on the main platform.'],
+  ['DEFENSE_AND_PUNISH','Defense, Grab, And Punish','eagle','pigeon','main-battlefield',3,
+    'block punish grab throw','Hold S to shield a hit. Strike back, press R up close to grab, then Space to throw.'],
+  ['DIRECTIONAL_SPECIALS','Directional Specials','eagle','pigeon','main-battlefield',0,
+    'neutral side up down','Use Shift alone, then with a side, up and down. Land before another up special.'],
+  ['ULTIMATE_FINISH','Ultimate Finish','eagle','pigeon','main-battlefield',0,
+    'ultimate','With a full meter, press Shift without a direction to unleash your ultimate.'],
+  ['FINAL_PRACTICE','Final Practice Match','pigeon','eagle','main-battlefield',3,
+    'win','Win a one-stock fight. Launch Eagle through a blast zone without falling first.'],
+  ['PIGEON_DRILL','Pigeon Rooftop Routes','pigeon','eagle','main-battlefield',0,
+    'peck sideHit upHit downHit','Hold Shift for Long Peck. Land it and each directional special. Use down in the air for Rooftop Breaker.'],
+  ['EAGLE_DRILL','Eagle Air Superiority','eagle','pigeon','main-battlefield',0,
+    'egg sideHit upHit downHit','Land Egg Volley, Charged Talon Rush, Skyrise and Heavenfall.'],
+  ['GOOSE_DRILL','Goose Territory Claim','goose','pigeon','main-battlefield',0,
+    'nest honk','Place Nest Guard, then hold neutral to full charge and land Threatening Honk near your nest.'],
+  ['TITMOUSE_DRILL','Titmouse Routes','titmouse','pigeon','main-battlefield',0,
+    'note route seeds','Mark with Scold Chorus, hit a side or up special while marked, then detonate Seed Stash with a second down special.'],
+  ['OPIUM_DRILL','Opium Resource Flow','opiumbird','pigeon','main-battlefield',0,
+    'lotus refuel cloud fueled','Plant Lotus Patch and stand in it to refuel. Cast a fueled Lean Cloud and land a fueled special.'],
+  ['HEISEN_DRILL','Heisen Brittle Setup','heisenbird','pigeon','main-battlefield',0,
+    'node refuel crystal shatter','Use Glass Cook and refuel by the node. Apply Brittle with Crystal Cloud and shatter it with Blue Rush.'],
+  ['BAT_DRILL','Bat Ambush Routes','bat','pigeon','main-cave',0,
+    'echo hang ambush','Hit Echo Lance. Fly under a platform, press down special to hang, then hit a side or up special from the ceiling.'],
+  ['RAVEN_DRILL','Raven Route Payoff','raven','pigeon','main-battlefield',0,
+    'routePlaced quill warp','Place Nevermore, mark with Black Quill and hit a warp or lift back to your anchor.'],
+  ['VULTURE_DRILL','Vulture Flock Trap','vulture','pigeon','main-battlefield',0,
+    'summon bone crow','Summon Crows, place Bone Offering, then let a crow hit the dummy.'],
+  ['FALCON_DRILL','Falcon Precision Chain','falcon','pigeon','main-battlefield',0,
+    'egg sideHit upHit downHit','Hit with Egg Scatter, Charged Razor Rush, Jet Climb and Meteor Strike.'],
+  ['PHOENIX_DRILL','Phoenix Fire Flow','phoenix','pigeon','main-battlefield',0,
+    'halo fire upHit downHit','Release Cinder Halo. Land Snap Fire, Firespin and Faultfire. Use down in the air.'],
+  ['ROADRUNNER_DRILL','Roadrunner Momentum Route','roadrunner','pigeon','main-battlefield',0,
+    'momentum neutralHit road sideHit','Build 35 momentum, hit Beep-Beep Blitz, paint the road and land Canyon Ricochet.'],
+  ['ROOSTER_DRILL','Rooster Brood Command','rooster','pigeon','main-battlefield',0,
+    'neutral side up down','Call a chick, toss it, lift with the brood and recall formation.'],
+  ['PELICAN_DRILL','Pelican Cargo Routes','pelican','pigeon','main-battlefield',0,
+    'cargo sideHit up downHit','Load cargo with Pouch Snare, hit Breakwater Run, use Thermal Sail and land Bilge Dump.'],
+  ['HUMMINGBIRD_DRILL','Hummingbird Needle Route','hummingbird','pigeon','main-battlefield',0,
+    'finisher sideHit nectar','Hit the final Needle Barrage pulse, land Flash Sip and set a Nectar Trap.'],
+  ['TURKEY_DRILL','Turkey Feast Pressure','turkey','pigeon','main-battlefield',0,
+    'feast neutralHit sideHit upHit','Place Feast Trap on the ground. Hit with Gobble Guard, Stampede and Panic Flap.'],
+  ['PENGUIN_DRILL','Penguin Fort Routes','penguin','pigeon','main-battlefield',0,
+    'fort ball neutralHit upHit','Build Snow Fort. Use side special next to it to roll a snowball. Land Belly Slide and Rocket Flop.'],
+  ['SHOEBILL_DRILL','Shoebill Stance Control','shoebill','pigeon','main-battlefield',0,
+    'neutral sideHit upHit counter','Use Death Stare, land Heavy Bill Thrust and Marsh Lift, then enter Statue Counter.'],
+  ['MOCKINGBIRD_DRILL','Mockingbird Lounge Route','mockingbird','pigeon','main-battlefield',0,
+    'lounge copy mimic routeHit','Set Forest Lounge near the dummy, capture and use its neutral, then land a side or up special.'],
+  ['RAZORBILL_DRILL','Razorbill Razor Sequence','razorbill','pigeon','main-battlefield',0,
+    'storm sideHit upHit counter','Release Razor Storm, hit with Skimming Razor and Cliff Shear, then use Counter Cut.'],
+  ['GRINCHHAWK_DRILL','Grinch-Hawk Gift Route','grinchhawk','pigeon','main-battlefield',0,
+    'neutralHit sideHit upHit gift','Hit Heart Snatch, Sleigh Crash and Chimney Flap, then place Fake Present.'],
+  ['KIWI_DRILL','Kiwi Groundwork','kiwi','pigeon','main-forest',0,
+    'neutral side up down','Use Rapid Probe, Burrow Charge, Spring Kick and Earth Stomp.'],
+  ['PTERODACTYL_DRILL','Pterodactyl Sky Control','pterodactyl','pigeon','main-battlefield',0,
+    'neutral side up down snatch toss','Use all four specials. Catch the dummy with Sky Snatch and release Shift to throw.']
+].map(([id,title,player,dummy,stage,preset,goals,hint],index)=>({
+  id,title,player,dummy,stage,preset,goals:goals.split(' '),hint,index
+}));
+
+const saveKey='birdfight3-web.academy.v1';
+export class Badges{
+  constructor(storage){
+    this.storage=storage;this.done=new Set();
+    try{
+      const saved=JSON.parse(storage.getItem(saveKey)||'[]');
+      for(const lesson of lessons)if(saved.includes(lesson.id))this.done.add(lesson.id);
+    }catch{this.local=true;}
+  }
+  earn(id){
+    this.done.add(id);
+    try{this.storage.setItem(saveKey,JSON.stringify([...this.done]));}
+    catch{this.local=true;}
+  }
+}

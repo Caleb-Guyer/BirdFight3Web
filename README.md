@@ -98,6 +98,44 @@ The browser edition uses [PeerJS](https://peerjs.com/client/getting-started) for
 
 Online play connects web players. Desktop TCP clients use a different protocol. If a connection times out, check the code, reload the same game version on all devices, and try a network that allows WebRTC. The public signaling and relay services can experience downtime.
 
+## Training Mode
+
+Select **Training** from the Versus screen. Pick any unlocked fighter, dummy and stage for unlimited practice. The dummy can idle, jump, block after a hit, mash attack, use survival directional influence, tech on landing or recover to the stage. All seven presets try to get back when offstage.
+
+| Key | Practice tool |
+| --- | --- |
+| F4 | Cycle dummy behavior outside Academy |
+| F5 | Reset positions, objects and combo while keeping session totals |
+| F6 | Restore health, shields, cooldowns and ultimate meters |
+| F7 | Show combat boxes, projectiles, grab links, launch and recovery lines |
+| F8 | Toggle 35% speed |
+| F9 | Freeze or resume |
+| F10 | Step one simulation frame while frozen |
+
+Pause to use the same tools on touch devices or when the browser reserves a key. The readout shows combo damage, last hit, total damage, DPS, fighter states, frame data and directional special hints. Reset positions to repeat a setup. Restart the session from pause to clear the totals.
+
+**Fundamentals** offers eight lessons individually or in sequence. **Bird drills** covers all 23 fighters. The Academy supplies each lesson's lineup and stage, even when locked. It uses the web move sets and saves badges in this browser. Training does not change your wallet, achievements, roster, campaigns, history or replay library.
+
+## Match history and Replay Studio
+
+**History & Replays** lists the last 20 completed fights, including solo rounds. Expand a result for match details, damage, KOs, falls, stocks and final health or percent. Played Versus rounds, including Squad Strike, bracket fights and confirmed online rounds, automatically save a replay up to 20 minutes long. Simulated rounds, training, solo campaigns and abandoned fights have no replay.
+
+Choose **Watch replay** from the result screen or **Watch** from the library. Star a replay to keep it beyond the 30 most recent unstarred recordings. Deleting a replay leaves its history entry intact. The library uses IndexedDB on this device. Clearing site data removes it. Storage errors show a session-only warning. Replays use this web game's simulation revision and cannot load desktop files.
+
+| Key | Replay control |
+| --- | --- |
+| Space or Enter | Pause, play or restart at the end |
+| − or + | Change speed between ¼×, ½×, 1× and 2× |
+| Period | Pause and advance one frame |
+| Left or right | Skip five seconds |
+| Home | Return to start |
+| J or K | Previous or next knockout |
+| I or O | Set the clip start or end |
+| E | Download a silent 1280 × 720 Motion JPEG AVI at 30 fps |
+| Esc | Cancel an export or close the studio |
+
+Drag the timeline to seek. Red markers indicate knockouts. Clip export starts with the first 15 seconds selected and supports up to 60 seconds, always at normal speed. Playback uses an isolated simulation and cannot grant rewards or advance a saved event.
+
 ## Controls
 
 | Action | P1 | P2 | P3 | P4 |
@@ -133,6 +171,6 @@ Campaigns use the desktop scripts, routes and encounter data. Illustrated panels
 
 ## Development
 
-Use Node.js 22 or newer. Run `npm start` and open [the local site](http://127.0.0.1:8080/BirdFight3Web/). No installation or compilation is needed for gameplay. Run `npm test` for the in-memory simulation suite. GitHub Actions runs browser checks on isolated headless Linux runners before deploying static assets to GitHub Pages. The online check uses separate Chrome processes and the public signaling service. Increment the protocol in `src/online.js` when changing simulation behavior, balance or network messages.
+Use Node.js 22 or newer. Run `npm start` and open [the local site](http://127.0.0.1:8080/BirdFight3Web/). No installation or compilation is needed for gameplay. Run `npm test` for the in-memory simulation suite. GitHub Actions runs browser checks on isolated headless Linux runners before deploying static assets to GitHub Pages. The online check uses separate Chrome processes and the public signaling service. Increment the protocol in `src/online.js` when changing simulation behavior, balance or network messages. Bump the replay revision in `src/replay.js` for incompatible simulation or input changes.
 
 [Asset credits](CREDITS.md) · [MIT license](LICENSE)

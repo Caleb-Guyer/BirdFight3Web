@@ -82,7 +82,7 @@ export class SoloMatch extends Match {
     this.wave=0;this.alerts=new Set();this.shocks=[];this.items=[];this.reason='';
     this.time=e.timerFrames||180*60;this.job=e.bonus?jobs[e.style]:null;
     this.ghost={id:-1,respawn:1,stocks:0,x:this.arena.center+400,y:0,invuln:1,key:'pigeon',vx:0,vy:0};
-    this.birds=[];this.forts=[];
+    this.birds=[];this.forts=[];this.stats=[];
     const user=this.add({type:plan.hero},0,0);
     this.waves=plan.waves.map((team,k)=>team.map((f,i)=>this.add(f,1,i,k)));
     this.friends=plan.allies.map((f,i)=>this.add(f,0,i+1));
@@ -130,7 +130,7 @@ export class SoloMatch extends Match {
     const p=b.floor;
     b.x=clamp(b.x+(side?1:-1)*order*141,p.left+16,p.right-16);
     if(wave>0)b.respawn=Infinity;
-    this.birds.push(b);this.forts.push(null);
+    this.birds.push(b);this.forts.push(null);this.stats.push({damage:0,kos:0,falls:0});
     return b;
   }
   get foes(){return this.waves[this.wave]||[];}
@@ -156,6 +156,9 @@ export class SoloMatch extends Match {
   }
   ko(b){
     if(b.respawn)return;
+    const by=b.lastHit&&this.birds[b.lastHit.id];
+    if(by&&by.side!==b.side&&this.ticks-b.lastHit.tick<=480)this.stats[by.id].kos++;
+    this.stats[b.id].falls++;
     if(this.job&&!b.id){
       b.stocks=1;b.percent=0;b.respawn=30;this.emit('spawn',b);return;
     }
@@ -169,7 +172,9 @@ export class SoloMatch extends Match {
     if(b.sizeTime&&b.size>1){damage*=1.18;force*=1.2;}
     if(this.e.finale==='united'&&o.boss&&b.id)force*=.52;
     if(this.e.mutator==='rage-frenzy')damage*=1+.38*b.percent/b.hp;
+    const before=o.percent;
     super.hit(b,o,damage,force*(o.boss?.75:.91),angle,type);
+    this.stats[b.id].damage+=Math.max(0,Math.round(o.percent-before));
   }
   announce(text){this.emit('call',this.birds[0],text);}
   finish(won,reason){

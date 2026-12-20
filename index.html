@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="vault.css">
   <link rel="stylesheet" href="src/versus.css">
   <link rel="stylesheet" href="src/online.css">
+  <link rel="stylesheet" href="src/practice.css">
 </head>
 <body>
 <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -67,6 +68,8 @@
       <div id="versusActions">
         <button id="battleModes" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#grid"/></svg>Modes &amp; rules</button>
         <button id="openOnline" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#globe"/></svg>Online</button>
+        <button id="openTraining" aria-haspopup="dialog">Training</button>
+        <button id="openHistory" aria-haspopup="dialog">History &amp; Replays</button>
         <button id="openSquad" aria-haspopup="dialog">Squad Strike<svg aria-hidden="true"><use href="#next"/></svg></button>
       </div>
     </section>
@@ -91,6 +94,15 @@
   <section id="battle" hidden aria-label="Big Forest match">
     <canvas id="arena" aria-label="Knock the other fighter off the stage to win. Each fighter has three stocks."></canvas>
     <div id="netBadge" hidden role="status"></div>
+    <aside id="telemetry" hidden>
+      <strong id="comboLine"></strong><span id="sessionLine"></span>
+      <span id="stateLine"></span><span id="moveLine"></span>
+      <div><button id="freezeButton"></button><button id="stepButton" hidden>Step</button></div>
+    </aside>
+    <aside id="mission" hidden>
+      <strong id="lessonTitle"></strong><span id="lessonHint"></span>
+      <span id="goalLine"></span><button id="lessonNext" hidden></button>
+    </aside>
     <nav id="tools">
       <button class="tool" data-key="64" aria-label="Taunt">Taunt</button>
       <button class="tool sound" aria-label="Mute audio"><svg><use href="#volume"/></svg></button>
@@ -109,13 +121,56 @@
         <p id="outcome"></p><h2 id="result" aria-live="polite">Paused</h2>
         <p id="stats"></p>
         <div id="earnings" hidden></div>
+        <div id="trainingOptions" hidden></div>
         <button class="primary" id="resume">Resume</button>
+        <button id="watch" class="secondary" hidden>Watch replay</button>
         <button class="secondary controls">Controls</button>
         <button class="secondary" id="retry">Restart fight</button>
         <button class="secondary" id="menu">Main menu</button>
       </div>
     </div>
   </section>
+  <dialog id="practice" class="workshop" aria-label="Training Mode">
+    <div class="labHead">
+      <nav><button class="labBtn" id="freePractice">Training</button><button class="labBtn" id="fundamentals">Fundamentals</button><button class="labBtn" id="drills">Bird drills</button></nav>
+      <button class="tool" id="exitPractice" aria-label="Exit training setup"><svg><use href="#x"/></svg></button>
+    </div>
+    <div id="practiceBody" class="workBody"></div>
+    <p id="practiceAlert" role="alert" hidden></p>
+  </dialog>
+  <dialog id="records" class="workshop" aria-label="Match history and replays">
+    <div class="labHead">
+      <nav><button class="labBtn" id="recent">History</button><button class="labBtn" id="savedReplays">Replays</button><button class="labBtn" id="favorites">Favorites</button></nav>
+      <button class="tool" id="exitHistory" aria-label="Exit match history"><svg><use href="#x"/></svg></button>
+    </div>
+    <div id="recordBody" class="workBody"></div>
+    <p id="archiveAlert" role="alert" hidden></p>
+  </dialog>
+  <dialog id="studio" aria-label="Replay Studio">
+    <canvas id="screen" aria-label="Recorded match"></canvas>
+    <div id="transport">
+      <div class="labTitle"><strong id="replayName"></strong><output id="position"></output></div>
+      <div id="ruler"><div id="marks"></div><input id="timeline" type="range" min="0" step="1" value="0" aria-label="Replay position"></div>
+      <div class="labRow" id="playback">
+        <button id="playReplay" class="labBtn goldBtn" title="Space or Enter">Pause</button>
+        <button id="rewind" class="labBtn" title="Home">Start</button>
+        <button id="previousKO" class="labBtn" title="Previous knockout (J)">‹ KO</button>
+        <button id="skipBack" class="labBtn" title="Left arrow">−5s</button>
+        <button id="stepReplay" class="labBtn" title="Next frame (.)">+1f</button>
+        <button id="skipAhead" class="labBtn" title="Right arrow">+5s</button>
+        <button id="nextKO" class="labBtn" title="Next knockout (K)">KO ›</button>
+        <button id="speed" class="labBtn" title="Speed (− or +)">1×</button>
+        <button id="clipTools" class="labBtn" aria-expanded="false">Clip</button>
+        <button id="exitStudio" class="labBtn">Exit</button>
+      </div>
+      <div class="labRow" id="clipBar" hidden>
+        <button class="labBtn" id="markIn" title="Mark start (I)">In</button>
+        <button class="labBtn" id="markOut" title="Mark end (O)">Out</button>
+        <button class="labBtn" id="exportClip" title="Export (E)">Save AVI</button>
+        <span id="clipNote" role="status"></span>
+      </div>
+    </div>
+  </dialog>
   <dialog id="net" aria-label="Online multiplayer">
     <div class="netHead">
       <div><span class="labSub" id="netKicker">Online · 2–4 players</span><h2 id="netTitle">Play online</h2></div>

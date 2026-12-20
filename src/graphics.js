@@ -1,3 +1,4 @@
+import {trainingArt} from './training-art.js';
 import { clamp } from './match.js';
 import { soloHud,soloWorld } from './solo-art.js';
 const ink='#0a1226', gold='#ffde42', white='#fffdf2', hot=['#ff5040','#389cff','#149f76','#aa5eee'];
@@ -14,9 +15,9 @@ function gradient(g,...colors) {
   colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));
   return g;
 }
-function fit(canvas) {
-  const w=canvas.clientWidth,h=canvas.clientHeight;
-  const ratio=Math.min(2,devicePixelRatio||1,2560/Math.max(w,h));
+function fit(canvas,fixed) {
+  const w=fixed?.width??canvas.clientWidth,h=fixed?.height??canvas.clientHeight;
+  const ratio=fixed?1:Math.min(2,devicePixelRatio||1,2560/Math.max(w,h));
   canvas.width=Math.round(w*ratio); canvas.height=Math.round(h*ratio);
   const c=canvas.getContext('2d',{alpha:false});
   c.setTransform(ratio,0,0,ratio,0,0);
@@ -461,11 +462,11 @@ function battleHud(c,w,h,match,images,touch){
   const {birds,rules}=match;
   const small=touch||w<h,portrait=w<h,n=birds.length,cols=portrait?2:n;
   const seconds=Math.ceil(match.time/60);
-  const clock=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+  const clock=match.training?'Training':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
   const scale=Math.min((w*.96)/(cols*324),h/(small?720:790),1.55);
   const cy=portrait?71:small?24:Math.max(37,h*.062);
   const size=Math.min(portrait?26:small?27:50,h*.071);
-  const caption=match.overtime?'Sudden death':match.mutator||match.caption;
+  const caption=match.training?match.behavior:match.overtime?'Sudden death':match.mutator||match.caption;
   c.save();
   c.translate(w/2,cy);c.scale(size/48,size/48);
   poly(c,'#07152bf0',[-162,-35,162,-35,138,58,-138,58]);
@@ -495,7 +496,7 @@ function battleHud(c,w,h,match,images,touch){
     label(c,b.stocks?value:'OUT',-50,12,36,color,'left');
     const tag=(match.teamMode?(b.side?'B  ':'A  '):'')+b.tag;
     label(c,tag,128,-19,19,b.id===match.localSlot?gold:white,'right','Barlow',0);
-    label(c,b.ult>=100?'ULT!':'× '+b.stocks,122,12,25,gold,'right','Barlow',0);
+    label(c,b.ult>=100?'ULT!':match.training&&match.lesson?.id!=='FINAL_PRACTICE'?'∞':'× '+b.stocks,122,12,25,gold,'right','Barlow',0);
     if(rules.ultimates){
       c.fillStyle='#344354';c.fillRect(-50,33,172,7);
       c.fillStyle=b.ult>=100?white:gold;c.fillRect(-50,33,172*b.ult/100,7);
@@ -541,15 +542,16 @@ function hud(c,w,h,match,images,touch) {
   }
 }
 export class Renderer {
-  constructor(canvas,images) {
+  constructor(canvas,images,fixed) {
+    this.fixed=fixed;
     this.canvas=canvas;
     this.images=images;
-    this.touch=matchMedia('(pointer:coarse), (hover:none)').matches;
+    this.touch=!fixed&&matchMedia('(pointer:coarse), (hover:none)').matches;
     this.quiet=matchMedia('(prefers-reduced-motion:reduce)').matches;
     this.resize();
     this.reset();
   }
-  resize(){Object.assign(this,fit(this.canvas));}
+  resize(){Object.assign(this,fit(this.canvas,this.fixed));}
   reset(){
     this.cam={x:0,y:-265,scale:0};
     this.fx=[];this.call=null;this.shake=0;this.age=0;
@@ -628,6 +630,7 @@ export class Renderer {
       const sprite=game.solo?(b.ascended&&images.sheets.ascended)||images.sheets[outfit?.key||b.key]:images[b.id];
       drawBird(c,b,sprite,game.ticks+countdown,game.mode,outfit);
     }
+    if(game.boxes)trainingArt(c,game,alive);
     if(game.solo)flockLabels(c,alive.length>8?alive.filter(b=>!b.id||b.side):alive);
     for(const p of this.fx){
       const v=p.life/p.max;

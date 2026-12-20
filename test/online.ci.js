@@ -90,6 +90,15 @@ try{
   await guest.keyboard.up('d');
   for(const p of [host,guest]){
     assert.equal(await p.textContent('#result'),'Eagle wins!');
+    await p.waitForSelector('#watch:visible');
+    assert.equal(await p.evaluate(async()=>{
+      const {Archive}=await import('./src/archive.js');
+      const {Playback}=await import('./src/replay.js');
+      const lib=new Archive();await lib.pending;
+      const r=new Playback(await lib.read(lib.replays[0].id));
+      r.seek(r.length);
+      return r.game.winnerName;
+    }),'Eagle');
     assert.match(await p.textContent('#outcome'),/First to 2.*1 – 0/);
   }
   assert.equal(await host.textContent('#resume'),'Next round');

@@ -68,8 +68,33 @@ jobs:
           path: online-captures/
           retention-days: 5
           if-no-files-found: warn
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Practice, record, reload, replay and export a clip in headless Chrome
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          node test/serve.js &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node test/studio.ci.js
+      - name: Save studio playtest captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-captures
+          path: studio-captures/
+          retention-days: 5
+          if-no-files-found: warn
   publish:
-    needs: [test, online]
+    needs: [test, online, studio]
     runs-on: ubuntu-latest
     permissions:
       pages: write

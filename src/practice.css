@@ -1,0 +1,143 @@
+/* Training Academy and the local replay library */
+#versusActions button{padding-inline:.74em}
+#versusActions #openTraining{background:#175869}
+#versusActions #openHistory{background:#413c77}
+#versusActions button:hover{filter:brightness(1.3)}
+.workshop{width:min(96vw,1320px);max-width:96vw;max-height:94dvh;padding:0;overflow:hidden;background:radial-gradient(ellipse at 20% -20%,#273e66,transparent 86%),#101d37;font-size:clamp(14px,min(1.36vw,2.15dvh),22px)}
+.workshop[open]{display:flex;flex-direction:column}
+.workshop .labHead nav{gap:.35em}
+.workshop h2{font-size:clamp(32px,2.7em,66px);margin:.12em 0}
+.workshop .labBtn[aria-pressed=true],#trainingOptions .labBtn[aria-pressed=true]{background:var(--gold);border-color:#ffefa4;color:var(--ink)}
+.workshop button:hover,#transport button:hover,#trainingOptions button:enabled:hover{border-color:white;filter:brightness(1.14)}
+.workBody{min-height:0;overflow:auto;padding:1.3em 1.5em;overscroll-behavior:contain;scrollbar-color:#587298 #0c1b37}
+#archiveAlert,#practiceAlert{background:#63293b;color:white;margin:0;padding:.7em;text-align:center}
+.practiceTile,.lessonCard,.recordCard{padding:.85em;border:2px solid #465d84;border-radius:13px;background:linear-gradient(125deg,#253b60,#162747);box-shadow:0 4px 0 #081633;min-width:0}
+.practiceTile .labSub{font-size:.93em}
+.practiceArt{height:clamp(96px,19dvh,235px);display:grid;place-items:center;border-radius:8px;background:radial-gradient(ellipse at bottom,#c14d42,#68253a);overflow:hidden}
+.practiceArt img{width:100%;height:100%;object-fit:contain;min-height:0;min-width:0;filter:drop-shadow(0 4px 0 #0a122657)}
+.practiceArt.dummy{background:radial-gradient(ellipse at bottom,#348ae5,#1c447d)}
+.practiceArt.stage{background:#122342}
+.practiceArt.stage img{object-fit:cover}
+.practiceArt.preset{background:#101f39;padding:1em;text-align:center;font:italic 900 1.1em/1.18 Barlow,sans-serif;color:#85f7d0}
+.trainingMoves{display:grid;grid-template-columns:repeat(5,1fr);margin:1em 0;border-radius:10px;background:#091329}
+.trainingMoves div{padding:.9em .75em;min-width:0;overflow-wrap:anywhere}
+.trainingMoves .labSub{margin-bottom:.3em}
+.trainingMoves div:last-child{color:var(--gold)}
+.keyStrip{display:flex;flex-wrap:wrap;gap:.8em 1.1em;color:#e3edfc;font-size:.93em}
+.keyStrip span{display:flex;align-items:center;gap:.38em}
+.keyStrip kbd,#trainingOptions kbd{padding:.32em .48em;color:white;background:#46597c;box-shadow:0 3px #0b1425;line-height:1}
+.lessonGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em}
+.lessonCard{justify-content:flex-start;text-align:left;gap:1em}
+.lessonCard img{width:18%;max-height:6.4em;object-fit:contain}
+.lessonCard b,.recordDetail b{display:block;color:var(--gold);font:400 1.74em/1.05 Bangers,sans-serif;letter-spacing:.045em;margin:.18em 0;overflow-wrap:anywhere}
+.lessonText{font-size:.95em;color:#cfddf4}
+.cleared{border-color:#41caa4}
+.cleared .labSub{color:#7affcf}
+#telemetry,#mission{position:absolute;display:grid;gap:.24em;background:#071429e8;border-radius:10px;padding:.65em .95em;font:700 clamp(12px,min(1.08vw,1.9dvh),24px)/1.24 Barlow,sans-serif;pointer-events:none;color:#deebff}
+#telemetry{top:1.5%;left:1.5%;max-width:33%;border-left:4px solid #4bc6ff;font-variant-numeric:tabular-nums}
+#telemetry strong,#mission strong{font:italic 900 1.13em Barlow,sans-serif;color:var(--gold)}
+#moveLine{color:#92e0ff}
+#mission{top:10%;right:1.5%;max-width:30%;border-right:4px solid var(--gold)}
+#mission #goalLine{color:#83ffda;white-space:pre-wrap}
+#telemetry button,#lessonNext{pointer-events:auto;background:#284770;border:1px solid #637ea7;border-radius:6px;padding:.36em .8em;margin:.2em .4em 0 0;font-weight:900;font-style:italic}
+#lessonNext{background:var(--gold);color:var(--ink)}
+.trainingMenu .modal{width:min(94vw,42rem);grid-template-columns:1fr 1fr;gap:.6em;touch-action:pan-y}
+.trainingMenu .modal :is(p,h2,#trainingOptions){grid-column:1/-1}
+.trainingMenu .modal .primary{margin:0;font-size:1.6em}
+#trainingOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em}
+#trainingOptions .labBtn{justify-content:flex-start;white-space:normal;text-align:left;padding:.5em .6em;font-size:.92em}
+#trainingOptions .labBtn:disabled{opacity:.48;cursor:default}
+#trainingOptions .trainingMoves{grid-column:1/-1;font-size:.87em;margin:.2em 0}
+#watch{color:var(--gold)}
+#message{pointer-events:none}
+#recordBody .labTitle .labNote{max-width:35em}
+.recordCard{margin-bottom:.72em}
+.recordRow,.recordDetail{display:flex;align-items:center;gap:1em}
+.recordDetail{flex:1;min-width:0;justify-content:flex-start;text-align:left;padding:0}
+.recordDetail img{width:4.6em;height:4.6em;object-fit:contain}
+.recordDetail>div{min-width:0}
+.recordDetail>div>span:last-child{font-size:.92em;color:#cfddf4}
+.recordArrow{margin-left:auto;color:#9bd5ff;font-size:1.6em}
+.starReplay{font-family:Arial,sans-serif;font-size:1.3em;line-height:1;padding:.44em .54em}
+.coinGain{color:var(--gold);font-weight:900}
+.deletePrompt{margin-top:.75em;background:#51263b;border-radius:8px;padding:.65em}
+.deletePrompt button:last-child{background:#bc392e}
+.scoreboard{max-width:100%;overflow:auto;border-radius:10px}
+.scoreboard table{background:#09182f;border-collapse:collapse;width:100%;font-size:.93em;text-align:right;font-variant-numeric:tabular-nums}
+.scoreboard :is(th,td){border-bottom:1px solid #29405f;padding:.55em .8em;white-space:nowrap}
+.scoreboard th{color:#a8caf3;font-style:italic}
+.scoreboard :is(th,td):first-child{text-align:left}
+.scoreboard td:first-child{display:flex;align-items:center;gap:.6em}
+.scoreboard img{width:2.64em;height:2.64em;object-fit:contain}
+.scoreboard .won{color:var(--gold)}
+.archiveEmpty{text-align:center;padding:2em 1em}
+.archiveEmpty img{width:8em}
+/* Keep transport outside the image. The export canvas contains no controls. */
+#studio{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;padding:0;overflow:hidden;background:#09132a;font:700 clamp(13px,min(1.35vw,2.15dvh),22px) Barlow,sans-serif}
+#studio[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
+#screen{display:block;width:100%;height:100%;min-height:0;min-width:0}
+#transport{padding:.6em max(2vw,env(safe-area-inset-right)) max(.8em,env(safe-area-inset-bottom));background:linear-gradient(110deg,#162946,#0d1a34);border-top:2px solid #53739c}
+#transport .labTitle{margin:0;flex-wrap:nowrap;font-style:italic}
+#replayName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#position{white-space:nowrap;color:var(--gold);font-variant-numeric:tabular-nums}
+#ruler{position:relative;display:flex;height:1.85em;align-items:center}
+#timeline{width:100%;accent-color:var(--gold);margin:0;cursor:pointer;touch-action:none}
+#marks{position:absolute;inset:0 8px;pointer-events:none}
+#marks i{position:absolute;width:3px;height:.67em;background:#ff6450;box-shadow:0 1px 1px #451e2e}
+#transport .labRow{gap:.42em;justify-content:center}
+#transport .labBtn{padding:.63em 1em;min-width:4.4em}
+#playReplay{min-width:7em!important}
+#clipBar{margin-top:.5em}
+#clipNote{color:#abcef3;font-size:.93em}
+@media (orientation:portrait){
+  #versusActions{top:3%;gap:.14em}
+  #versusActions button{padding:.52em .58em}
+  #telemetry{top:20.5%;max-width:55%;font-size:clamp(10px,2.7vw,17px)}
+  #mission{top:auto;bottom:25.5%;max-width:97%;font-size:clamp(11px,2.94vw,18px)}
+}
+@media (max-width:850px){
+  .workBody{padding:.88em}
+  .workshop .labHead{gap:.35em;padding:.52em}
+  .workshop .labHead nav{flex:1}
+  .workshop .labHead .labBtn{flex:1;padding:.85em .35em;font-size:clamp(10px,3vw,14px)}
+  .workshop .labHead .tool{font-size:.83em}
+  .workshop .labTitle{flex-wrap:wrap;margin-bottom:.8em;gap:.38em}
+  .lessonGrid{grid-template-columns:1fr}
+  .workshop .labSettings{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .practiceTile{padding:.55em}
+  .practiceArt{height:clamp(88px,14dvh,155px)}
+  .practiceArt.preset{padding:.5em;font-size:.95em}
+  .trainingMoves{grid-template-columns:repeat(3,1fr);font-size:.9em}
+  .trainingMoves div{padding:.61em}
+  #recordBody .labNote{margin:0}
+  .recordRow{align-items:stretch;flex-direction:column;gap:.6em}
+  .recordRow .labRow{justify-content:flex-end}
+  .recordDetail{gap:.65em}
+  #transport .labBtn{font-size:.92em;padding:.65em .55em;min-width:3em}
+  #transport .labRow{gap:.34em}
+}
+@media(max-width:520px){
+  .workshop .labTitle h2{font-size:2.1em}
+  .workshop .labTitle .labBtn{font-size:.8em}
+  #trainingOptions .labBtn{font-size:.76em}
+  #transport #playback{display:grid;grid-template-columns:repeat(5,1fr)}
+  #playReplay{min-width:0!important}
+  #transport .labBtn{min-width:0;padding:.8em .38em}
+  #transport{padding-inline:.65em}
+}
+@media(orientation:landscape) and (max-height:560px){
+  #versusActions button{padding:.5em .48em;font-size:.94em}
+  #telemetry,#mission{font-size:10px;max-width:34%;padding:.44em .6em}
+  #telemetry{top:32%}
+  #mission{top:32%}
+  #transport{padding:.26em .5em}
+  #transport .labBtn{padding:.42em .6em}
+}
+@media(hover:none) and (orientation:landscape){
+  #telemetry,#mission{top:31%}
+}
+@media (max-width:360px){
+  .workshop .labHead .labBtn{font-size:9.5px}
+  .workshop .labHead{padding:.35em}
+  .workshop .labTitle .labBtn{font-size:.71em}
+}
