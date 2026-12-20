@@ -210,7 +210,7 @@ test('wall and ceiling techs require a buffered shield during launch',()=>{
   }
 });
 test('a ledge grab starts vulnerable, then allows a timed ledge attack',()=>{
-  const g=pair(),b=g.birds[0];b.x=-635;air(b,5,2);
+  const g=pair(),b=g.birds[0];b.x=-630;air(b,65,2);
   g.step();assert.equal(b.ledge,180);assert.equal(b.invuln,0);
   g.step();assert.equal(b.invuln,0);g.step();assert.equal(b.invuln,18);
   step(g,16,ATTACK);assert.equal(b.ledge,0);assert.equal(b.move.variant,'LEDGE_ATTACK');

@@ -127,7 +127,7 @@ test('wins, ring-outs, same-match stats and cumulative counters are counted exac
   for(let i=0;i<3;i++){
     const [a,b]=m.birds;
     b.invuln=0;b.respawn=0;
-    m.hit(a,b,5,7,-.35,'attack');b.y=m.arena.bottom+530;m.ko(b);
+    m.hit(a,b,5,7,-.35,'attack');b.y=3400-m.arena.origin;m.ko(b);
   }
   m.winner=0;j.versus(m);j.versus(m);assert.equal(j.data.coins,60);
   const v=j.data.vault;

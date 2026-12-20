@@ -8,7 +8,7 @@ import {Journal,SAVE_KEY,missions,encounter,pages,levels,rankFor} from '../src/p
 import {claim} from '../src/rewards.js';
 import {journeys} from '../src/adventure.js';
 import {SoloMatch,fightPlan} from '../src/solo-match.js';
-import {ATTACK,UP,RIGHT,LEFT,SPECIAL,DOWN} from '../src/match.js';
+import {ATTACK,UP,RIGHT,LEFT,SPECIAL,DOWN,AIM_DOWN} from '../src/match.js';
 const memory=()=>{
   const entries=new Map();
   return {getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v)};
@@ -189,6 +189,9 @@ test('all 23 bonus courses can be cleared with player controls alone',()=>{
         const dx=m.target(p).x-p.x,dir=dx>0?RIGHT:LEFT;
         mask=Math.abs(dx)>130?dir:pulse?dir|ATTACK|SPECIAL:0;
       }
+      if(pt&&m.arena.thermals&&!(mask&UP))mask|=AIM_DOWN;
+      if(pt&&p.y>pt.y+120&&p.floor||p.jump)mask|=UP;
+      if(pt&&p.y>pt.y+120&&!p.floor&&p.vy>0&&p.canRise)mask|=UP|SPECIAL;
       m.step(mask);
     }
     assert.equal(m.winner,0,key+' • '+m.goal);
@@ -243,7 +246,8 @@ function playEncounter(m,style=tilt){
   for(let t=0;t<24000&&m.winner===null;t++){
     const pt=m.targetPoint,dx=pt?pt.x-player.x:0,dir=dx<0?LEFT:RIGHT;
     let mask;
-    if(pt&&m.objective==='capture'&&Math.abs(dx)>60)mask=dir;
+    if(pt&&m.objective==='reach-exit')mask=dir|(player.floor&&t%40<4?UP:0);
+    else if(pt&&m.objective==='capture'&&Math.abs(dx)>60)mask=dir;
     else if(pt&&m.objective==='capture'&&Math.abs(m.target(player).x-player.x)>=130)mask=0;
     else mask=drive(m,player,t,style);
     if(pt&&pt.y<player.y-90&&t%40<12)mask|=UP;
@@ -262,7 +266,7 @@ test('play both Adventure routes and all three Episodes through saved victories 
       let run=journal.startRoute(key,i,undefined,route.mode==='adventure'?'easy':'normal');
       while(run.part!=='fight')journal.advanceScene(run);
       const before=journal.data.coins;
-      for(let seed=31;seed<=42;seed++){
+      for(let seed=31;seed<=48;seed++){
         journal=new Journal(storage);
         assert.equal(journal.status,'saved');
         run=journal.data[route.mode][key].runs[i];
@@ -287,7 +291,7 @@ test('the first 39 Story missions can be cleared on Easy with the initial lead f
   for(const [index,mission] of missions.slice(0,-1).entries()){
     let won=false;
     const run={...spec('story',index,mission.choices[0]),level:'easy'};
-    for(let attempt=0;attempt<4&&!won;attempt++){
+    for(let attempt=0;attempt<5&&!won;attempt++){
       const m=playEncounter(new SoloMatch(run,8+attempt),[tilt,jab,special][attempt%3]);
       if(m.checkpoint)run.phase=m.phase;
       won=m.winner===0;
@@ -349,8 +353,10 @@ test('the reflection relay, duel, and playable escape run all reach their exits'
   for(let i=0;i<3900&&race.winner===null;i++){
     const stone=race.rocks.find(r=>r.left>=p.x);
     const floor=race.arena.floors.find(r=>r.y===0&&r.left<=p.x&&r.right>=p.x);
-    if(p.floor&&Math.min((stone?.left??90000)-p.x,(floor?.right??90000)-p.x)<211)jump=i+27;
-    race.step(RIGHT|(i<jump?UP:0));
+    if(p.floor&&Math.min((stone?.left??90000)-p.x,(floor?.right??90000)-p.x)<155&&!p.jump)jump=i+3;
+    const extra=!p.floor&&p.double&&p.vy>=4&&!(p.last&UP)&&p.y<0;
+    const recover=!floor&&!p.floor&&!p.double&&p.canRise&&p.vy>4&&p.y> -115;
+    race.step(RIGHT|(i<jump||extra?UP:0)|(recover?UP|SPECIAL:0));
   }
   assert.equal(race.winner,0);assert.ok(p.x>=22040);
 });

@@ -8,6 +8,7 @@ export function applyBuffs(game,b){
   const titan=t.Titan||m==='Titan Rumble',rapid=t.Overcharge||m==='Overcharge Brawl';
   const power=Math.max(t.Rage?2:m==='Rage Frenzy'?1.6:1,titan?1.4:1,rapid?1.35:1,t.Neon?1.3:1);
   const speed=(t.Neon?2.4:t.Speed?1.7:1)*(m==='Turbo Brawl'?(game.daily?1.12:1.14):1);
+  b.speedBoost=speed;
   b.size=t.Shrink?.65:titan?1.35:1;
   b.profile={...base,speed:base.speed*speed,rate:base.rate*(rapid?2:1),
     dealt:base.dealt*(t.Shrink?.65:power)*(m==='Turbo Brawl'?(game.daily?1.10:1.12):1)};
@@ -29,7 +30,6 @@ export function takeItem(game,b,kind){
 export function tickBuffs(game){
   for(const b of game.birds)if(!b.respawn){
     for(const k of buffs)if(b.buffs[k]&&!--b.buffs[k])applyBuffs(game,b);
-    if(b.buffs.Thermal&&b.vy<0&&b.vy>-25)b.vy-=.15;
   }
 }
 export function useVine(game,b,mask){

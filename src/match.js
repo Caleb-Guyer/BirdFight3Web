@@ -1,3 +1,6 @@
+import {cpuInput} from './cpu.js';
+import { altitudeBonus, dashTap, horizontal, integrate, inWater, jump, jumpInput, momentum, thermals } from './movement.js';
+import { bodyScale } from './hitboxes.js';
 import { normal, airVariant, advanceNormal, contact, useMoveName, connect, launch } from './combat.js';
 import { defenseTick, defenseInput, moveDodge, guard, block, landing, techSurface, wake, catchEdge, ledgeTick } from './defense.js';
 import { grabContact, positionHeld, hold, mash, interrupt } from './grabs.js';
@@ -29,8 +32,9 @@ export function fighter(id,key,arena,side=id) {
     stocks:STOCKS, percent:0, ult:0, shield:60, guarding:false, parry:0, regen:0,
     stun:0, invuln:0, lag:0, dash:0, double:true, canRise:true, jump:0, coyote:0,
     move:null, last:0, tap:0, tapTime:0, shieldTap:0, buffer:0, bufferTime:0,
-    cooldown:{}, respawn:0, flash:0, ai:0, nextAI:0, drop:0, flight:0,
-    reaction:0, held:0, aim:0, ledge:0, ledgeLock:0, edge:null, regrabs:0, ledgeAction:null, ledgeDelay:0,
+    cooldown:{}, respawn:0, flash:0, brain:null, drop:0, flight:0,
+    launched:false, jumpBuffer:0, dashWait:0, fastFall:false, speedBoost:1, momentumGrace:0, stuffed:0, drowsy:0,
+    held:0, ledge:0, ledgeLock:0, edge:null, regrabs:0, ledgeAction:null, ledgeDelay:0,
     shieldStun:0, shieldWait:0, shieldHold:0, regrab:0, lock:null, pressed:0, bufferMask:0,
     ambush:0, tech:0, tumble:0, meteor:0, downed:0, locks:0, shortHop:false, hopMove:null,
     airDodge:true, dodgeWait:0, dodgeStale:0, dodgeDecay:0, stale:[], cast:null, followerUse:null
@@ -44,7 +48,7 @@ export function start(b, type, duration, attributes={}) {
 }
 function resetAir(b) {
   b.airDodge=b.canRise=b.double=true;
-  b.flight=0;
+  b.flight=b.drop=0;b.fastFall=false;b.skip=null;
 }
 function canAct(b) {
   return !b.stun && !b.lag && !b.held && !b.move && !b.respawn && !b.ledge;
@@ -92,121 +96,7 @@ export class Match {
   emit(kind,b,detail='',x=b.x,y=b.y-44) {
     this.events.push({kind,id:b.id,x,y,detail,facing:b.facing});
   }
-  // The AI produces the same held-button mask as a human. It cannot teleport or skip recovery.
-  cpu(b,o) {
-    if(b.respawn) return 0;
-    const dx=o.x-b.x, d=Math.abs(dx), dy=o.y-b.y;
-    const toward=dx>0?RIGHT:LEFT, home=b.x>0?LEFT:RIGHT;
-    const level=b.cpu?b.cpu<=3?0:b.cpu<=6?1:2:this.mode==='easy'?0:this.mode==='hard'?2:1;
-    const away=toward===LEFT?RIGHT:LEFT;
-    const a=this.arena, support=b.floor||a.surface(b.x,b.y);
-    const nearEdge=support && !a.surface(b.x+Math.sign(b.x-a.center)*110,support.y);
-    const offstage=!support;
-    if(b.held) return this.ticks%2?ATTACK:UP;
-    if(b.move?.type==='hold')return (o.percent>80?UP:toward);
-    if(b.downed)return d<145?ATTACK:home;
-    if(level===2&&b.tumble&&b.vy>5&&support&&support.y-b.y<b.vy*6)return DOWN|home;
-    if(b.ledge) return (b.ledgeSide>0?LEFT:RIGHT)|UP;
-    if(b.floor && !b.move && !b.stun && a.banks.some(bank=>bank.hp>0 &&
-       (bank.x-b.x)*dx>0 && Math.abs(bank.x-b.x)<Math.min(d,bank.w/2+90))){
-      return toward|((b.last&ATTACK)?0:ATTACK);
-    }
-    // Cross split decks before choosing short-range attacks. A far-away
-    // street or jungle floor under a gap is not a safe drop to the opponent.
-    if(!a.classic && !b.stun && !o.respawn && o.floor && b.floor!==o.floor) {
-      const target=o.floor;
-      const edge=clamp(b.x,target.left+24,target.right-24);
-      const gap=Math.abs(edge-b.x), steer=gap>2?(edge>b.x?RIGHT:LEFT):toward;
-      if(b.floor && !b.move && !b.lag && gap>35 && d<1150 && Math.abs(dy)<465){
-        const run=dx<0?b.x-b.floor.left:b.floor.right-b.x;
-        if(run>38)return toward;
-        return toward|((b.last&UP)?0:UP);
-      }
-      if(!b.floor && gap>2 && gap<690 && d<1050 && dy<480){
-        if(b.move || b.lag)return steer;
-        if(b.flying)return steer|(dy<65?UP:0);
-        if(b.vy<0)return steer|((b.last&UP)&&dy<140?UP:0);
-        if(dy>80 && gap<b.profile.speed*1.7*Math.sqrt(2*dy/.75))return steer;
-        if(b.double)return steer|((b.last&UP)?0:UP);
-        if(b.canRise && dy<74)return steer|UP|SPECIAL;
-        return steer;
-      }
-      if(gap<=2 && dy<-148 && !b.move && !b.lag){
-        const align=d>44?toward:0;
-        if(b.floor)return align|((b.last&UP)?0:UP);
-        if(b.vy<0)return align|UP;
-        if(b.double)return align|((b.last&UP)?0:UP);
-        if(b.canRise)return align|UP|SPECIAL;
-      }
-    }
-    if(offstage && !b.stun) {
-      const target=a.recovery(b);
-      const drift=target.x>b.x?RIGHT:LEFT;
-      if(b.canRise && b.vy>=0 && b.y>target.y-90) return drift|UP|SPECIAL;
-      if(b.double && b.vy>0) return drift|UP;
-      return drift|(b.flying?UP:0);
-    }
-    if(b.move?.type==='aim') return b.move.t<28?SPECIAL:0;
-    if(b.move?.type==='charge'||b.move?.type==='focus') return b.move.t < b.aim ? SPECIAL : 0;
-    if(b.move?.type==='windup') return b.move.t < b.aim ? ATTACK : 0;
-    if(b.move?.type==='carry')return toward|ATTACK;
-    if(b.jump)return toward|UP;
-    if(b.stun) {
-      b.reaction=[26,11,3][level];
-      return home;
-    }
-    if(b.move) {
-      b.reaction=[32,15,3][level];
-      return nearEdge?home:toward;
-    }
-    if(b.reaction>0) {
-      b.reaction--;
-      b.nextAI=0;
-      return nearEdge?home:0;
-    }
-    if(o.respawn) return Math.abs(b.x)>65?home:0;
-    if (this.ticks<b.nextAI) {
-      if(nearEdge && direction(b.ai)===Math.sign(b.x) && !b.move) return home;
-      return b.ai;
-    }
-    const roll=this.random();
-    b.nextAI=this.ticks+Math.floor(5+this.random()*7)+(2-level)*5;
-    b.aim=6+Math.floor(this.random()*24);
-    let mask=toward;
-    if (level<2 && this.random()<(level===0?.42:.16)) {
-      b.ai=nearEdge?home:0;
-      return b.ai;
-    }
-    if (b.ult>=100 && (b.key==='eagle'||d<330)) mask=SPECIAL;
-    else if(!a.classic && b.floor && d>140 && !a.surface(b.x+Math.sign(dx)*110,b.y))mask=toward|UP;
-    else if(b.floor && a.vents.some(v=>Math.abs(v.x-b.x)<v.w/2&&Math.abs(v.y-b.y)<80) && dy<-80)mask=toward|UP;
-    else if(o.invuln>18 && d<225) mask=nearEdge?DOWN:away;
-    else if(o.move && d<160 && !b.move && b.floor && roll<.07+.105*level) mask=DOWN;
-    else if(nearEdge && !a.surface(o.x,o.y) && Math.sign(dx)===Math.sign(b.x)) mask=d<125?toward|ATTACK:home;
-    else if(d<106 && Math.abs(dy)<94) {
-      if (o.guarding || roll<.16) mask=GRAB|toward;
-      else if (roll<.27 && !nearEdge) mask=away;
-      else if (roll<.38) mask=UP|ATTACK;
-      else if (roll<.51 && !b.cooldown.neutral) mask=SPECIAL;
-      else mask=(roll>.7?toward:0)|ATTACK;
-    } else if(dy<-122 && d<230) {
-      mask=toward|UP;
-      if(b.canRise && (d<120 || b.ice || dy<-230)) mask|=SPECIAL;
-    } else if (dy>110 && b.floor && this.arena.surface(b.x,b.y+1)) mask=DOWN|UP;
-    else if (d>170 && d<570 && Math.abs(dy)<86 && !nearEdge) {
-      if(!this.forts[b.id] && !b.cooldown.down && roll<.16 && b.floor && !['eagle','falcon'].includes(b.key)) mask=DOWN|SPECIAL;
-      else if(!b.cooldown.side && (this.forts[b.id] || roll<.38)) mask=toward|SPECIAL;
-      else if(!b.cooldown.neutral && roll<.57 && b.facing===Math.sign(dx)) mask=SPECIAL;
-      else if(roll>.94 && b.floor) mask|=UP;
-    } else if(d<137 && Math.abs(dy)<92) mask=toward|ATTACK;
-    else if(!b.floor && dy>125 && d<110){
-      mask=DOWN;
-      if(!b.cooldown.down && ['eagle','penguin','kiwi','pigeon','falcon','phoenix','bat'].includes(b.key))mask|=SPECIAL;
-    }
-    if (mask & b.last & actions) { b.nextAI=this.ticks+2; mask &= ~actions; }
-    b.ai=mask;
-    return mask;
-  }
+  cpu(b,o) {return cpuInput(this,b,o);}
   step(p1=0,p2=0) {
     this.events.length=0;
     if(this.winner!==null) return;
@@ -268,8 +158,9 @@ export class Match {
       }
       return;
     }
-    for(const k of ['ambush','invuln','stun','lag','parry','regen','flash','coyote','tapTime','dash','shieldTap','drop','ledgeLock','bufferTime']) if(b[k]>0)b[k]--;
+    for(const k of ['ambush','invuln','stun','lag','parry','regen','flash','tapTime','dash','dashWait','stuffed','drowsy','drop','ledgeLock','bufferTime']) if(b[k]>0)b[k]--;
     defenseTick(b,pressed);
+    momentum(b);
     for(const k in b.cooldown){
       const rapid=k==='attack'&&(b.buffs?.Overcharge||this.mutator==='Overcharge Brawl');
       b.cooldown[k]=Math.max(0,b.cooldown[k]-p.rate/(rapid?2:1));
@@ -283,8 +174,9 @@ export class Match {
     if(b.held){mash(b,o,pressed);return;}
     if(b.ledge){ledgeTick(this,b,mask,dir);return;}
     if(b.downed){wake(this,b,pressed,dir);return;}
-    if(b.stun)return;
-    if(b.shieldStun){b.vx*=.83;return;}
+    const drop=jumpInput(this,b,mask,pressed);
+    if(drop||b.stun)return;
+    if(b.shieldStun){horizontal(this,b,dir);return;}
     if(b.hang && !(pressed&SPECIAL)){
       if(pressed&(DOWN|UP|ATTACK|GRAB)||--b.hang===0){b.hang=0;b.ambush=48;}
       else {b.vx=b.vy=0;return;}
@@ -294,22 +186,21 @@ export class Match {
       this.advance(b,o,mask|aim,pressed);
       return;
     }
-    if(b.lag) { b.vx*=.88; return; }
-    if(defenseInput(this,b,mask,pressed,dir))return;
+    if(b.lag){b.vx*=b.floor?.76:.88;return;}
+    if(!inWater(this,b)&&defenseInput(this,b,mask,pressed,dir))return;
+    dashTap(this,b,dir,pressed);
     if((pressed&TAUNT)&&b.floor&&!b.jump&&!b.guarding){
       b.vx=0;start(b,'taunt',44,{variant:b.taunt||1});this.record(b,8);this.emit('swing',b);
       if(b.taunt)this.emit('call',b,taunts[b.taunt-1].toUpperCase());
       return;
     }
-    if(b.jump&&!up)b.shortHop=true;
-    if(b.jump && --b.jump===0) {
-      if(this.arena.data.base==='city'&&b.y<this.arena.bottom-500)this.record(b,10);
-      if(this.arena.data.base==='skycliffs'&&b.y<=-1000)this.record(b,14);
-      b.vy=-p.jump*(b.shortHop?.65:1);b.floor=null;b.coyote=0;
-      this.emit('jump',b);
-      if(b.hopMove){normal(this,b,b.hopMove);b.hopMove=null;return;}
+    if(b.jump){
+      if(!up)b.shortHop=true;
+      if(!--b.jump){
+        horizontal(this,b,dir);jump(this,b,b.shortHop);return;
+      }
     }
-    if(b.hopMove)return;
+    if(b.hopMove){horizontal(this,b,dir);return;}
     if (b.buffer && canAct(b)) {
       const buffered=b.buffer,input=b.bufferMask,aim=direction(input);
       const low=input&(DOWN|AIM_DOWN),high=input&(UP|AIM_UP);
@@ -329,8 +220,8 @@ export class Match {
         if(!b.floor){
           normal(this,b,airVariant(b,aim,high,low));
         }else if(pressed&UP&&!b.jump){
-          b.jump=3;b.shortHop=true;b.guarding=false;
-          b.hopMove=airVariant(b,aim,input&AIM_UP,low);
+          b.jump=2;b.shortHop=true;b.guarding=false;b.jumpBuffer=0;
+          b.hopMove=airVariant(b,aim,input&AIM_UP,input&AIM_DOWN);horizontal(this,b,dir);
         }else{
           if(aim)b.facing=aim;
           if(b.dash&&aim)normal(this,b,'DASH_ATTACK');
@@ -340,33 +231,14 @@ export class Match {
         return;
       }
     }
-    if(dir&&!b.guarding)b.facing=dir;
-    if(down && b.floor && this.arena.surface(b.x,b.y+1) && ((pressed&UP) || ((pressed&DOWN) && b.shieldTap))) {
-      b.drop=12; b.skip=b.floor; b.guarding=false; b.floor=null; b.vy=3; b.y+=4;
-      return;
-    }
-    if(pressed&DOWN) b.shieldTap=16;
-    if((pressed&UP) && !b.jump) {
-      if(b.floor || b.coyote){b.jump=3;b.shortHop=false;}
-      else if(b.double) {
-        b.tumble=b.meteor=0;b.double=false; b.vy=-p.jump*.75;
-        this.emit('jump',b);
-      }
+    const wantsJump=b.jumpBuffer>0&&(b.floor||pressed&UP)&&!b.jump;
+    if(wantsJump&&!inWater(this,b)){
+      if(b.floor){b.jump=2;b.jumpBuffer=0;b.shortHop=!up;}
+      else if(b.coyote)jump(this,b);
+      else if(b.key==='pigeon'&&b.double)jump(this,b,false,true);
     }
     guard(this,b,down);
-    if ((pressed&(LEFT|RIGHT)) && dir && !b.guarding) {
-      if (b.tap===dir && b.tapTime && b.floor) { b.dash=12; this.emit('dash',b); }
-      b.tap=dir; b.tapTime=12;
-    }
-    const speed=p.speed*(b.key==='eagle' && b.y<-720?1.2:1)*(b.slow?.64:1)*(b.haste?1.3:1)*
-      (b.key==='roadrunner'?1+b.momentum*.009:b.flying?(b.floor?.72:1.32):1);
-    const target=b.guarding?0:dir*speed;
-    const ice=b.floor&&this.arena.ice&&!b.ice;
-    b.vx=b.vx*(ice?.91:b.floor?.75:.9)+target*(ice?.2:b.floor?.45:.2);
-    if(b.dash && b.floor) b.vx=b.tap*speed*2.8;
-    if(!b.floor && b.flying && up) b.vy=Math.max(-10,b.vy-p.lift*1.75);
-    else if(!b.floor && up && b.flight<25 && p.lift) {b.vy-=p.lift; b.flight++;}
-    if(!b.floor && down && b.vy>=-.35) b.vy=Math.min(21.25,b.vy+1.6);
+    horizontal(this,b,dir);
   }
   special(b,o,way) {
     const ultimate=way==='neutral'&&b.ult>=100&&!b.noUlt;
@@ -512,14 +384,14 @@ export class Match {
   motion(b) {
     if(b.ledge || b.hang || b.move?.fixed || ['aim','sovereign','fortress'].includes(b.move?.type)) return;
     const from=b.y, oldX=b.x, wasOn=b.floor;
-    if(b.stun)b.vx*=.98;
-    b.x+=b.vx;
-    b.vy=Math.min(30,b.vy+(b.flying?.495:.75));
-    b.y+=b.vy;
+    integrate(this,b);
+    if(this.arena.ceiling&&b.vy<0&&b.y+this.arena.origin-80*bodyScale(b)<this.arena.ceiling){
+      b.y=this.arena.ceiling-this.arena.origin+80*bodyScale(b)+.5;b.vy=0;
+    }
     if(!wasOn)techSurface(this,b,oldX,from);
     b.floor=null;
     if(b.vy>=0) {
-      const p=this.arena.surface(b.x,from,b.drop?b.skip:null);
+      const p=this.arena.landing(b,oldX,from);
       if(p && b.y>=p.y && from<=p.y+.01) {
         const impact=b.vy;
         b.y=p.y; b.vy=0; b.floor=p;
@@ -535,13 +407,14 @@ export class Match {
         }
       }
     }
+    thermals(this,b,oldX,from);
     if(wasOn && !b.floor && b.vy>=0){
-      b.coyote=5;
+      b.coyote=6;
       if(b.move?.type==='dodge'){release(b);b.invuln=0;}
       b.downed=0;
     }
-    if(!b.floor && !b.stun && !b.ledgeLock && !b.move && b.vy>=0 &&
-       this.arena.catchLedge(b)) {
+    if(!b.floor && !b.stun && !b.ledgeLock && !b.move && !inWater(this,b) &&
+       this.arena.catchLedge(b,oldX)) {
       catchEdge(this,b);resetAir(b);
     }
     const fort=this.forts[this.target(b).id];
@@ -589,7 +462,7 @@ export class Match {
     }
     connect(b,use);
     const dir=Math.sign(o.x-b.x)||b.facing;
-    const passive=b.key!=='eagle'?1:b.y<-720?1.3:b.y<-320?1.1:1;
+    const passive=altitudeBonus(this,b);
     const dealt=Math.max(1,Math.round(damage*b.profile.dealt*o.profile.taken*passive));
     if(type!=='throw'&&type!=='pummel'&&block(this,b,o,dealt,source?.m?damage:force,dir))return;
     o.lastHit={id:b.id,tick:this.ticks};
@@ -649,7 +522,7 @@ export class Match {
   }
   ko(b) {
     interrupt(this,b);
-    if(b.y>this.arena.bottom+510)this.record(b,7);
+    if(b.y+this.arena.origin>3300)this.record(b,7);
     const by=b.lastHit&&this.birds[b.lastHit.id];
     if(by&&by.side!==b.side&&this.ticks-b.lastHit.tick<=480&&(by.id===0||this.mode==='local')){
       this.record(by,0);this.record(by,1);

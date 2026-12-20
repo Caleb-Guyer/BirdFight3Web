@@ -80,7 +80,7 @@ export class TrainingMatch extends VersusMatch{
     if(b.stun)return this.preset===4?travel(-b.vx||home):0;
     if(!here){
       if(b.vy>0&&!(b.last&UP)){
-        if(b.double||b.flying)return UP|travel(home);
+        if(b.key==='pigeon'&&b.double||b.flying)return UP|travel(home);
         if(b.canRise)return UP|SPECIAL|travel(home);
       }
       return travel(home);

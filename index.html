@@ -102,7 +102,14 @@
       <div class="choose">
         <small>Opponent</small>
         <div class="options"><button id="prev" aria-label="Previous opponent"><svg><use href="#next"/></svg></button>
-          <strong id="level" aria-live="polite">CPU Normal</strong>
+          <select id="level" aria-label="Opponent and CPU level">
+            <option value="0">Player 2</option>
+            <option value="1">CPU 1</option><option value="2">CPU 2</option>
+            <option value="3">CPU 3 · Easy</option><option value="4">CPU 4</option>
+            <option value="5" selected>CPU 5 · Normal</option><option value="6">CPU 6</option>
+            <option value="7">CPU 7 · Hard</option><option value="8">CPU 8</option>
+            <option value="9">CPU 9</option>
+          </select>
         <button id="nextMode" aria-label="Next opponent"><svg><use href="#next"/></svg></button></div>
       </div>
     </section>

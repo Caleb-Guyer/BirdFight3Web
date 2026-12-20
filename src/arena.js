@@ -1,8 +1,10 @@
+import {stagePhysics} from './stage-physics.js';
+import {bodyScale} from './hitboxes.js';
 import { normalBox } from './hitboxes.js';
 import { stages } from './catalog.js';
 
 export const battlefield='main-battlefield';
-export const covers=(p,x)=>x>=p.left-20 && x<=p.right+20;
+export const covers=(p,x)=>x>=p.left && x<=p.right;
 const TAU=2*Math.PI;
 const abs=Math.abs;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
@@ -29,12 +31,25 @@ export class Arena {
     this.origin=spawn[0][1];
     this.floors=floors.map(([x,y,w,h,...swing])=>({left:x-3000,right:x+w-3000,y:y-this.origin,
       base:x-3000,rest:y-this.origin,h,swing:swing.length?swing:null}));
+    const [index,island,left,right,x,y,w]=stagePhysics[key];
+    this.island=island;this.bounds=[island?left-3000:-3000,island?right-3000:3000];
+    this.water=w?{left:x-3000,right:x+w-3000,y:y-this.origin}:null;
+    this.ceiling=stage.surfaces.find(([x,y,w,h])=>y===0&&h>=60&&w>=5990)?.[3];
+    const mainland=this.floors.filter(p=>p.right-p.left<5990||p.h<200);
+    this.main=this.floors[floors.indexOf(stage.surfaces[index])]||
+      mainland.sort((a,b)=>(b.right-b.left)-(a.right-a.left))[0]||this.floors[0];
+    if(!island&&key!=='variant-rooftop-relay'&&!this.floors.some(p=>p.y===2400-this.origin&&p.left<=-3000&&p.right>=3000)){
+      for(const [l,r] of this.water?[[-3000,this.water.left],[this.water.right,3000]]:[[-3000,3000]]){
+        if(r>l)this.floors.push({left:l,right:r,y:2400-this.origin,h:600,ground:true});
+      }
+    }
     this.starts=spawn.map(([x,y])=>{
       const floor=this.floors.find(p=>p.y===y-this.origin && covers(p,x-3000));
       if(!floor)throw Error('Missing spawn support '+key);
       return {x:Math.round((x-3000)*100)/100,y:floor.y,floor};
     });
     this.center=(this.starts[0].x+this.starts[1].x)*.5;
+    this.thermals=['skycliffs','vibrant-jungle','cave','ashfall-cathedral'].includes(stage.base);
     this.vents=stage.vents.map(([x,y,w])=>({x:x-3000+w/2,y:y-this.origin,w}));
     this.nectar=stage.nectar.map(([x,y,speed])=>({x:x-3000,y:y-this.origin,speed,cool:0}));
     for(const [x,y,length] of stage.vines) {
@@ -81,9 +96,28 @@ export class Arena {
     for(const p of this.floors)if(p!==skip && covers(p,x) && p.y>=y-.01 && (!best||best.y>p.y))best=p;
     return best;
   }
+  mainland(x){
+    if(this.data.base!=='worldseam')return this.main;
+    const distance=p=>Math.max(0,p.left-x,x-p.right);
+    return this.floors.reduce((best,p)=>p.y===this.main.y&&p.right-p.left>=1000&&
+      distance(p)<distance(best)?p:best,this.main);
+  }
+  canDrop(p){
+    return !p.ground&&(p.right-p.left<5990||p.h<200)&&p!==this.mainland((p.left+p.right)/2);
+  }
+  landing(b,fromX,fromY){
+    let first=null;
+    for(const p of this.floors){
+      if(b.drop&&b.skip===p||fromY>p.y+1e-6||b.y<p.y||!covers(p,b.x))continue;
+      const t=b.y>fromY?clamp((p.y-fromY)/(b.y-fromY),0,1):0;
+      if(covers(p,fromX+(b.x-fromX)*t)&&(!first||p.y<first.y))first=p;
+    }
+    return first;
+  }
   outside(b) {
-    const margin=this.classic?440:345;
-    return b.x<this.left-margin||b.x>this.right+margin||b.y>this.bottom+510||b.y<Math.min(-1430,this.top-530);
+    const r=b.key?40*bodyScale(b):0,y=b.y+this.origin;
+    return b.x-r<this.bounds[0]-300||b.x-r>this.bounds[1]+300||
+      y-2*r>3300||y-2*r< -320||this.data.base==='dock'&&y>=2956;
   }
   recovery(b) {
     // Prefer a reachable shelf over flying into the underside of the wide center deck.
@@ -95,15 +129,15 @@ export class Arena {
     }
     return best;
   }
-  catchLedge(b) {
-    for(const p of this.floors) {
-      if(b.y<p.y || b.y>p.y+89 || p.swing)continue;
-      for(const side of [-1,1]){
-        const edge=side<0?p.left:p.right;
-        if((b.x-edge)*side>19 && (b.x-edge)*side<61 && !this.surface(b.x,p.y)) {
-          b.x=edge+side*35;b.y=p.y+58;b.ledgeSide=side;b.edge=p;
-          return true;
-        }
+  catchLedge(b,oldX=b.x) {
+    const p=this.mainland(b.x),height=80*bodyScale(b);
+    const top=b.y-height-p.y;
+    if(top< -18||top>46||b.y<p.y+8||b.vy< -10||p.ground)return false;
+    for(const side of [-1,1]){
+      const edge=side<0?p.left:p.right,d=(b.x-edge)*side;
+      if((oldX-edge)*side>=-2&&d>=-34*.35&&d<=34){
+        b.x=edge+side*height*.18;b.y=p.y+height*.64;b.ledgeSide=side;b.edge=p;
+        return true;
       }
     }
     return false;
@@ -152,9 +186,6 @@ export class Arena {
           if(boost.id===16)b.vx=b.facing*14;
         }
         game.emit('spawn',b);
-      }
-      if(hazards)for(const v of this.vents)if(abs(b.x-v.x)<v.w/2 && abs(b.y-v.y)<85 && !b.wind && b.vy<-1) {
-        b.wind=62;b.vy=Math.min(b.vy,-27);b.double=true;b.canRise=true;game.emit('lift',b);
       }
       for(const n of this.nectar)if(!n.cool && Math.hypot(b.x-n.x,b.y-40-n.y)<64) {
         n.cool=370;game.pickup(b);

@@ -1,3 +1,4 @@
+import {presets} from './cpu.js';
 import { normalActive } from './combat.js';
 import { positionHeld } from './grabs.js';
 import { Match, fighter, clamp, LEFT, RIGHT, UP, DOWN, ATTACK, SPECIAL } from './match.js';
@@ -78,8 +79,7 @@ export class SoloMatch extends Match {
   constructor(run,seed=31){
     const plan=fightPlan(run),e=encounter(run);
     const flockRun=run.mode==='flock',daily=run.mode==='daily';
-    const level=run.mode==='classic'?clamp(e.cpuLevel+run.intensity-5,1,9):run.mode==='rush'||flockRun||daily||Object.hasOwn(challengeNames,run.mode)?e.cpuLevel:0;
-    super(level?(level<4?'easy':level>6?'hard':'normal'):run.level,daily?roundSeed(run):flockRun?combatSeed(run):seed,[plan.hero],plan.stage);
+    super(run.level,daily?roundSeed(run):flockRun?combatSeed(run):seed,[plan.hero],plan.stage);
     this.daily=daily;
     this.solo=true;this.run={...run};this.plan=plan;this.e=e;
     this.journey=isJourney(run.mode);
@@ -143,6 +143,12 @@ export class SoloMatch extends Match {
       b.profile.dealt*=force;
       b.profile.speed*=(f.speed||f.speedMult||1)*(this.rush&&side?.88:1)*(e.mutator==='turbo-brawl'?1.12:1);
     }
+    if(!user){
+      const base=this.story||this.journey?presets[this.run.level]||5:
+        this.run.mode==='classic'?Math.round(this.run.intensity||5):b.cpu||f.cpuLevel||e.cpuLevel||5;
+      const bossName=/boss/i.test(f.name||f.title);
+      b.cpu=clamp(base-(bossName?(this.rush?3:1):0),1,9);
+    }
     const p=b.floor;
     b.x=clamp(b.x+(side?1:-1)*order*141,p.left+16,p.right-16);
     if(wave>0)b.respawn=Infinity;
@@ -150,12 +156,6 @@ export class SoloMatch extends Match {
     return b;
   }
   get foes(){return this.waves[this.wave]||[];}
-  cpu(b,o){
-    const before=b.nextAI,mask=super.cpu(b,o);
-    if((this.flockRun||this.daily)&&b.cpu&&before!==b.nextAI&&b.nextAI>this.ticks+2)
-      b.nextAI=this.ticks+Math.round((b.nextAI-this.ticks)*(1+(5-b.cpu)*.09));
-    return mask;
-  }
   get remaining(){const b=this.birds[0];return Math.max(0,b.hp-b.percent);}
   target(b,point=b){
     if(point===b&&b.lock!=null){
@@ -245,7 +245,7 @@ export class SoloMatch extends Match {
   reflection(){
     const old=this.foes[0],i=old.id;
     const b=fighter(i,birds[this.count%birds.length].key,this.arena,1);
-    Object.assign(b,{hp:32,stocks:1,size:.91,wave:this.wave,order:0,title:'Echo '+(this.count+1),invuln:18,reflection:true,
+    Object.assign(b,{cpu:old.cpu,hp:32,stocks:1,size:.91,wave:this.wave,order:0,title:'Echo '+(this.count+1),invuln:18,reflection:true,
       profile:{...b.profile,dealt:b.profile.dealt*.45}});
     this.birds[i]=b;this.foes[0]=b;
   }

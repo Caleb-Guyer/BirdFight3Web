@@ -26,7 +26,7 @@ test('every main stage and variant has floor-supported spawns, artwork, preview 
       assert.ok(!m.arena.outside(b));
     }
     tick(m,44);
-    assert.ok(m.birds.every(f=>f.stocks===3 && f.floor),s.name);
+    assert.ok(m.birds.every(f=>f.stocks===3 && (f.floor||m.arena.thermals&&f.wind)),s.name);
   }
 });
 test('both slots can trigger all four specials and spend the ultimate meter for every bird',()=>{

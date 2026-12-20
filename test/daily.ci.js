@@ -47,7 +47,7 @@ async function shot(name){
 async function selfPlay(walkOff=false){
   await page.evaluate(async walkOff=>{
     const {SoloMatch}=await import('./src/solo-match.js');
-    const {drive}=await import('./test/pilot.js');
+    const {drive,daily}=await import('./test/pilot.js');
     const {LEFT}=await import('./src/match.js');
     const step=SoloMatch.prototype.step;
     const frames=new WeakMap();
@@ -56,7 +56,7 @@ async function selfPlay(walkOff=false){
       const player=this.birds[0];player.cpu=9;
       let t=frames.get(this)||0;
       for(let i=0;i<15&&this.winner===null;i++){
-        const mask=walkOff?LEFT:player.stocks?drive(this,player,t):0;
+        const mask=walkOff?LEFT:player.stocks?drive(this,player,t,daily):0;
         step.call(this,mask);t++;
       }
       frames.set(this,t);

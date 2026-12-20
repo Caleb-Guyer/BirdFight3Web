@@ -86,12 +86,7 @@ export class VersusMatch extends Match{
     }
     return best;
   }
-  cpu(b){
-    const before=b.nextAI;
-    const mask=super.cpu(b,this.target(b,b,true));
-    if(b.nextAI!==before&&b.nextAI>this.ticks+2)b.nextAI=this.ticks+Math.round((b.nextAI-this.ticks)*(1+(5-b.cpu)*.09));
-    return mask;
-  }
+  cpu(b){return super.cpu(b,this.target(b,b,true));}
   take(b,kind){takeItem(this,b,kind);}
   tickExtras(){
     const a=this.arena;

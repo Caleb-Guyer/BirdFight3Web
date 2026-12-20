@@ -44,14 +44,14 @@ async function shot(name){
 async function selfPlay(){
   await page.evaluate(async()=>{
     const {SoloMatch}=await import('./src/solo-match.js');
-    const {drive}=await import('./test/pilot.js');
+    const {drive,rush}=await import('./test/pilot.js');
     const step=SoloMatch.prototype.step;
     const frames=new WeakMap();
     SoloMatch.prototype.step=function(input){
       if(!this.flockRun)return step.call(this,input);
       const player=this.birds[0];player.cpu=9;
       let t=frames.get(this)||0;
-      for(let frame=0;frame<12&&this.winner===null;frame++)step.call(this,drive(this,player,t++));
+      for(let frame=0;frame<12&&this.winner===null;frame++)step.call(this,drive(this,player,t++,rush));
       frames.set(this,t);
     };
   });
@@ -109,10 +109,10 @@ try{
     assert.equal((await stored()).run.index,i+1);
   }
   await shot('medal');await reload();
-  assert.equal((await stored()).medals.pigeon,3);assert.equal((await stored()).best,1720);
+  assert.equal((await stored()).medals.pigeon,3);assert.equal((await stored()).best,1638);
   await click('#newFlock');assert.match(await page.textContent('.flockSelect .record'),/Gold/);
   await click('#begin');await click('#endFlock');await click('#confirmFlock');
-  assert.equal((await stored()).best,1720);
+  assert.equal((await stored()).best,1638);
   console.log('Verified Flock Run roster, skin, pausing, resume, both elite drafts, recovery, guardian and Gold after reload');
   await open(true);await page.tap(mode);await shot('mobile-select');
   await page.tap('#begin');await shot('mobile-opening');

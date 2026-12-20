@@ -375,6 +375,8 @@ export function deflect(g,b,o,type) {
 }
 export function onDamage(g,b,o,type) {
   const m=b.move;
+  if(type==='mist')o.drowsy=140;
+  if(type==='feast')o.stuffed=140;
   if(type==='note'||type==='quill')o.mark=300;
   if(type==='mist'||type==='feast'||type==='nectar')o.slow=140;
   if(type==='crystal')o.brittle=160;
@@ -392,7 +394,6 @@ export function effects(g){
     if(b.respawn)continue;
     const o=g.target(b);
     for(const k of ['slow','mark','brittle'])if(b[k])b[k]--;
-    if(b.key==='roadrunner')b.momentum=clamp(b.momentum+(abs(b.vx)>6?1.25:-.65),0,100);
     if(b.key==='vulture'&&b.followers&&g.ticks%136===0)orb(g,b,'crow',7,5,6,{home:true,vy:-4,use:b.followerUse});
     const a=b.anchor;
     if(!a)continue;

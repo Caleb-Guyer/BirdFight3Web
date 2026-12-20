@@ -1,4 +1,4 @@
-import { drive } from './pilot.js';
+import { drive, daily } from './pilot.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {statSync} from 'node:fs';
@@ -73,14 +73,14 @@ test('all 14 templates, 11 twists, six rule sets, 23 fighters and 21 main stages
       assert.equal(m.friends.length,e.allies.length);assert.equal(m.foes.length,e.enemies.length);
       for(const [k,f] of e.enemies.entries()){
         const o=m.foes[k];
-        assert.deepEqual([o.key,o.hp,o.cpu],[f.type,f.health,f.cpuLevel||5]);
+        assert.deepEqual([o.key,o.hp,o.cpu],[f.type,f.health,Math.max(1,(f.cpuLevel||5)-Number(/boss/i.test(f.title)))]);
         assert.notEqual(o.key,b.key);
         if(f.title.startsWith('Boss: ')){
           const outfit=byKey.get(o.skinKey);assert.equal(outfit.bird,o.key);
           assert.ok(statSync('assets/'+imageFor(outfit,o.key,'skins')).size>0);
         }
       }
-      if(e.name==='Finale: Storm Crown')assert.deepEqual(m.foes.map(o=>o.cpu),[5,1,1]);
+      if(e.name==='Finale: Storm Crown')assert.deepEqual(m.foes.map(o=>o.cpu),[4,1,1]);
       if(e.mutator==='titan-rumble')assert.ok(m.birds.every(b=>b.size===1.35));
       if(e.mutator==='overcharge-brawl')assert.equal(m.birds[0].profile.rate,b.rate*2);
       if(e.twist==='crow-carnival')assert.equal(m.crows.length,6);
@@ -97,7 +97,7 @@ test('Simulated controls beat a full daily through reloads, pays each win and aw
   for(let i=0;i<5;i++){
     j=new Journal(disk);
     const r=j.data.daily.run,m=new SoloMatch(r),player=m.birds[0];player.cpu=9;
-    for(let frame=0;frame<16000&&m.winner===null;frame++)m.step(player.stocks?drive(m,player,frame):0);
+    for(let frame=0;frame<16000&&m.winner===null;frame++)m.step(player.stocks?drive(m,player,frame,daily):0);
     assert.equal(m.winner,0);j.resolve(r,m);payouts.push(m.coinsWon);
     const saved=disk.value;j.resolve(r,m);assert.equal(disk.value,saved);
     assert.equal(j.data.daily.days[date].best,i+1);

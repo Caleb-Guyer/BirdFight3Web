@@ -197,7 +197,7 @@ Activating the code keeps existing checkpoints, outfits and records. Achievement
 | Action | P1 | P2 | P3 | P4 |
 | --- | --- | --- | --- | --- |
 | Move or double-tap to dash | A / D | Left / Right | F / H | J / L |
-| Jump or double jump | W | Up | T | I |
+| Jump, fly or glide | W | Up | T | I |
 | Shield or fast fall | S | Down | G | K |
 | Attack | Space | Enter | Y | O |
 | Special | Shift | / | U | P |
@@ -218,7 +218,15 @@ Esc pauses. With the default keys, P also pauses when P4 is inactive, and T taun
 - Grab a nearby opponent on the ground to beat a shield. Tap Attack to pummel. Hold a direction to throw after the initial hold or pummel lock. Mash to escape.
 - In damage-scaled fights, the last nine connected moves weaken repeats. Hitting a shield counts. A miss leaves the queue unchanged. One cast contributes at most one entry even if multiple hits land.
 
-The combat update uses replay revision 2 and online protocol BF3W-3. All players in a lobby should refresh to the same build. Earlier replays remain stored and need the previous game version to play. Campaign and unlock saves are unchanged.
+### Movement and CPU levels
+
+Tap Jump for a short hop or keep it held through the three-frame startup for a full jump. A press up to seven frames before landing is buffered. You can still jump for six frames after leaving a ledge. Press Down and Jump together to drop through a passable platform. Hold Down during descent to fast fall.
+
+Pigeon alone can jump again in midair. Hold Jump to fly or glide where the bird supports it. Pigeon, Turkey, Goose, Grinchhawk, Pelican and Rooster have limited lift that refills on landing. Pelican spends it faster when carrying cargo. Roadrunner builds momentum while running. Eagle and Falcon get stronger at altitude.
+
+Choose a CPU level from 1 to 9 in **Opponent** or use the arrows for Easy (3), Normal (5), Hard (7) and Player 2. The saved default comes from Versus rules. Reaction time ranges from 26 to 3 simulation frames and attack decision intervals from 18 to 4, each with up to three extra frames of seeded variation. Fighters consider their own abilities, the opponent’s reach, objectives and available routes back to the stage.
+
+The movement update uses replay revision 3 and online protocol BF3W-4. All players in a lobby should refresh to the same build. Earlier replays remain stored and need the previous game version to play. Campaign and unlock saves are unchanged.
 
 The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield after unlocking it through Story Keeper or a pack.
 
@@ -235,7 +243,7 @@ Hold Special to charge Eagle’s eggs or rush and Penguin’s slide. Up + Specia
 
 This standalone JavaScript and Canvas edition uses the desktop fighter stats, artwork, platform geometry, stage music and default keyboard layout. The match loader fetches animation sheets for the chosen fighters and artwork for the chosen stage.
 
-Each fighter has four directional specials and an ultimate. The simulation runs at 60 Hz independently of rendering. Combat, move timing, the camera, CPU and stage hazards are browser adaptations. Most backgrounds are snapshots of the desktop artwork with interactive elements drawn over them. Story, Boss Rush and Classic layouts can also be played individually as versus matches.
+Each fighter has four directional specials and an ultimate. The simulation runs at 60 Hz independently of rendering. Movement and CPU decisions use desktop tuning with the web game’s collision geometry, seeded random stream, moves and campaign rules. Most backgrounds are snapshots of the desktop artwork with interactive elements drawn over them. Story, Boss Rush and Classic layouts can also be played individually as versus matches.
 
 Campaigns use the desktop scripts, routes and encounter data. Illustrated panels with dialogue and music stand in for animated scenes. The web version adapts encounter balance, boss behavior, bonus objectives and item drops to this combat engine. Classic continues keep their web score penalty and are free. The shop uses in-game coins only. The web replay format cannot import desktop recordings.
 

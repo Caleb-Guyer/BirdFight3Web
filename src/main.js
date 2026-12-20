@@ -24,9 +24,8 @@ let storage;
 try{storage=window.localStorage;}catch{}
 const book=new Journal(storage);
 selection.profile=book.data;
-const labels={easy:'CPU Easy',normal:'CPU Normal',hard:'CPU Hard',local:'Player 2'};
-const modes=Object.keys(labels);
-const levels={easy:2,normal:5,hard:8,local:0};
+const levels={easy:3,normal:5,hard:7,local:0};
+const modes=Object.keys(levels);
 let cpuLevel=rulesFor(book.data.versus).cpu,advanced=false,touchPlayer=0;
 const prefs=new Preferences(storage),settings=prefs.data;
 const pads=new Controllers(settings,navigator.getGamepads?.bind(navigator));
@@ -93,7 +92,7 @@ function clearInput() {
 function setCPU(n){
   cpuLevel=n;
   mode=n===0?'local':n<4?'easy':n>6?'hard':'normal';
-  $('level').textContent=levels[mode]===n?labels[mode]:'CPU '+n;
+  $('level').value=String(n);
   $('rival').textContent=n?'CPU':'P2';
 }
 function select(offset) {
@@ -295,6 +294,10 @@ function resize() {
 let frameHandle=0;
 $('prev').onclick=()=>select(-1);
 $('nextMode').onclick=()=>select(1);
+$('level').onchange=e=>{
+  setCPU(Number(e.target.value));
+  e.target.blur();sound('click');
+};
 $('fight').onclick=start;
 $('pauseButton').onclick=togglePause;
 $('resume').onclick=()=>{
@@ -371,7 +374,7 @@ window.addEventListener('keydown',event=>{
   }
   if(state==='solo'){solo.keys(event);return;}
   if(state==='home'){
-    if(event.repeat)return;
+    if(event.repeat||event.target===$('level'))return;
     if(code==='ArrowLeft'||code==='ArrowRight'){
       event.preventDefault();select(code==='ArrowRight'?1:-1);
     }else if((code==='Space'||code==='Enter')&&document.activeElement?.tagName!=='BUTTON'){

@@ -1,3 +1,5 @@
+import {influenceMask,presets} from './cpu.js';
+import {attackDrift} from './movement.js';
 import { bodyScale, normalBox, overlaps } from './hitboxes.js';
 import { normals } from './normal-data.js';
 import { LEFT, RIGHT, UP, DOWN, ATTACK, AIM_DOWN, AIM_UP, clamp, start, release } from './match.js';
@@ -45,7 +47,7 @@ export function advanceNormal(g,b,m,mask,dir){
       normal(g,b,m.way.toUpperCase()+(frames?'_SMASH':'_TILT'),frames);
     }
   }else{
-    b.vx=m.air?b.vx*.9+dir*b.profile.speed*.2:b.vx*(m.variant==='DASH_ATTACK'?.92:.81);
+    attackDrift(b,m,dir);
     if(m.t>=m.duration)release(b);
   }
 }
@@ -110,15 +112,17 @@ function normalLaunch(b,o,source,force,scaled){
   const vy=-(scaled?6.5:5)*.85*vertical*(1+1.8*q*ramp)*bird*spot;
   return [o.vx+vx*force,o.vy+vy*force];
 }
-function influence(o){
-  const mask=o.last,x=Number(!!(mask&RIGHT))-Number(!!(mask&LEFT));
+function influence(g,o){
+  const level=o.cpu||(!g.solo&&!g.rules&&o.id===1&&presets[g.mode]);
+  const mask=level?influenceMask(g,o,level):o.last;
+  const x=Number(!!(mask&RIGHT))-Number(!!(mask&LEFT));
   const y=Number(!!(mask&(DOWN|AIM_DOWN)))-Number(!!(mask&(UP|AIM_UP)));
   const len=Math.hypot(x,y),speed=Math.hypot(o.vx,o.vy);
   if(!len||!speed)return;
   const angle=(o.vx*y-o.vy*x)/(speed*len)*Math.PI/10;
   const c=Math.cos(angle),s=Math.sin(angle);
   [o.vx,o.vy]=[o.vx*c-o.vy*s,o.vx*s+o.vy*c];
-  if(o.pressed&(LEFT|RIGHT|DOWN|UP|AIM_UP|AIM_DOWN)){
+  if((level?mask&~o.last:o.pressed)&(LEFT|RIGHT|DOWN|UP|AIM_UP|AIM_DOWN)){
     o.x+=7*x/len;o.y+=7*y/len;
   }
 }
@@ -145,7 +149,7 @@ export function launch(g,b,o,dealt,force,angle,type,source,dir){
     const factor=1+Math.min(3.8,(pct/115)**1.18+dealt/55);
     o.vx*=factor*1.08;
     o.vy=(o.vy<=0?Math.min(o.vy,-2.8):o.vy)*factor;
-    influence(o);
+    influence(g,o);
   }
   const speed=Math.hypot(o.vx,o.vy);
   if(scaled&&dealt>=3.5&&speed>=7){

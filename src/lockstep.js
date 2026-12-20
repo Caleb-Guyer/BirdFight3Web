@@ -7,7 +7,8 @@ const maskOK=n=>Number.isInteger(n)&&n>=0&&n<=allowed&&(n&~allowed)===0;
 const checkKeys=['x','y','vx','vy','stocks','percent','ult','shield','stun','respawn','facing','invuln','held',
   'dodgeWait','dodgeStale','dodgeDecay','airDodge','tumble','tech','meteor','downed','locks','regrab',
   'parry','guarding','shieldStun','shieldWait','shieldHold','lag','jump','dash','ledge','ledgeLock','regrabs',
-  'buffer','bufferTime','bufferMask','double','canRise','ambush'];
+  'cpu','flight','jumpBuffer','coyote','tap','tapTime','dashWait','fastFall','drop','momentum','momentumGrace',
+  'drowsy','stuffed','buffer','bufferTime','bufferMask','double','canRise','ambush'];
 export function stateCheck(game){
   // A diagnostic, not an authentication mechanism. Quantize fractional
   // values to tolerate harmless cross-engine floating point differences.
@@ -15,6 +16,7 @@ export function stateCheck(game){
   const actor=b=>{
     const m=b.move;
     return [checkKeys.map(k=>Math.round(b[k]*1000)),b.last,b.lock,b.hopMove,b.shortHop,b.ledgeAction,b.ledgeDelay,
+      b.brain&&Object.keys(b.brain).sort().map(k=>[k,Math.round(b.brain[k]*1000)]),
       b.stale,use(b.cast),Object.keys(b.cooldown).sort().map(k=>[k,Math.round(b.cooldown[k]*1000)]),
       m&&[m.type,m.t,m.kind,m.variant,m.way,m.charge,m.targets,m.lock,m.hit,use(m.use)]];
   };

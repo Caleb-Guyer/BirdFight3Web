@@ -133,6 +133,12 @@ try {
   await page.reload();await page.click('#stage');await page.click('[data-choice=main-battlefield]');
   await page.waitForSelector('#fight:enabled');
   assert.equal(await page.textContent('#stage strong'),'Battlefield');
+  assert.equal(await page.locator('#level option').count(),10);
+  for(const level of ['0','1','2','3','4','5','6','7','8','9','5']){
+    await page.selectOption('#level',level);
+    assert.equal(await page.inputValue('#level'),level);
+    assert.equal(await page.textContent('#rival'),level==='0'?'P2':'CPU');
+  }
   await page.click('header .controls');
   await capture(page,'guide');
   await page.keyboard.press('Escape');

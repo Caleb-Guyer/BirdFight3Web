@@ -15,17 +15,17 @@ test('Battlefield uses the desktop spawn centers and four top surfaces',()=>{
 });
 test('rising through a perch, landing on it, and dropping through it',()=>{
   const m=pair(560), b=m.birds[0];
-  run(m,80,UP);
+  run(m,6,UP);run(m,74);
   assert.equal(b.floor,m.arena.floors[1]);assert.equal(b.y,-260);
   m.step(0);m.step(UP|DOWN);run(m,45);
   assert.equal(b.floor,m.arena.floors[0]);
 });
-test('Eagle can dash, double jump and spend recovery only once until landing',()=>{
+test('Eagle can dash, glide and spend recovery only once until landing',()=>{
   const m=pair(),b=m.birds[0];
   m.step(LEFT);m.step();m.step(LEFT);
   assert.equal(b.dash,12);
   run(m,5,UP);m.step();m.step(UP);
-  assert.equal(b.double,false);
+  assert.equal(m.events.some(e=>e.kind==='jump'),false);
   m.step(UP|SPECIAL);assert.equal(b.move.type,'rise');
   run(m,19);m.step(UP|SPECIAL);
   assert.equal(b.canRise,false);assert.equal(b.move,null);
@@ -72,7 +72,7 @@ test('hitstop freezes the match clock, stock loss respawns and final KO ends pla
   const m=pair();
   m.freeze=4;run(m,4,ATTACK);assert.equal(m.time,LIMIT);
   for(let i=2;i>=0;i--){
-    m.birds[1].x=1090;m.step();assert.equal(m.birds[1].stocks,i);
+    m.birds[1].x=m.arena.bounds[1]+360;m.step();assert.equal(m.birds[1].stocks,i);
     if(i) {run(m,80);assert.ok(m.birds[1].invuln);}
   }
   assert.equal(m.winner,0);const ticks=m.ticks;run(m,30);assert.equal(m.ticks,ticks);

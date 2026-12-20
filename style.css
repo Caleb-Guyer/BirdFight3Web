@@ -54,7 +54,7 @@ nav{gap:clamp(6px,1vw,18px)}
 .stage .rules,.hint,#setup small{color:#b6c7de}
 .stage .rules{margin:.38em 0 0;font-size:.95em;display:flex;align-items:center;gap:.5em}
 .stage i{width:.25em;height:.25em;border-radius:100%;background:#8297b9}
-.stage strong,.options strong,.secondary{font:italic 900 1.26em/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.stage strong,.options select,.secondary{font:italic 900 1.26em/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.01em}
 #launch{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1.05em}
 .primary{position:relative;background:linear-gradient(175deg,#ffed62 15%,#ffcf21 80%);border:.085em solid var(--ink);border-radius:.22em;font:400 clamp(35px,calc(4.15 * var(--scale)),90px)/1 Bangers,Impact,sans-serif;letter-spacing:.035em;color:var(--ink);min-height:1.55em;min-width:5.8em;box-shadow:inset 0 .075em #fff6ba,inset 0 -.1em #fc9b23,0 .09em 0 var(--ink);transform:skewX(-8deg) rotate(-1.5deg);gap:.23em}
 .primary svg{width:.53em;height:.53em}
@@ -65,7 +65,8 @@ kbd{font:inherit;color:#f5f7ff;background:#2b3a59;border:1px solid #526482;borde
 .choose{flex-direction:column;gap:.44em}
 #setup small{text-transform:uppercase;font-size:.75em;letter-spacing:.17em}
 .options{padding:.12em;border-radius:.55em;background:#0d162c;border:1px solid #435574;justify-content:space-between}
-.options strong{min-width:6.6em;text-align:center;font-size:1.1em}
+.options select{width:8.45em;height:2.3em;text-align:center;font-size:1em;color:inherit;background:#0d162c;border:0;cursor:pointer}
+.options select:focus-visible{outline:2px solid var(--gold)}
 .options button{min-width:2.32em;height:2.32em;border-radius:.45em;color:var(--gold);background:#233353}
 .options button:first-child svg{transform:rotate(180deg)}
 #battle{background:#21314c;touch-action:none}
