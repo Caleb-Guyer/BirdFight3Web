@@ -570,7 +570,7 @@ function applySettings(key){
   document.documentElement.style.setProperty('--gameLight',settings.brightness===50?'none':'brightness('+(1+(settings.brightness-50)*.0072)+')');
   audioState();
   if(key==='shake'||key==='particles'||key==='ambient')resize();
-  if(!key){clearInput();options.refreshGuide();}
+  if(!key){clearInput();training.refreshInputs();}
 }
 const options=setupOptions(prefs,pads,{
   device:()=>inputKind,home:()=>state==='home',clear:clearInput,apply:applySettings,
@@ -582,10 +582,13 @@ const options=setupOptions(prefs,pads,{
   }
 });
 function device(kind,player=0){
+  const changed=inputKind!==kind;
   inputKind=kind;options.active(kind,player);
+  if(changed)training.refreshInputs();
   document.body.classList.toggle('usingPad',kind==='pad');
   const hint=document.querySelector('#setup .hint kbd');
-  if(hint)hint.textContent=kind==='pad'?'A':'Enter';
+  const start=kind==='pad'?(settings.pads[player].layout===1?'2':'A'):'Enter';
+  if(hint&&hint.textContent!==start)hint.textContent=start;
 }
 window.addEventListener('keydown',()=>device('keys'),true);
 window.addEventListener('pointerdown',e=>device(e.pointerType==='touch'?'touch':'keys'),true);

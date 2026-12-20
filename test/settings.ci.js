@@ -75,6 +75,9 @@ try{
   assert.equal(await page.textContent('#bind-2-0'),'X');
   await click('bind-3-1');await pad([],[0,0,.91]);await pad();
   assert.equal(await page.textContent('#bind-3-1'),'Axis 2+');await shot('pad');
+  await click('bind-0-0');await tap(10);
+  await click('bindPlayer1');await click('bind-0-0');await tap(1);
+  assert.match(await page.textContent('#bindingStatus'),/canceled/);
   await click('device-wii');await click('bindPlayer2');
   await page.selectOption('#padLayout','2');await page.selectOption('#padPort','3');
   await shot('wii');await click('closeSettings');
@@ -84,6 +87,8 @@ try{
   assert.deepEqual(data.pads[0].buttons[3],['b0','x2+']);assert.equal(data.pads[2].layout,2);assert.equal(data.pads[2].port,'3');
   await page.click('header .controls');
   assert.equal(await page.textContent('#guide table:first-of-type tbody tr:nth-child(3) td:nth-child(2)'),'Z');
+  await pad();await tap(5);
+  assert.match(await page.textContent('#guide table:first-of-type tbody tr td:nth-child(2)'),/LS/);
   await click('editBindings');assert.equal(await page.textContent('#bind-3-0'),'Z');
   await click('closeSettings');await click('closeGuide');
   await click('openSettings');await option('help');await option('roster');
@@ -93,6 +98,14 @@ try{
   await pad();await tap(1);assert.equal(await page.locator('.guideBird').count(),23);
   await tap(1);await tap(1);await tap(14);await tap(12);assert.equal(await page.evaluate(()=>document.activeElement.id),'option-controls');
   await tap(0);await page.waitForSelector('#device-pad[aria-pressed=true]');
+  const focus=()=>page.evaluate(()=>document.activeElement.id);
+  assert.equal(await focus(),'device-pad');
+  await tap(5);assert.equal(await focus(),'device-wii');
+  await tap(4);assert.equal(await focus(),'device-pad');
+  // Cycle through all four players and reach both adjacent selects.
+  for(let i=0;i<6;i++)await tap(5);
+  assert.equal(await focus(),'padPort');
+  await tap(5);assert.equal(await focus(),'padLayout');
   await tap(1);await tap(1);
   await click('openSettings');await option('network');
   await page.locator('#optionsBody button').click();await page.waitForSelector('#net[open]');await click('closeOnline');
@@ -107,7 +120,9 @@ try{
   await page.waitForFunction(()=>document.getElementById('moveLine').textContent.startsWith('Up'));
   await pad();await tap(9);await page.waitForSelector('#pauseSettings');
   await click('pauseSettings');await option('controls');await shot('paused');
-  await click('closeSettings');await tap(1);await page.waitForSelector('#telemetry:visible');
+  await click('bind-4-0');await key('v');await click('closeSettings');
+  assert.match(await page.textContent('#trainingOptions .trainingMoves'),/W \+ V/);
+  await tap(1);await page.waitForSelector('#telemetry:visible');
   await pad(null);await page.waitForSelector('#overlay:visible');
   await click('menu');await click('exitPractice');
   await click('openSettings');await option('controls');await click('resetControls');
@@ -115,6 +130,15 @@ try{
   const reset=await stored();
   assert.equal(reset.keys[0][3],'Space');assert.equal(reset.pads[2].layout,0);assert.equal(reset.fps,30);
   console.log('Verified remapped combat, pause, disconnect and control reset in Training');
+  // A saved full-screen preference can be switched off before entering a new fight.
+  await page.evaluate(()=>{const key='birdfight3-web.settings.v1',data=JSON.parse(localStorage.getItem(key));
+    data.fullscreen=true;localStorage.setItem(key,JSON.stringify(data));});
+  await page.reload();await ready();await click('openSettings');await option('display');
+  if(await page.isEnabled('#opt-fullscreen')){
+    await click('opt-fullscreen');assert.equal((await stored()).fullscreen,false);
+    await click('opt-fullscreen');assert.equal((await stored()).fullscreen,true);
+    await click('opt-fullscreen');assert.equal((await stored()).fullscreen,false);
+  }
   await open(true);
   await shot('mobile-menu');await page.tap('#openSettings');await shot('mobile-settings');
   await page.tap('#option-controls');await shot('mobile-keys');await page.tap('#device-pad');await shot('mobile-pad');

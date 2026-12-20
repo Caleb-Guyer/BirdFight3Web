@@ -17,7 +17,8 @@ const defaults=['A','D','W','Space','Shift','R','S'];
 export function setupTraining(book,storage,hooks){
   function hint(lesson){
     const buttons=hooks.buttons();
-    return lesson.hint.replace(/\b(A|D|W|Space|Shift|R|S)\b/g,key=>buttons[defaults.indexOf(key)]);
+    return lesson.hint.replace(/W \+ Shift|\b(A|D|W|Space|Shift|R|S)\b/g,
+      key=>key==='W + Shift'?hooks.inputs()[2]:buttons[defaults.indexOf(key)]);
   }
   const dialog=$('practice'),body=$('practiceBody'),badges=new Badges(storage);
   let current='freePractice',active,finishAt=0,busy=false;
@@ -193,7 +194,21 @@ export function setupTraining(book,storage,hooks){
     note('lessonNext',g.complete?([fundamentals,lessons.length].includes(lesson.index+1)?'Finish':'Next lesson'):'');
     if(g.complete&&g.options.guided&&g.session>=finishAt&&!busy){finishAt=Infinity;next();}
   }
-  return {update,pause,
+  function refreshInputs(){
+    if(dialog.open){
+      if($('trainingMoves'))showMoves($('trainingMoves'),options.player);
+      for(const tile of body.querySelectorAll('[data-lesson]')){
+        const lesson=lessons.find(l=>l.id===tile.dataset.lesson);
+        tile.querySelector('.lessonText').textContent=hint(lesson);
+      }
+    }
+    if(active&&!$('trainingOptions').hidden){
+      const moves=$('trainingOptions').querySelector('.trainingMoves');
+      if(moves)showMoves(moves,active.keys[0]);
+      if(active.lesson)$('stats').textContent=hint(active.lesson);
+    }
+  }
+  return {update,pause,refreshInputs,
     restart(){active.reset(true);finishAt=0;hooks.reset();hooks.resume();},
     leave(){active=null;show();},
     key(event){

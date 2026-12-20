@@ -32,6 +32,10 @@ function menuKeys(config,pad){
   if(down.has('b0')||down.has(config.layout===1?'b1':config.layout===2?'b3':'b0'))keys.add('ok');
   if(down.has(config.layout===1?'b8':'b1')||config.layout===2&&down.has('b4'))keys.add('back');
   if(down.has(menuButton(config.layout)))keys.add('pause');
+  if(!config.layout){
+    if(down.has('b4'))keys.add('previous');
+    if(down.has('b5'))keys.add('next');
+  }
   return keys;
 }
 

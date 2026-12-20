@@ -2,7 +2,7 @@
 
 [Play Bird Fight 3](https://caleb-guyer.github.io/BirdFight3Web/)
 
-A browser port of [Bird Fight 3](https://github.com/Caleb-Guyer/BirdFight3) for solo and shared-keyboard matches. Unlock **23 fighters** and **47 stage layouts**.
+A browser port of [Bird Fight 3](https://github.com/Caleb-Guyer/BirdFight3) for solo, local and online matches. Unlock **23 fighters** and **47 stage layouts**.
 
 ## Fighters and stages
 
@@ -159,7 +159,7 @@ Connect a browser-compatible gamepad, focus the game and press a button. Automat
 | Y / View | Cycle or execute taunt |
 | Menu / Start | Pause or resume |
 
-Use the stick or D-pad to navigate menus. Press B to go back. Moving the stick vertically aims attacks without jumping or shielding. For Wii Remote adapters exposed as gamepads, choose **Sideways** or **Nunchuk** and map the buttons your adapter reports. Native Wii Bluetooth pairing, motion sensing and Windows HID drivers are outside the browser port. Use a button for shake or twist. Plus and minus together execute the selected taunt.
+Use the stick or D-pad to navigate menus. Press A to select, B to go back and LB or RB to cycle through controls. Moving the stick vertically aims attacks without jumping or shielding. For Wii Remote adapters exposed as gamepads, choose **Sideways** or **Nunchuk** and map the buttons your adapter reports. Native Wii Bluetooth pairing, motion sensing and Windows HID drivers are outside the browser port. Use a button for shake or twist. Plus and minus together execute the selected taunt.
 
 ## Controls
 

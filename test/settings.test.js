@@ -86,6 +86,20 @@ test('a held confirm cannot leak into a fight and navigation repeats only direct
   assert.ok(denied.poll(10).every(s=>!s.mask));assert.equal(denied.supported,false);
 });
 
+test('bumper presses can step through menus while preserving block and grab in combat',()=>{
+  let port=pad(0,[4]);
+  const input=new Controllers(defaults(),()=>[port]);
+  const [lb]=input.poll(0);
+  assert.deepEqual(lb.nav,['previous']);assert.equal(lb.mask,DOWN);
+  assert.deepEqual(input.poll(500)[0].nav,[]);
+  port=pad(0,[5]);
+  const [rb]=input.poll(600);
+  assert.deepEqual(rb.nav,['next']);assert.equal(rb.mask,GRAB);
+  input.settings.pads[0].layout=2;
+  port=pad(0,[4]);
+  assert.deepEqual(input.poll(700)[0].nav,['back']);
+});
+
 test('explicit ports swap across four seats and auto assignment prefers human slots',()=>{
   const p=new Preferences(disk());
   const list=[0,1,2,3].map(i=>pad(i,[i]));

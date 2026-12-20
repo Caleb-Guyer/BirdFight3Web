@@ -34,6 +34,12 @@ export function navigate(root,action,preferred){
     if(action==='ok'&&items.includes(preferred))preferred.click();
     return;
   }
+  // Bumpers can reach every control, even two sliders or selects side by side.
+  if(action==='previous'||action==='next'){
+    const delta=action==='next'?1:-1;
+    setFocus(items[(items.indexOf(current)+delta+items.length)%items.length]);
+    return;
+  }
   if(action==='ok'){
     if(current.tagName==='SELECT')adjust(current,1);else current.click();
     return;

@@ -30,7 +30,7 @@ function card(title,desc,icon,color,fn){
 export function setupOptions(prefs,pads,hooks){
   const data=prefs.data,dialog=$('settings'),body=$('optionsBody');
   let page='',fighter=0,player=0,device=hooks.device();
-  const controls=controlsPage(prefs,pads,{changed:()=>apply()});
+  const controls=controlsPage(prefs,pads,{changed(){apply();prompts();}});
   function saved(){
     const ok=prefs.saved&&(page!=='gameplay'||hooks.profileSaved());
     note('saveState',ok?'Saved on this device':'Changes will last only in this tab');
@@ -51,11 +51,11 @@ export function setupOptions(prefs,pads,hooks){
     $('option-'+previous)?.focus();
   }
   function prompts(){
-    const pad=device==='pad',wii=pad&&data.pads[player].layout;
-    note('controlHint',pad?(wii?'D-pad · Select · Back':'Stick / D-pad   ·   A Select   ·   B Back'):device==='touch'?'Tap a setting to change it':'Arrows   ·   Enter to select   ·   Esc to go back');
+    const padHints=['A Select   ·   B Back   ·   LB / RB Cycle','1 or 2 Select   ·   − Back','A or C Select   ·   B or Z Back'];
+    note('controlHint',device==='pad'?padHints[data.pads[player].layout]:device==='touch'?'Tap a setting to change it':'Arrows   ·   Enter to select   ·   Esc to go back');
     const names=movePrompts(data,player,device);
     for(const el of body.querySelectorAll('[data-move]'))el.textContent=names[el.dataset.move];
-    if($('guide').open)refreshGuide(data,device);
+    if($('guide').open)refreshGuide(data,device,player);
   }
   function active(kind,index){
     if(kind===device&&index===player)return;
@@ -115,7 +115,7 @@ export function setupOptions(prefs,pads,hooks){
   }
   function display(){
     const grid=element('div','optionStack displayGrid');
-    const fs=toggle('fullscreen','Full screen',document.fullscreenEnabled?'Remember this preference for the next fight.':'Unavailable in this browser.',()=>hooks.fullscreen());
+    const fs=toggle('fullscreen','Full screen',document.fullscreenEnabled?'Remember this preference for the next fight.':'Unavailable in this browser.',()=>hooks.fullscreen(!data.fullscreen));
     fs.disabled=!document.fullscreenEnabled;
     const rate=element('label','labField settingRow');
     const cap=element('select');cap.id='opt-fps';
@@ -197,7 +197,8 @@ export function setupOptions(prefs,pads,hooks){
     }
     prompts();saved();body.scrollTop=0;
     if(!dialog.open)dialog.showModal();
-    (body.querySelector('button[aria-pressed=true],input,button:enabled')||$('optionBack')).focus({preventScroll:true});
+    const selected=body.querySelector('.bindingHead button[aria-pressed=true]');
+    (selected||body.querySelector('input,button:enabled')||$('optionBack')).focus({preventScroll:true});
   }
   dialog.oncancel=e=>{e.preventDefault();back();};
   dialog.onkeydown=e=>{
@@ -216,5 +217,5 @@ export function setupOptions(prefs,pads,hooks){
       fs.setAttribute('aria-pressed',String(data.fullscreen));
       fs.lastElementChild.textContent=data.fullscreen?'On':'Off';saved();
     }},
-    refreshGuide:()=>refreshGuide(data,device)};
+    refreshGuide:()=>refreshGuide(data,device,player)};
 }

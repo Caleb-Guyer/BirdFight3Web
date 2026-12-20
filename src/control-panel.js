@@ -9,14 +9,14 @@ function picker(text,id,options,value,change){
   label.append(element('span','labSub',text),select);return label;
 }
 
-export function refreshGuide(data,device){
+export function refreshGuide(data,device,player){
   const rows=document.querySelector('#guide table tbody').rows;
   for(let i=0;i<4;i++){
     const [left,right,jump,attack,special,grab,block,cycle,taunt]=promptNames(data,i,device==='pad'?'pad':'keys');
-    const pair=device==='pad'?'Stick / D-pad':left+' '+right;
+    const pair=device==='pad'?left+'  ·  '+right:left+' '+right;
     for(const [j,v] of [pair,jump,attack,special,block,grab,cycle,taunt].entries())rows[j].cells[i+1].textContent=v;
   }
-  $('pauseHelp').firstElementChild.textContent=device==='pad'?'Menu / Start':'Esc';
+  $('pauseHelp').firstElementChild.textContent=device==='pad'?(data.pads[player].layout?'Home':'Menu / Start'):'Esc';
 }
 
 export function controlsPage(prefs,pads,hooks){
@@ -70,7 +70,8 @@ export function controlsPage(prefs,pads,hooks){
       if(events.some(ev=>ev.nav.includes('back')))cancel();
       return true;
     }
-    if(e.nav.includes('pause')){cancel();return true;}
+    // A second controller can cancel a capture for a disconnected seat.
+    if(events.some(ev=>ev.nav.includes('pause')||ev!==e&&ev.nav.includes('back'))){cancel();return true;}
     const token=e.presses[0];
     if(!token||token===menuButton(data.pads[player].layout))return true;
     const {action,which,btn}=capture;
@@ -121,7 +122,7 @@ export function controlsPage(prefs,pads,hooks){
       body.append(controls);
       if(device==='wii'||p.layout)body.append(element('p','labNote',
         'Use a gamepad adapter for Sideways or Nunchuk. Choose the mode, then match each button to your adapter. Map shake or twist to a button. Press + and − together to taunt. Home pauses.'));
-      else body.append(element('p','labNote','Left stick or D-pad moves and aims. In menus use A to select, B to go back and Menu to pause. Change the main input to swap with another action.'));
+      else body.append(element('p','labNote','In menus, use the stick or D-pad to move, A to select and B to go back. LB and RB cycle through controls. Menu pauses a fight.'));
     }
     const info=element('p','labNote',device==='keys'?
       'Choose an action and press a key. A key used by another action swaps places, even across players.':
