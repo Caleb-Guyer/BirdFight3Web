@@ -1,4 +1,5 @@
-import {Match,fighter,profiles,clamp,HZ,UP} from './match.js';
+import {Match,fighter,clamp,HZ} from './match.js';
+import {applyBuffs,takeItem,tickBuffs,tickCrows,useVine} from './powerups.js';
 import {effects} from './moves.js';
 import {bout,mutators,entrantName,teamName,seriesScore} from './battles.js';
 
@@ -6,7 +7,6 @@ const holding=b=>['hold','carry'].includes(b?.move?.type);
 const heavy=b=>['rush','slide','fall','flop','sovereign','throw'].includes(b.move?.type);
 const common=['Health','Speed','Rage','Shrink','Overcharge','Titan'];
 const special={city:'Neon',skycliffs:'Thermal','vibrant-jungle':'Vine'};
-const buffs=['Speed','Rage','Shrink','Neon','Thermal','Vine','Overcharge','Titan'];
 
 // Local fighters share the web movement, attack and projectile systems.
 // Match rules and between-bout state never alter the campaign profiles.
@@ -57,7 +57,7 @@ export class VersusMatch extends Match{
     b.stocks=stocks;b.noUlt=!this.rules.ultimates;
     b.hp=this.rules.hp;b.stamina=!!b.hp;b.cpu=s.cpu;
     b.tag=s.cpu?'C'+(i+1):'P'+(i+1);b.buffs={};
-    this.applyBuffs(b);
+    applyBuffs(this,b);
     return b;
   }
   get humanWin(){
@@ -91,35 +91,10 @@ export class VersusMatch extends Match{
     if(b.nextAI!==before&&b.nextAI>this.ticks+2)b.nextAI=this.ticks+Math.round((b.nextAI-this.ticks)*(1+(5-b.cpu)*.09));
     return mask;
   }
-  applyBuffs(b){
-    const m=this.mutator,t=b.buffs,base=profiles[b.key];
-    const titan=t.Titan||m==='Titan Rumble',rapid=t.Overcharge||m==='Overcharge Brawl';
-    const power=Math.max(t.Rage?2:m==='Rage Frenzy'?1.6:1,titan?1.4:1,rapid?1.35:1,t.Neon?1.3:1);
-    const speed=(t.Neon?2.4:t.Speed?1.7:1)*(m==='Turbo Brawl'?1.14:1);
-    b.size=t.Shrink?.65:titan?1.35:1;
-    b.profile={...base,speed:base.speed*speed,rate:base.rate*(rapid?2:1),
-      dealt:base.dealt*(t.Shrink?.65:power)*(m==='Turbo Brawl'?1.12:1)};
-  }
-  take(b,kind){
-    this.pickup(b,{Neon:11,Thermal:13,Vine:16}[kind]);
-    if(kind==='Health')b.percent=Math.max(0,b.percent-40);
-    else if(kind==='Shrink'){
-      for(const o of this.birds)if(this.canHit(b,o)&&!o.respawn){o.buffs.Shrink=360;this.applyBuffs(o);}
-    }else{
-      b.buffs[kind]=({Speed:480,Rage:420,Neon:360,Thermal:600,Vine:480,Overcharge:300,Titan:420})[kind];
-      if(kind==='Overcharge')b.cooldown={};
-      if(kind==='Neon'){b.vy=-18;b.vx=b.facing*24;b.floor=null;}
-      if(kind==='Thermal'){b.vy=-27;b.floor=null;b.canRise=b.double=true;}
-      this.applyBuffs(b);
-    }
-    this.emit('spawn',b);this.emit('call',b,b.tag+' • '+kind.toUpperCase());
-  }
+  take(b,kind){takeItem(this,b,kind);}
   tickExtras(){
     const a=this.arena;
-    for(const b of this.birds)if(!b.respawn){
-      for(const k of buffs)if(b.buffs[k]&&!--b.buffs[k])this.applyBuffs(b);
-      if(b.buffs.Thermal&&b.vy<0&&b.vy>-25)b.vy-=.15;
-    }
+    tickBuffs(this);
     if(this.rules.items&&!this.overtime&&a.key!=='variant-crown-duel'&&this.ticks%(this.rules.interval*HZ)===0&&this.random()<.8){
       const list=a.floors.filter(p=>p.right-p.left>=140&&Math.abs((p.left+p.right)/2-a.center)<1650&&Math.abs(p.y)<980);
       const floor=list[Math.floor(this.random()*list.length)]||a.starts[0].floor;
@@ -134,18 +109,7 @@ export class VersusMatch extends Match{
       if(owner)this.take(owner,item.kind);
       return !owner&&--item.life>0;
     });
-    if(this.mutator==='Crow Surge'&&this.ticks%361===0){
-      const n=2+Math.floor(this.random()*2);
-      for(let i=0;i<n;i++)for(const dir of [-1,1]){
-        this.crows.push({x:a.center-dir*1050,y:-52-i*108,vx:dir*(4.5+this.random()*2),vy:this.random()-.5,life:460});
-      }
-    }
-    this.crows=this.crows.filter(c=>{
-      c.x+=c.vx;c.y+=c.vy;
-      const b=this.birds.find(b=>!b.respawn&&!b.invuln&&Math.hypot(b.x-c.x,b.y-42-c.y)<58);
-      if(b&&!b.guarding)a.hurt(this,b,9,-10);
-      return !b&&--c.life>0;
-    });
+    tickCrows(this);
   }
   hit(b,o,damage,force,angle,type){
     if(!this.canHit(b,o))return;
@@ -170,10 +134,7 @@ export class VersusMatch extends Match{
       return;
     }
     if(b.cpu)mask=this.cpu(b);
-    if(b.buffs.Vine&&!b.floor&&!b.stun&&!b.held&&(mask&UP)&&!(b.last&UP)){
-      b.buffs.Vine=0;b.vy=-23;b.vx=b.facing*17;b.canRise=b.double=true;
-      this.emit('lift',b);
-    }
+    useVine(this,b,mask);
     this.input(b,this.target(b),mask);
   }
   step(...masks){

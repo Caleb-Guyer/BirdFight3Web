@@ -1,0 +1,88 @@
+.dailyPane{display:grid;grid-template-columns:minmax(0, .77fr) minmax(0,1.23fr);align-items:center;gap:3.8vw}
+.dailySide,.dailyRoute,.dailyCopy,.dailyList,.dailyCheckpoint,.dailyStatus>div{display:grid;min-width:0;gap:.62em}
+.dailySide>.eyebrow,.dailyTitle .eyebrow,.dailyCheckpoint .eyebrow{color:#80e7d4}
+#journey .dailySide h2{font-size:clamp(32px,min(4.66vw,7.7dvh),82px);margin-bottom:.14em}
+.dailyPortrait{width:100%;height:clamp(130px,26dvh,335px);position:relative;isolation:isolate;overflow:hidden;border:2px solid #62dec7;border-radius:1em;box-shadow:0 .3em 0 var(--ink);background:#13655e}
+.dailyPortrait img:first-child{width:100%;height:100%;object-fit:cover;opacity:.55}
+.dailyPortrait:after{content:'';position:absolute;inset:0;z-index:1;background:repeating-conic-gradient(from 12deg at 50% 56%,#eeeeff14 0deg 8deg,transparent 8deg 20deg),radial-gradient(ellipse at center,#b5ffca59,transparent 65%)}
+.dailyPortrait img+img{position:absolute;z-index:2;inset:0;width:100%;height:100%;object-fit:contain;transform:rotate(-8deg) scale(1.28);filter:drop-shadow(2px 1px white) drop-shadow(-2px 0 white) drop-shadow(0 .21em #071329)}
+.dailyPortrait span{position:absolute;z-index:3;left:.65em;bottom:.62em;max-width:95%;border-radius:.38em;background:#07152be6;padding:.27em .65em;font:italic 900 .9em Barlow,sans-serif}
+.dailyControls,.dailyTitle,.dailyOpponents,.dailyStatus,.dailyStatus b{display:flex;align-items:center;gap:.6em}
+.dailyControls,.dailyCheckpoint{margin-top:.4em}
+.dailyControls select{min-width:0;flex:1}
+.dailyCheckpoint{gap:.3em;border-left:.28em solid #62dec7;padding:.3em .75em;background:linear-gradient(100deg,#164651,transparent)}
+.dailyTitle{justify-content:space-between;flex-wrap:wrap}
+.dailyTitle code{color:#c0dbfa;font-size:.78em;letter-spacing:.035em;padding:.55em .7em;background:#0b1931;border-radius:.5em}
+#journey .dailyTitle h3{font-size:2em;margin-top:.08em}
+.dailyRoute{gap:.85em}
+.dailyList{gap:.48em}
+.dailyRow{display:grid;grid-template-columns:22% minmax(0,1fr) auto .65em;gap:.8em;padding:0 .7em 0 0;text-align:left;overflow:hidden;min-width:0;background:linear-gradient(119deg,#243e65,#142646);border:2px solid #435c80;box-shadow:0 .2em var(--ink);border-radius:.72em}
+.dailyRow.current{border-color:#ffdf42;background:linear-gradient(119deg,#34557b,#203454)}
+.dailyRow.cleared{border-color:#449886}
+.dailyRow:is(:hover,:focus-visible){border-color:white;transform:translateX(.14em)}
+.dailyThumb{position:relative;height:100%;background:#09162e}
+.dailyThumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dailyThumb b{position:absolute;bottom:.3em;left:.3em;display:grid;place-items:center;width:1.55em;height:1.55em;border-radius:.32em;color:white;background:#0c1e3ded;transform:skew(-8deg);font:400 1.18em Bangers,sans-serif}
+.current .dailyThumb b{background:var(--gold);color:var(--ink)}
+.cleared .dailyThumb b{background:#76f0c1;color:#092734}
+.dailyCopy{gap:.16em;padding:.52em 0;line-height:1.1}
+.dailyCopy strong{font:italic 900 1.02em/1.05 Barlow,sans-serif}
+.dailyCopy span,.dailyCopy small{color:#bcd7f6;font-size:.84em}
+.dailyCopy small{color:#8ee9d6}
+.dailyOpponents{gap:0}
+.dailyOpponents img{object-fit:contain;width:2.6em;height:2.6em;filter:drop-shadow(0 2px 0 #0c1b37)}
+.dailyOpponents img+img{margin-left:-.7em}
+.dailyArrow{font-size:1.55em;color:#9bb8df}
+.dailyStatus{justify-content:space-around;background:#0b1932;gap:1em;border-radius:.65em;padding:.7em 1.2em;border:1px solid #3d5477}
+.dailyStatus>div{text-align:center;justify-items:center;gap:.28em;flex:1}
+.dailyStatus b{font:italic 900 1em/1.2 Barlow,sans-serif;gap:.38em}
+.dailyStatus img{width:1.3em}
+.dailyStatus>div+div{border-left:1px solid #38567e;color:var(--gold)}
+.dailyResult .dailyStatus{width:100%}
+#journey :is(.dailyResult,.dailyBrief) h2{font-size:clamp(32px,min(4.35vw,7.2dvh),78px)}
+#dailyPreview[open]{display:flex;flex-direction:column;gap:1em;align-items:center;text-align:center;font-size:clamp(16px,1.3vw,22px)}
+#dailyPreview h2{font-size:2.15em}
+#dailyPreview .squads{width:100%;justify-content:center}
+#dailyPreview .squad{min-width:0}
+#dailyPreview .squad img{min-width:0;max-width:4em}
+#vault .dailyTile{grid-column:1/-1;display:flex;flex-direction:row;gap:1.15em;align-items:center;border-color:#4cb4ae;background:linear-gradient(108deg,#204e60,#152a4d);padding:.85em 1.2em}
+.dailyTile>img{width:4.85em}
+.dailyTile .challengeText{flex:1;gap:.23em}
+.dailyTile .vaultLabel{color:#92f1d1}
+@media (max-width:1100px) and (orientation:landscape){
+  .dailyPane{gap:2vw}
+  .dailyRow{grid-template-columns:19% minmax(0,1fr) auto .6em;font-size:.94em;gap:.58em}
+  .dailyOpponents img{width:2.1em}
+  .dailyTitle code{font-size:.7em}
+  .dailySide .note{font-size:.95em}
+}
+@media (orientation:portrait){
+  .dailyPane{grid-template-columns:1fr;gap:1.35em}
+  .dailySide{grid-template-columns:1fr auto;column-gap:.8em;row-gap:.45em}
+  .dailySide .dailyPortrait{grid-column:2;grid-row:1/3;height:5em;width:6em;border-radius:.7em}
+  .dailyPortrait span{display:none}
+  .dailySide>.eyebrow{align-self:end;font-size:.74em}
+  #journey .dailySide h2{font-size:8.55vw;align-self:start}
+  .dailySide :is(.dailyControls,.dailyCheckpoint,.note,.actions){grid-column:1/-1}
+  .dailySide .note{font-size:.92em}
+  .dailySide .actions{justify-content:center}
+  .dailyRoute{gap:.7em}
+  .dailyTitle code{font-size:.66em;padding:.5em}
+  #journey .dailyTitle h3{font-size:1.55em}
+  .dailyStatus{grid-row:1;padding:.6em .45em;gap:.35em}
+  .dailyStatus b{font-size:.92em}
+  .dailyRow{gap:.62em;grid-template-columns:21% minmax(0,1fr) .5em}
+  .dailyOpponents{display:none}
+  .dailyCopy{padding:.57em 0}
+  #vault .dailyTile{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.65em}
+  .dailyTile>img{width:3.65em}
+  .dailyTile button{grid-column:1/-1}
+}
+@media (max-height:600px) and (orientation:landscape){
+  .dailyPortrait{height:21dvh;min-height:65px}
+  .dailySide,.dailyRoute,.dailyList{gap:.44em}
+  .dailyCopy{padding:.38em 0}
+  .dailyStatus{padding:.45em}
+  #journey .dailySide h2{font-size:7.5dvh}
+  #journey .dailyTitle h3{font-size:1.65em}
+}

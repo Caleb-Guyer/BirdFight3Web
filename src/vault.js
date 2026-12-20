@@ -3,6 +3,7 @@ import {skins,awards,art,byKey,look,howToGet,earned,canClaim,unclaimed,packs,ava
 import {content,isBird,owns} from './unlocks.js';
 import {cardArt,showCard} from './unlock-ui.js';
 import {challengeNames} from './challenges.js';
+import {localDay,firstClear} from './daily.js';
 import {balanceText} from './developer.js';
 const $=id=>document.getElementById(id);
 const birdName=key=>birds.find(b=>b.key===key).name;
@@ -224,6 +225,7 @@ export function setupVault(book,api){
         info.append(block('meter',progress,node('b','',value)));
       }
       if(!complete&&a.id===29)info.append(button('jumpLink',()=>show('challenges'),'Enter tournament ›'));
+      if(!complete&&a.id===35)info.append(button('jumpLink',openDaily,'Daily Challenge ›'));
       const key=awardKey(a),s=byKey.get(key);
       const prize=key&&!owns(v,key)?block('prizeText',pic(s?art(s):cardArt(key)),(s||content(key)).name):
         block('prizeText',coin(),fmt(a.coins));
@@ -241,8 +243,18 @@ export function setupVault(book,api){
     if(!entries.length)list.append(note('All earned rewards have been claimed.'));
     render(top('Achievements',awards.filter(a=>earned(v,a)).length+' / '+awards.length+' earned',select,all),list);
   }
+  function openDaily(){
+    dialog.close();api.change('daily');
+  }
   function challenges(){
     const grid=block('challengeGrid');
+    const day=localDay(),record=data.daily.days[day],r=data.daily.run;
+    const goDaily=button('vBtn gold',openDaily,r?.day===day?'Continue':'View route');
+    goDaily.dataset.challenge='daily';
+    grid.append(block('challengeTile dailyTile',pic('vault/awards/35.png'),
+      block('challengeText',small(record?.bonusBird?'Bonus claimed by '+birdName(record.bonusBird):'First clear  +'+firstClear+' Bird Coins'),
+        node('h3','','Daily Challenge'),note('Five fights and three lives. Each bird gets a new route at local midnight.')),
+      goDaily));
     for(const mode of ['trial','cup']){
       const r=wallet().runs[mode],trial=mode==='trial';
       const hero=r?.hero||(trial?'phoenix':cupHero);

@@ -223,6 +223,11 @@ function panel(next) {
     $('resume').textContent=result?.next||'Resume';
     $('menu').textContent=['cup','trial'].includes(solo.mode)?'Challenges':modeNames[solo.mode];
     $('retry').textContent='Restart from checkpoint';
+    if(game.daily&&!over){
+      $('outcome').textContent='Daily Challenge • Round '+(game.run.index+1)+' / 5';
+      $('stats').textContent=game.plan.title+'  •  '+(3-game.run.deaths)+' lives left';
+      $('menu').textContent=book.status==='saved'?'Save & exit daily':'Return to daily';
+    }
     if(game.flockRun){
       $('outcome').textContent='Flock Run • '+(game.run.index+1)+' / 8 • '+game.plan.title;
       $('stats').textContent=Math.ceil(game.remaining)+' HP • '+game.run.score+' points • '+Math.ceil(game.time/60)+'s left';
@@ -252,7 +257,7 @@ function panel(next) {
   $('earnings').hidden=!over||(!delta&&book.status==='saved');
   $('earnings').textContent=(delta?'+'+delta.toLocaleString()+' Bird Coins':'')+
     (book.status==='saved'?'':'  •  Progress is only saved in this tab');
-  $('retry').hidden=over||game.solo&&['rush','trial','cup'].includes(solo.mode);
+  $('retry').hidden=over||game.solo&&['rush','trial','cup','daily'].includes(solo.mode);
   $('resume').focus({preventScroll:true});
 }
 function back(board=false){
@@ -358,7 +363,7 @@ document.addEventListener('fullscreenchange',()=>{
 });
 
 window.addEventListener('keydown',event=>{
-  if($('flockPrompt').open)return;
+  if($('flockPrompt').open||$('dailyPreview').open)return;
   if($('settings').open||$('practice').open||$('records').open||$('studio').open||$('net').open||$('confirmExit').open||$('battleLab').open||guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
   if(code==='F11'&&document.fullscreenEnabled){
@@ -500,7 +505,7 @@ const solo=setupSolo({
     const outfits=next.birds.map(b=>{
       const key=next.keys[b.id];
       const skin=b.reflection?next.e.enemies[0].skinKey:b.skinKey;
-      const s=b.id||next.flockRun?byKey.get(skin):look(book.data,key);
+      const s=b.id||next.flockRun||next.daily?byKey.get(skin):look(book.data,key);
       return s?.bird===key?s:null;
     });
     const keys=new Set(next.keys.map((key,i)=>outfits[i]?.key||key));

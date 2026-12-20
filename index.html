@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="src/practice.css">
   <link rel="stylesheet" href="src/options.css">
   <link rel="stylesheet" href="src/flock.css">
+  <link rel="stylesheet" href="src/daily.css">
 </head>
 <body>
 <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -55,6 +56,7 @@
         <button data-mode="classic" aria-pressed="false">Classic</button>
         <button data-mode="flock" aria-pressed="false">Flock Run</button>
         <button data-mode="rush" aria-pressed="false">Boss Rush</button>
+        <button data-mode="daily" aria-pressed="false" title="Daily Challenge">Daily</button>
       </nav>
       <nav id="utilities" aria-label="Rewards and settings">
         <button class="tool" id="shop" aria-haspopup="dialog"><img src="assets/vault/coin.png" alt=""><span>Shop</span><b id="wallet">0</b></button>
@@ -149,6 +151,7 @@
       </div>
     </div>
   </section>
+  <dialog id="dailyPreview" aria-label="Daily encounter preview"></dialog>
   <dialog id="flockPrompt" aria-labelledby="flockQuestion" aria-describedby="flockNotice">
     <h2 id="flockQuestion"></h2><p id="flockNotice"></p>
     <div class="actions"><button class="smallBtn" id="keepFlock" autofocus>Cancel</button><button class="smallBtn" id="confirmFlock"></button></div>

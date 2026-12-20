@@ -10,6 +10,7 @@ import {isJourney} from './adventure.js';
 import {adventureScreens} from './adventure-ui.js';
 import {soloElements} from './solo-elements.js';
 import {flockScreens} from './flock-ui.js';
+import {dailyScreens} from './daily-ui.js';
 
 const $=id=>document.getElementById(id);
 export function setupSolo(api,book){
@@ -18,7 +19,9 @@ export function setupSolo(api,book){
   const {getBird,getStage,image,picture,icon,el,block,note,label,heading,btn,buttons,roster,lineup}=ui;
   const trips=adventureScreens(api,book,ui,{mount,hub,controls,show(r){run=r;present();}});
   const flock=flockScreens(api,book,ui,{mount,controls,change});
+  const daily=dailyScreens(api,book,ui,{mount,controls,change,show(r){run=r;present();}});
   function refresh(){
+    if(mode==='daily'){if(run)present();else daily.refresh();return;}
     if(mode==='flock'){flock.refresh();return;}
     if(!run&&root.querySelector('.routePane,.storyPane')){hub();return;}
     if(mode==='classic'&&run?.part==='fight'&&data.vault.developer){present();return;}
@@ -55,7 +58,7 @@ export function setupSolo(api,book){
       if(!run){change('versus');api.challenges();return;}
       hero=run.hero;present();return;
     }
-    if(isJourney(mode)||mode==='flock'){hub();return;}
+    if(isJourney(mode)||mode==='flock'||mode==='daily'){hub();return;}
     hero=data[mode].last;
     if(mode==='story'){
       mission=missions.find(m=>m.id===data.story.last)||missions[0];
@@ -74,6 +77,7 @@ export function setupSolo(api,book){
     if(Object.hasOwn(challengeNames,mode)){
       change('versus');api.challenges();
     }else if(mode==='flock')flock.open();
+    else if(mode==='daily')daily.open();
     else if(isJourney(mode))trips.hub(mode);
     else if(mode==='story')storyHub();
     else routeHub();
@@ -237,6 +241,7 @@ export function setupSolo(api,book){
   }
   function present(){
     if(mode==='flock'){hub();return;}
+    if(mode==='daily'&&run.part!=='fight'){api.music(null);daily.summary(run);return;}
     if(run.part==='done'||run.part==='out'){summary();return;}
     if(run.part!=='fight'&&run.part!=='escape'){scene();return;}
     api.music(null);
@@ -254,13 +259,16 @@ export function setupSolo(api,book){
     const plan=fightPlan(run),e=encounter(run),escape=run.part==='escape';
     controls(plan);
     const stage=getStage(plan.stage),foes=plan.waves.flat();
+    const player=mode==='daily'?{type:plan.hero,skinKey:run.skin}:{type:plan.hero,player:true};
     const lead=block('arenaLead',image((plan.stage==='main-battlefield'?'thumbs/':'stages/')+stage.key+(plan.stage==='main-battlefield'?'.png':'.jpg')),
-      lineup([{type:plan.hero,player:true},...plan.allies],foes.slice(0,4)),label(escape?'The Still Sky':stage.name));
+      lineup([player,...plan.allies],foes.slice(0,4)),label(escape?'The Still Sky':stage.name));
     const action=btn('Fight!',async()=>{
+      if(mode==='daily'&&daily.changed())return;
       action.disabled=true;action.textContent='Loading…';
       try{await api.launch(run);}
       catch{if(!action.isConnected)return;action.disabled=false;action.textContent='Retry';api.error('Could not load this encounter. Check your connection and retry.');}
     },'primary','launchSolo');
+    if(mode==='daily'){daily.briefing(run,e,lead,action,hub);return;}
     if(escape)action.textContent='Run!';
     const extra=isJourney(mode)?trips.subtitle(run):Object.hasOwn(challengeNames,mode)?'Round '+(run.index+1)+' of 3'+(mode==='trial'?'  /  '+(3-run.deaths)+' lives':''):mode==='story'?levels.find(l=>l===run.level):mode==='rush'?
       (3-run.deaths)+' lives  /  '+clock(run.elapsed):'Intensity '+run.intensity.toFixed(1)+'  /  '+run.score+' pts';
@@ -334,6 +342,7 @@ export function setupSolo(api,book){
     const bonus=!!match.job;
     const lost=run.part==='out';
     if(book.status!=='saved')api.error(states[book.status]);
+    if(mode==='daily')return daily.result(run,match);
     const subtitle=match.duel?'Duel unlocked':lost?'Run over':failed&&bonus?'Bonus ended':failed?'Try again':match.escape?'Escaped!':'Victory!';
     let info=match.reason;
     if(mode==='trial')info+='  •  '+(3-run.deaths)+' lives';
@@ -346,6 +355,7 @@ export function setupSolo(api,book){
   }
   function back(){
     if(mode==='flock')flock.back();
+    else if(mode==='daily'&&!run)daily.back();
     else hub();
   }
   function keys(event){

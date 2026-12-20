@@ -1,6 +1,7 @@
 import {birds} from './catalog.js';
 import {rush} from './episodes.js';
 import {skins} from './reward-catalog.js';
+import {randomInt} from './java-random.js';
 
 export const encounters=8, maxHealth=112;
 export const perks=[
@@ -43,21 +44,6 @@ export function createFlock(vault,hero,seed=crypto.getRandomValues(new BigInt64A
     part:'route',index:0,health:maxHealth,score:0,ticks:0,rests:0,path:[],ranks:perks.map(()=>0),picksRemaining:0};
 }
 
-// Separate java.util.Random streams for previews, the guardian and each draft.
-// Keep the signed long as decimal text so JSON round trips do not lose bits.
-function randomInt(seed){
-  const mask=(1n<<48n)-1n,mult=0x5deece66dn;
-  let state=(seed^mult)&mask;
-  return bound=>{
-    let bits;
-    do{
-      state=(state*mult+11n)&mask;
-      bits=Number(state>>17n);
-      if((bound&(bound-1))===0)return Math.floor(bound*bits/0x80000000);
-    }while(bits-bits%bound+bound-1>=0x80000000);
-    return bits%bound;
-  };
-}
 function encounterSeed(r,route){
   const ordinal=Object.keys(routes).indexOf(route);
   return BigInt.asIntN(64,BigInt(r.seed)^(0x9e3779b97f4a7c15n*BigInt(r.index+1))^(BigInt(ordinal)*0x45d9f3bn));

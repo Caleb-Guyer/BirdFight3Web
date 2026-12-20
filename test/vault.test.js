@@ -17,7 +17,7 @@ const info=src=>{
 };
 
 test('every Bird Book skin has an unlock path, a full sheet and both previews',()=>{
-  assert.equal(byKey.size,50);assert.equal(awards.length,35);
+  assert.equal(byKey.size,50);assert.equal(awards.length,36);
   assert.deepEqual(info('vault/coin.png'),[144,144]);
   for(const s of skins){
     assert.ok(birds.some(b=>b.key===s.bird));assert.ok(howToGet(s),s.key);

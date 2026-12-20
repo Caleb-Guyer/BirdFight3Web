@@ -145,7 +145,7 @@ export function setupOptions(prefs,pads,hooks){
     for(const [key,title,desc,icon,color] of [
       ['roster','Fighter move guide','All 23 birds and their specials','bookIcon','#78f1d2'],
       ['english','Language','English · Active','globe','#ccadff'],
-      ['news','What’s new','Bird Fight 3 Web · 0.12','feather','#ffcf66'],
+      ['news','What’s new','Bird Fight 3 Web · 0.13','feather','#ffcf66'],
       ['code','Enter Code',hooks.developer()?'Developer profile active':'Apply a code to this save','keyboard','#ffaada']
     ]){
       const btn=card(title,desc,icon,color,()=>show(key));btn.id='option-'+key;grid.append(btn);
@@ -235,7 +235,7 @@ export function setupOptions(prefs,pads,hooks){
       case 'roster':roster();break;
       case 'moves':moves();break;
       case 'english':body.append(element('h3','','English · Active'),element('p','labNote','Bird Fight 3 currently ships in English.'));break;
-      case 'news':body.append(element('h3','','Flock Run'),element('p','labNote','Survive eight encounters on one life. Choose your route, build up six perks and fight a guardian for a medal. The map saves each decision. Pause and choose Save & exit run to restart the encounter later with its opening HP and perks.'));break;
+      case 'news':body.append(element('h3','','Daily Challenge'),element('p','labNote','Choose Daily for five rounds with three lives. Each bird gets a new route at local midnight. Your first clear of the day earns 180 extra Bird Coins. Claim Daily Dynasty in Achievements to get Mint Penguin or 300 coins if you own it.'));break;
       default:dashboard();
     }
     prompts();saved();body.scrollTop=0;

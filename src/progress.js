@@ -5,12 +5,14 @@ import {challengePlan,challengeNames,createChallenge,resolveChallenge} from './c
 import {newBattles,validBattles,recordBout,checkpointed,prepareRun} from './battles.js';
 import {grantDeveloper,grantCatalog,grantCampaigns,isDeveloperCode,validDeveloper,recordVictory} from './developer.js';
 import {newFlock,restoreFlock,createFlock,finished,flockEncounter,chooseRoute,choosePerk,finishBattle,recordFlock} from './flock.js';
+import {newDaily,restoreDaily,createDaily,dailyEncounter,resolveDaily} from './daily.js';
 export const missions=story.flatMap(act=>act.missions);
 export const levels=['easy','normal','hard'];
 export const SAVE_KEY='birdfight3-web.campaigns.v1';
 export const modes=['story','classic','rush'];
 const byId=new Map(missions.map((m,i)=>[m.id,i]));
 export function encounter(run){
+  if(run.mode==='daily')return dailyEncounter(run);
   if(run.mode==='flock')return flockEncounter(run);
   if(isJourney(run.mode))return journeys[run.route].battles[run.index];
   if(Object.hasOwn(challengeNames,run.mode))return challengePlan(run);
@@ -52,7 +54,7 @@ export function pages(run){
 }
 const fresh=()=>({version:1,coins:0,vault:newVault(),versus:newBattles(),adventure:newRoutes('adventure'),episodes:newRoutes('episodes'),
   story:{cleared:[],recruits:[],runs:{},level:'normal',last:'dead_air'},
-  classic:{runs:{},records:{},last:'pigeon'},rush:{runs:{},records:{},last:'eagle'},flock:newFlock()});
+  classic:{runs:{},records:{},last:'pigeon'},rush:{runs:{},records:{},last:'eagle'},flock:newFlock(),daily:newDaily()});
 const address=r=>r.mode==='story'?missions[r.index].id:r.hero;
 const bounded=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
 function verify(d){
@@ -103,13 +105,17 @@ export class Journal{
         const d=JSON.parse(this.raw);
         // Upgrade the decoded copy only. An invalid save stays on disk untouched.
         if(d.vault===undefined)d.vault=newVault();
-        else if([1,2].includes(d.vault.version))upgradeVault(d.vault);
+        // Daily Dynasty occupied slot 24 on the old desktop. Append it on
+        // the web so Route Pioneer and all previously paid claims keep their IDs.
+        if(d.daily===undefined&&Array.isArray(d.vault.counts)&&d.vault.counts.length===35)d.vault.counts.push(0);
+        if([1,2].includes(d.vault.version))upgradeVault(d.vault);
         for(const mode of ['adventure','episodes'])if(d[mode]===undefined)d[mode]=newRoutes(mode);
         if(d.versus===undefined)d.versus=newBattles();
         if(d.vault.developer===true)grantCatalog(d.vault);
         if(!verify(d))throw new Error('Unknown save');
         if(d.vault.developer)grantCampaigns(d);
         d.flock=restoreFlock(d.flock,d.vault);
+        d.daily=restoreDaily(d.daily,d.vault);
         this.data=d;
       }
     }catch{this.status=this.raw?'invalid':'unavailable';}
@@ -242,6 +248,11 @@ export class Journal{
     const r=beginRoute(this.data,key,index,hero,level);
     this.save();return r;
   }
+  startDaily(hero,day){
+    const daily=this.data.daily;
+    daily.run=createDaily(this.data.vault,hero,day);daily.last=hero;
+    this.save();return daily.run;
+  }
   startFlock(hero,seed){
     const flock=this.data.flock;
     if(flock.run&&!finished(flock.run))return null;
@@ -299,6 +310,12 @@ export class Journal{
   resolve(r,match){
     if(r.part!=='fight'&&r.part!=='escape')return;
     if(match.accounted)return;
+    if(r.mode==='daily'){
+      if(this.data.daily.run!==r||!match.daily||match.winner===null||match.run.day!==r.day||
+        match.run.index!==r.index||match.run.hero!==r.hero||match.run.deaths!==r.deaths)return;
+      this.collect(match,true);
+      resolveDaily(this.data,r,match);this.save();return;
+    }
     if(r.mode==='flock'){
       if(r!==this.data.flock.run||!match.flockRun||match.winner===null||
         match.run.seed!==r.seed||match.run.index!==r.index||match.run.hero!==r.hero)return;

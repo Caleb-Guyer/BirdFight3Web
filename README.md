@@ -38,6 +38,16 @@ A clear earns Bronze, 1,100 points earns Silver and 1,550 earns Gold. The game k
 
 The browser saves a single run, including your fighter, outfit, route, health, score, time and every perk pick. Return to **Flock Run** to continue. **Save & exit run** returns to the map. **Resume encounter** restarts the same fight with its opening HP and perks. **End run** forfeits the run and keeps your records.
 
+### Daily Challenge
+
+Choose **Daily** or open **Shop → Challenges → Daily Challenge**. Select an unlocked bird and skin, then tap a round to preview its stage, opponents, rules and power-ups. Each local calendar date and fighter has a fixed seed and codename. The desktop rotation draws from your unlocked birds and main stages. The web game saves those pools when the run starts so later unlocks cannot reroll an unfinished route.
+
+Clear five stamina fights with three lives total. A loss costs one life and retries the same encounter. A surviving ally can still win for the team. If time runs out, a crow swarm starts sudden death. Pause and choose **Save & exit daily** to return later that day at the start of the current encounter. Starting over keeps your best progress and earned rewards.
+
+Each victory pays 100 Bird Coins plus 10 per fighter. The first full clear each day adds **180 Bird Coins** once across all birds. The first clear ever also unlocks **Daily Dynasty**. Claim it in Achievements for Mint Penguin or 300 coins if you already own that skin. Route Pioneer remains a separate Classic achievement.
+
+The game keeps one daily checkpoint, each date’s highest round cleared and bird, and which bird claimed the bonus. The route and bonus refresh at local midnight. A fight already underway resolves for its original date. The next time you open the daily menu, it shows the new day.
+
 ### Saving and resuming
 
 Unlocked birds, stages, skins, coins and campaign progress save automatically in this browser on this device. Return to the same mode and fighter or mission and choose **Continue**. Story keeps unlocked missions, recruits, difficulty, the current page and mission checkpoints. Adventure and Episodes remember each route's cleared fights, lead, and current dialogue line. A win is saved before the victory dialogue. You can replay any cleared battle while keeping the next one open. Classic and Boss Rush keep independent runs for each bird. Leaving during combat restarts from the last checkpoint or round. Restarting a run keeps completed missions and personal records.
@@ -59,8 +69,8 @@ Choose **Shop** beside the coin in the top bar. The trophy shows how many reward
 Select a pack to inspect the cards before buying. Street contains skins. Rooftop, Skyline, Nebula and Ascendant can also contain fighters and stages. Each slot gives a different eligible card you don't own. Empty slots pay coins and completed packs close for purchases. Ascendant's first slot guarantees a new fighter until you own them all, then a Legendary skin, then 300 coins once both sets are complete. Its other two slots draw skins or stages.
 
 - **Skins** lists the 50 costumes and their unlock conditions. City Pigeon, Sky King Eagle and Old Sparrow are available immediately. Equip separately for P1 and P2/CPU. Solo uses P1. You can also open **Skins** from the fighter picker to restore the original appearance.
-- **Achievements** tracks 35 goals. Claim one or all earned rewards. Already-owned rewards, including fighters and stages, pay their Bird Coin equivalent. Classic clears and Story milestones can also grant skins directly.
-- **Challenges** includes the three-fight Ashfall Trial for Ashen Sovereign Phoenix and a single-elimination tournament with eight birds for Bracket Boss. Check each achievement for its exact objective.
+- **Achievements** tracks 36 goals. Claim one or all earned rewards. Already-owned rewards, including fighters and stages, pay their Bird Coin equivalent. Classic clears and Story milestones can also grant skins directly.
+- **Challenges** includes Daily Challenge, the three-fight Ashfall Trial for Ashen Sovereign Phoenix and a single-elimination tournament with eight birds for Bracket Boss. Check each achievement for its exact objective.
 
 ### Adventure and Episode rewards
 

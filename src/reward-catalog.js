@@ -86,5 +86,6 @@ export const awards=[
   {"id":31,"key":"GEYSER_RIDER","name":"Geyser Rider","category":"Maps","goal":1,"text":"Survive an Ashfall Cathedral geyser launch.","coins":300},
   {"id":32,"key":"ASHFALL_ASCENDANT","name":"Ashfall Ascendant","category":"Maps","goal":5,"text":"Win 5 matches on Ashfall Cathedral.","coins":600},
   {"id":33,"key":"PHOENIX_PILGRIMAGE","name":"Phoenix Pilgrimage","category":"Maps","goal":1,"text":"Win as Phoenix on Ashfall Cathedral.","skin":"NOVA_PHOENIX","coins":420},
-  {"id":34,"key":"STILL_SKY","name":"The Still Sky","category":"Story","goal":40,"text":"Complete the definitive 12-act story campaign.","coins":500}
+  {"id":34,"key":"STILL_SKY","name":"The Still Sky","category":"Story","goal":40,"text":"Complete the definitive 12-act story campaign.","coins":500},
+  {"id":35,"key":"DAILY_DYNASTY","name":"Daily Dynasty","category":"Modes","goal":1,"text":"Clear a full Daily Challenge run.","skin":"MINT_PENGUIN","coins":300}
 ];

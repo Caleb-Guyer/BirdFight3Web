@@ -115,6 +115,7 @@ export function reconcile(d){
   progress(22,boss.length);
   progress(23,+boss.some(b=>b.perfect||b.rank==='S'));
   progress(29,v.cups);
+  progress(35,+Object.values(d.daily?.days||{}).some(day=>day.bonusBird));
 }
 export function howToGet(s){
   const hints=[];
@@ -125,8 +126,8 @@ export function howToGet(s){
   if(s.key==='NULL_ROCK_VULTURE')hints.push('Complete Main Adventure Chapter 9, Sky of All Wings, or finish The Still Sky.');
   if(s.key==='IRONCLAD_PELICAN')hints.push('Finish Tempest Run.');
   if(s.key==='ASHEN_SOVEREIGN_PHOENIX')hints.push('Clear the Ashfall Trial in Challenges.');
-  const reward=awards.find(a=>a.skin===s.key);
-  if(reward)hints.push('Claim '+reward.name+'.');
+  const rewards=awards.filter(a=>a.skin===s.key);
+  if(rewards.length)hints.push('Claim '+rewards.map(a=>a.name).join(' or ')+'.');
   const sources=packs.filter(p=>p.options.some(o=>o.key===s.key));
   if(sources.length)hints.push('Found in '+sources.map(p=>p.name).join(', ')+ (sources.length===1?' pack.':' packs.'));
   return hints.join(' ');

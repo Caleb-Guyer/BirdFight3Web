@@ -52,7 +52,7 @@ export function soloWorld(c,m,img,cam){
       oval(c,p.x,p.y-40,40,43,'#a67434');text(c,String(i+1),p.x,p.y-39,32);
     }
   }
-  for(const p of m.items){
+  if(!m.daily)for(const p of m.items){
     const col=p.kind==='heal'?mint:p.kind==='speed'?ice:gold;
     oval(c,p.x,p.y-47,36,36,ink);oval(c,p.x,p.y-47,33,33,col,4);
     const glyph={heal:'+',speed:'»',neon:'N',thermal:'↑','vine-grapple':'V',titan:'T',shrink:'S',rage:'!',overcharge:'⚡'};
@@ -85,7 +85,7 @@ export function soloWorld(c,m,img,cam){
 }
 
 export function soloHud(c,w,h,m,touch,cam){
-  const player=m.birds[0],target=m.target(player),spectator=m.journey&&!player.stocks;
+  const player=m.birds[0],target=m.target(player),spectator=(m.journey||m.daily)&&!player.stocks;
   const compact=touch||w<690||h<520,portrait=w<h;
   const size=Math.min(22,Math.max(12,Math.min(w/66,h/41)));
   const y=compact?(portrait?Math.max(86,h*.117):57):h-55;
@@ -119,13 +119,14 @@ export function soloHud(c,w,h,m,touch,cam){
     m.story?'Phase '+(m.phase+1)+' / '+m.e.phases.length:
     ['trial','cup'].includes(m.run.mode)?'Round '+(m.run.index+1)+'/3':
     m.flockRun?'Flock Run '+(m.run.index+1)+'/8 • '+m.run.score+' pts':
+    m.daily?'Daily '+(m.run.index+1)+'/5':
     m.rush?'Boss '+(m.run.index===6?'EX':(m.run.index+1)+'/6'):'Round '+(m.run.index+1)+'/8';
   if(m.job?.[2]==='defend'&&!m.foes.some(b=>b.stocks>0))
     detail='Next wave in '+Math.ceil(((m.wave+1)*720-m.ticks)/60)+'s';
   if(m.finalCore&&m.phase===2)detail='Echo '+(m.count+1)+' / '+m.total;
   if(m.job?.[2]==='bells')detail='2 · 4 · 1 · 3';
   text(c,m.goal,w*.5,cy-size*.55,size,'white',mw-15);
-  const lives=m.rush||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
+  const lives=m.rush||m.daily||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
   const suffix=spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':'   •   '+lives+(lives===1?' life':' lives');
   text(c,time+'   •   '+detail+suffix,w*.5,cy+size*.56,size*.93,m.time<600?red:gold,mw-16);
   const p=m.targetPoint;
