@@ -368,7 +368,7 @@ export class SoloMatch extends Match {
         case 'hit':done=near&&hit&&this.lastStrike!==user.move;break;
         case 'slide':done=near&&user.move?.type==='slide';break;
         case 'fort':done=near&&this.forts[0]&&this.lastFort!==this.forts[0];break;
-        case 'command':done=!!(mask&SPECIAL)&&dir===n&&user.move?.skill&&user.move.t===0;break;
+        case 'command':done=!!(mask&SPECIAL)&&dir===n&&user.lastSpecialTick===this.ticks;break;
         case 'safe':
           if(++this.charge>=215){
             if(!near){this.shakeLane=true;user.percent+=12;this.charge=0;this.announce('Missed • Try again');}
@@ -379,6 +379,7 @@ export class SoloMatch extends Match {
       }
       if(done){
         this.lastStrike=user.move;this.lastFort=this.forts[0];this.charge=0;
+        if(m.action==='fort')this.breakFort(user.id);
         this.count++;this.emit('spawn',user,'',m.x,m.y-45);
         if(this.count===this.total){this.finish(true,'Bonus complete');return;}
         this.setMarker();
@@ -546,7 +547,6 @@ export class SoloMatch extends Match {
     }
     for(const strike of strikes)this.hit(...strike);
     this.projectiles();
-    for(const f of this.forts)if(f&&(--f.life<=0||f.hp<=0))this.breakFort(f.id);
     if(this.flockRun&&(hero.percent>=hero.hp||this.arena.outside(hero))){
       this.ko(hero);this.finish(false,'Out of stamina');return;
     }

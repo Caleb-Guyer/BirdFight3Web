@@ -140,7 +140,7 @@ export function attackDrift(b,m,dir){
     }
   }else b.vx*=m.variant==='DASH_ATTACK'?.96:normalActive(m)?.86:.78;
 }
-export function integrate(g,b){
+export function integrate(g,b,update){
   const mask=b.last,air=!b.floor,water=inWater(g,b),thermal=b.buffs?.Thermal;
   const up=!!(mask&UP)&&!b.stun,down=!!(mask&(DOWN|AIM_DOWN))&&!b.stun;
   const dodge=b.move?.type==='dodge',special=b.move&&!['attack','windup','taunt','grab','dodge'].includes(b.move.type);
@@ -185,5 +185,6 @@ export function integrate(g,b){
   }
   if(b.buffs?.Neon)b.vx=clamp(b.vx+.7*b.facing,-28,28);
   b.launched=false;
+  update?.(g,b);
   b.x+=b.vx;b.y+=b.vy;
 }

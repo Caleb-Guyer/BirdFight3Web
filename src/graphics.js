@@ -1,3 +1,4 @@
+import {drawSpecial} from './specials/art.js';
 import { normalBox } from './hitboxes.js';
 import { normalActive } from './combat.js';
 import { shieldScale } from './defense.js';
@@ -220,7 +221,7 @@ function drawBird(c,b,img,t,mode,outfit) {
     c.strokeStyle=b.shield<17?'#ff6b39':hot[b.side];c.lineWidth=5;c.stroke();
   }
   if(kind==='charge'||kind==='windup'||kind==='focus') {
-    const q=kind==='windup'?Math.max(0,(move.t-5)/60):move.t/move.duration;
+    const q=kind==='windup'?Math.max(0,(move.t-5)/60):Math.min(1,move.t/move.duration);
     c.fillStyle=ink;c.fillRect(b.x-44,b.y-106,88,10);
     c.fillStyle=gold;c.fillRect(b.x-42,b.y-104,84*q,6);
     for(let i=0;i<6;i++)circle(c,gold,b.x+Math.cos(t*.16+i*tau/6)*(85-28*q),b.y-40+Math.sin(t*.16+i*tau/6)*(65-16*q),2+q*3);
@@ -430,6 +431,7 @@ function powers(c,game,t){
   for(const b of game.birds){
     if(b.respawn)continue;
     const {x,y,move:m,anchor:a}=b,color=tint(b);
+    drawSpecial(c,game,b,color);
     if(a){
       const rx=a.kind==='road'?240:a.kind==='nest'||a.kind==='node'||a.kind==='lotus'?139:65;
       circle(c,color+'55',a.x,a.y-3,rx,14);
@@ -442,7 +444,6 @@ function powers(c,game,t){
         label(c,icons[a.kind]||'+',a.x,a.y-39,25,color);
       }
     }
-    for(let i=0;i<b.followers;i++)drawEffect(c,{x:x-(i+1)*42*b.facing,y:y-45+Math.sin(5*t+i)*14,kind:b.key==='rooster'?'chick':'crow',vx:b.facing},t,color);
     if(b.resource||b.cargo||b.momentum){
       c.fillStyle=ink;c.fillRect(x-42,y+9,84,9);c.fillStyle=color;
       c.fillRect(x-40,y+11,.8*(b.resource||b.cargo*33||b.momentum),5);
@@ -465,15 +466,6 @@ function powers(c,game,t){
         segment(c,active?white:color,24,-1,m.reach,0,active?7:4);
       }
       c.restore();
-    }
-    if(m.type==='ultimate'){
-      const r=90+Math.sin(m.t/m.duration*Math.PI)*340;
-      circle(c,color+'32',x,y-42,r);ring(c,x,y-42,r,6,color);
-      if(b.key==='shoebill')segment(c,m.t>40?white:'#ff6565',x-1350,m.ty-40,x+1350,m.ty-40,m.t>40?61:4);
-      for(let j=0;j<12;j++){
-        const angle=t*7+j*Math.PI/6;
-        circle(c,j%2?color:gold,x+Math.cos(angle)*r,y-42+Math.sin(angle)*r,8);
-      }
     }
   }
 }
@@ -529,7 +521,7 @@ function battleHud(c,w,h,match,images,touch){
     const width=match.teamMode?122:144;
     const points=23*Math.min(1,width/Math.max(1,c.measureText(title).width));
     label(c,title,-50,-21,points,white,'left','Barlow',0);
-    const value=b.hp?Math.max(0,b.hp-b.percent)+' HP':Math.round(b.percent)+'%';
+    const value=b.hp?Math.ceil(Math.max(0,b.hp-b.percent))+' HP':Math.round(b.percent)+'%';
     const color=b.hp?(b.percent>b.hp*.7?'#ff694d':'#7bffbb'):b.percent>95?'#ff7253':white;
     label(c,b.stocks?value:'OUT',-50,12,36,color,'left');
     const tag=(match.teamMode?(b.side?'B  ':'A  '):'')+b.tag;

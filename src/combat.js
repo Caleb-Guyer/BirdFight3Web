@@ -1,3 +1,4 @@
+import {world} from './specials/world.js';
 import {influenceMask,presets} from './cpu.js';
 import {attackDrift} from './movement.js';
 import { bodyScale, normalBox, overlaps } from './hitboxes.js';
@@ -78,9 +79,19 @@ function clash(g,b,o,box){
 export function contact(g,b,o,m,hits){
   if(!normalActive(m)||m.targets.includes(o.id))return;
   const box=normalBox(b,m),p=m.data,v=m.variant,base=baseDamage(b,m);
-  const fort=g.forts[o.id];
-  if(fort&&Math.abs(fort.x-box.x)<box.w+32&&Math.abs(fort.y-42-box.y)<box.h+42){
-    m.targets.push(o.id);fort.hp-=base*2.5;g.emit('ice',b,'',fort.x,fort.y-42);return;
+  if(!m.checkedObjects){
+    m.checkedObjects=true;
+    const w=world(g),a=w.players[b.id];
+    const area=[box.x+3000,box.y+w.origin,box.w,box.h];
+    const profile={verticalLaunchScaleFor:(y,center)=>p.meteor<0&&y-center>=6?p.meteor:p.vertical};
+    w.run(()=>{
+      a.attackLounge(base);
+      if(w.crowMinions.length)a.attackCrows(...area,base,1,profile);
+      if(w.chickMinions.length)a.attackChicks(...area,base,1,profile);
+      if(w.mockingbirdShadowMinions.length)a.attackMockingbirdShadows(...area,base,1,profile);
+      a.attackPenguinSnowForts(...area,base);
+      a.attackGrinchhawkPresents(...area);
+    });
   }
   if(o.invuln||o.respawn||o.held)return;
   clash(g,b,o,box);
@@ -127,7 +138,7 @@ function influence(g,o){
   }
 }
 export function launch(g,b,o,dealt,force,angle,type,source,dir){
-  const scaled=scaledCombat(g),pct=percent(o,dealt);
+  const scaled=scaledCombat(g);
   if(o.downed&&o.locks<2&&['NEUTRAL','DOWN_TILT'].includes(source?.m?.variant)){
     o.locks++;o.downed=Math.max(20,o.downed);o.vx*=.16;o.vy=0;
     return 0;
@@ -145,6 +156,10 @@ export function launch(g,b,o,dealt,force,angle,type,source,dir){
     o.vx=dir*speed*Math.cos(angle);o.vy=speed*Math.sin(angle);
     o.stun=scaled?0:Math.min(52,Math.round(5+speed*1.04));
   }
+  return finishLaunch(g,o,dealt,dealt);
+}
+export function finishLaunch(g,o,dealt,extra=0){
+  const scaled=scaledCombat(g),pct=percent(o,extra);
   if(scaled){
     const factor=1+Math.min(3.8,(pct/115)**1.18+dealt/55);
     o.vx*=factor*1.08;

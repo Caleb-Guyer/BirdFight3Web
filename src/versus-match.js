@@ -164,7 +164,6 @@ export class VersusMatch extends Match{
     }
     for(const hit of strikes)this.hit(...hit);
     this.projectiles();
-    for(const f of this.forts)if(f&&(--f.life<=0||f.hp<=0))this.breakFort(f.id);
     const contenders=this.birds.filter(b=>b.stocks);
     for(const b of active)if(this.arena.outside(b)||b.hp&&b.percent>=b.hp)this.ko(b);
     const left=contenders.filter(b=>b.stocks);

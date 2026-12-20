@@ -70,7 +70,7 @@ test('Pigeon can clear Dead Air using controls and reload at Harbor Lock',()=>{
   j.advanceScene(r);j.advanceScene(r);
   const game=new SoloMatch(r),player=game.birds[0];
   for(let i=0;i<3000&&game.winner===null;i++){
-    game.step(drive(game,player,i));
+    game.step(drive(game,player,i,{...special,range:175,approach:280}));
   }
   assert.equal(game.winner,0);
   j.resolve(r,game);assert.equal(r.part,'post');j.advanceScene(r);
@@ -305,7 +305,8 @@ test('a full Pigeon Boss Rush run reaches EX and saves the personal record',()=>
   for(let index=0;index<7;index++){
     const j=new Journal(storage),run=j.data.rush.runs.pigeon;
     assert.equal(run.index,index);
-    const m=playEncounter(new SoloMatch(run,8));
+    const style=index===3||index===6?special:tilt;
+    const m=playEncounter(new SoloMatch(run,8),{...style,approach:0});
     assert.equal(m.winner,0,m.plan.title);
     j.resolve(run,m);
   }

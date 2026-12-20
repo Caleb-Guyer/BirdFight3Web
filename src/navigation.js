@@ -131,7 +131,22 @@ function objective(g,b,point){
 export function navigate(g,b,o,level){
   const a=g.arena,s=b.brain,p=a.mainland(b.x),dx=o.x-b.x,dy=o.y-b.y;
   const d=abs(dx),toward=steer(dx),floor=b.floor;
-  if(b.hang)return {force:toward|(b.last&DOWN?0:DOWN)};
+  if(b.hang)return {force:toward|(b.last&UP?0:UP)};
+  if(b.ice&&floor&&dy< -65&&a.water&&d<170&&upSpecial(b))return {force:toward|upSpecial(b)};
+  if(b.key==='pelican'&&floor&&dy< -390&&d<300&&!b.jump)
+    return {force:toward|freshJump(b)};
+  if(b.key==='pelican'&&!floor&&o.floor&&gap(o.floor,b.x)>80&&gap(o.floor,b.x)<460&&
+     dy> -100&&dy<200&&b.flight<flightTicks){
+    if(dy>70&&!b.cooldown.side&&!(b.last&SPECIAL))return {force:toward|SPECIAL};
+    return {force:toward|(b.vy>-6.4?UP:0)};
+  }
+  if(b.key==='pelican'&&!floor&&dy< -110&&d<300&&b.flight<flightTicks)
+    return {force:(d>24?toward:0)|(b.vy>=-6.4?UP:0)};
+  if(b.key==='pelican'&&o.floor&&!floor&&a.island&&dy>-300&&dy<300&&
+     !a.surface(b.x,b.y)&&gap(o.floor,b.x)<350&&b.flight<flightTicks)
+    return {force:toward|(b.vy>=-6.4?UP:0)};
+  if(b.key==='roadrunner'&&!floor&&dy< -170&&b.vy>=-1&&d<210&&upSpecial(b))
+    return {force:toward|upSpecial(b)};
   if(inWater(g,b))return {force:toward|UP};
   if(floor){s.returning=0;s.pursuit=0;}
   if(!b.move&&floor&&!b.lag&&a.banks.some(w=>w.hp>0&&(w.x-b.x)*dx>0&&abs(w.x-b.x)<Math.min(d,w.w/2+90)))
@@ -162,6 +177,7 @@ export function navigate(g,b,o,level){
   if(b.drop&&target&&dy>95&&a.surface(b.x,b.y,b.skip))
     return {force:(d>36?toward:0)|AIM_DOWN};
   if(!a.classic&&target&&target!==floor){
+    if(b.key==='bat'&&!floor&&dy< -75&&d<590)return {force:toward|UP};
     // Climb via a nearby shelf when even a rising special cannot bridge
     // the height difference from street level. Keep steering until landing.
     if(floor&&dy< -520&&!b.move){

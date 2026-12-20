@@ -137,7 +137,7 @@ export function chooseSpecial(g,b,o,d=Math.hypot(o.x-b.x,o.y-b.y)){
       return danger&&d<215&&!down?'down':rise?'up':d>105&&d<390&&y<165&&!side&&!b.airCut?'side':'neutral';
     case 'grinchhawk':
       if(!(d<380&&hp<120||d<210&&y<155||ground&&!b.anchor&&(d>185||placed)))return null;
-      return rise?'up':d<185&&!neutral?'neutral':d>105&&d<380&&!side?'side':ground&&!b.anchor&&(d>190||placed)?'down':'neutral';
+      return rise?'up':d<185&&!neutral?'neutral':d>105&&d<380&&y<130&&!side?'side':ground&&!b.anchor&&(d>190||placed)?'down':'neutral';
     case 'vulture':
       if(b.skinKey==='NULL_ROCK_VULTURE'||b.reflection&&b.boss){
         return d<1900?['neutral','side','down',b.followers>=3?'neutral':'up'][b.brain?.cycle||0]:null;
@@ -183,7 +183,7 @@ export function chooseSpecial(g,b,o,d=Math.hypot(o.x-b.x,o.y-b.y)){
     case 'kiwi':
       if(!(d<350&&y<190||!ground&&(dy< -80&&b.canRise||dy>90&&!down)))return null;
       if(rise)return 'up';
-      if(!down&&(!ground&&below&&lane(g,b,b.x+b.vx*2)||ground&&danger&&d<150))return 'down';
+      if(!down&&(!ground&&below&&x<180&&lane(g,b,b.x+b.vx*2)||ground&&danger&&d<150))return 'down';
       return d>95&&d<340&&y<145&&!side&&lane(g,b,b.x+dir*13.2*24)?'side':'neutral';
   }
   return null;

@@ -35,7 +35,8 @@ test('only neutral Special spends a full meter across all 23 kits',()=>{
       const g=versus([key,'pigeon']),b=g.birds[0];
       b.ult=100;
       g.step(aim|SPECIAL,0);
-      assert.equal(b.ult,aim?100:0,key+' aim '+aim);
+      if(aim)assert.equal(b.ult,100,key+' aim '+aim);
+      else assert.ok(b.ult<10,key+' neutral must spend the meter before any opening hit');
       assert.equal(b.cast.name,b.profile.moves[!aim?4:aim===RIGHT?1:aim&(UP|AIM_UP)?2:3]);
       if(aim===UP)assert.ok(b.vy<0||b.move?.type==='lift',key);
     }

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Journal,missions,SAVE_KEY} from '../src/progress.js';
-import {Match,TAUNT,UP,DOWN,SPECIAL} from '../src/match.js';
+import {Match,TAUNT,RIGHT,DOWN,SPECIAL} from '../src/match.js';
 import {SoloMatch} from '../src/solo-match.js';
 import {skins,awards,byKey,art,buy,claim,equip,packs,available,unclaimed,look,howToGet} from '../src/rewards.js';
 import {birds} from '../src/catalog.js';
@@ -122,7 +122,7 @@ test('storage errors, invalid unlocks and stale tabs never spend or claim anythi
 test('wins, ring-outs, same-match stats and cumulative counters are counted exactly once for humans',()=>{
   const d=disk(),j=new Journal(d);
   const m=new Match('local',42,['turkey','mockingbird'],'main-battlefield');
-  advance(m,400,i=>i%100===0?UP:i%100===14?SPECIAL|DOWN:0);
+  advance(m,400,i=>i%140===0?SPECIAL|RIGHT:0);
   j.flush(m);assert.equal(j.data.vault.counts[3],3);
   for(let i=0;i<3;i++){
     const [a,b]=m.birds;
@@ -150,7 +150,7 @@ test('stage pickups, character-specific effects and duplicate reward conversion'
   }
   const g=new Match('local',3,['mockingbird','opiumbird']);
   g.birds[0].percent=40;
-  advance(g,210,t=>t===0?DOWN|SPECIAL:0,t=>t===0?DOWN|SPECIAL:0);
+  advance(g,210,t=>t===0?DOWN|SPECIAL:0,t=>t===0?SPECIAL:0);
   j.flush(g);assert.ok(j.data.vault.counts[4]>0);assert.ok(j.data.vault.counts[5]>0);
   j.data.vault.counts[15]=5;
   assert.deepEqual(j.trade(claim,15),[{coins:320}]);

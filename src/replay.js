@@ -6,7 +6,7 @@ import {HZ,clamp} from './match.js';
 
 // This revision identifies simulation and input compatibility, independent
 // of the profile and IndexedDB schema. Keep incompatible favorites visible.
-export const revision=3;
+export const revision=4;
 const maxFrames=20*60*HZ;
 
 export function resultRow(game,coins,frames){

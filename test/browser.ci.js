@@ -659,7 +659,7 @@ try {
   for(let batch=0;batch<4;batch++) {
     await gallery.evaluate(async batch=>{
       const {Renderer}=await import('./src/graphics.js');
-      const {Match}=await import('./src/match.js');
+      const {Match,SPECIAL,RIGHT,AIM_DOWN,AIM_UP}=await import('./src/match.js');
       const {birds,stages}=await import('./src/catalog.js');
       document.body.replaceChildren();
       const load=async src=>{
@@ -681,11 +681,28 @@ try {
         const c=frame.getContext('2d');
         c.fillStyle='#051122db';c.fillRect(0,0,141,18);
         c.font='bold 12px Barlow';c.fillStyle='#fff';c.fillText(a.name,3,14);
+        if(i<birds.length){
+          const canvas=document.createElement('canvas');
+          canvas.style.cssText=frame.style.cssText;
+          const render=new Renderer(canvas,{0:left,1:right,'0hero':lHero,'1hero':rHero,island},{width:720,height:405});
+          for(const way of [0,RIGHT,AIM_UP,AIM_DOWN,'ultimate']){
+            const duel=new Match('local',27,pair.map(b=>b.key),a.key);
+            const player=duel.birds[0];
+            if(way==='ultimate')player.ult=100;
+            render.reset();
+            for(let tick=0;tick<120;tick++){
+              duel.step(tick<21?SPECIAL|(way==='ultimate'?0:way):0);
+              if(!tick&&!player.cast)throw Error(player.key+' failed to cast '+way);
+              if(tick%12===0)render.draw(duel,12,0);
+            }
+          }
+        }
         for(const image of new Set([left,right,lHero,rHero,island]))image.removeAttribute('src');
       }
     },batch);
     await capture(gallery,'arenas-'+batch);
   }
+  console.log('Rendered 92 directional specials and 23 Ultimates with the real sprites in Chrome.');
   assert.deepEqual(errors,[]);
 } catch(error) {
   for(const context of browser.contexts()) for(const current of context.pages()) {

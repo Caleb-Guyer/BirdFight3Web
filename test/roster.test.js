@@ -35,8 +35,10 @@ test('both slots can trigger all four specials and spend the ultimate meter for 
     if(way===100)f.ult=100;
     const mask=SPECIAL|(way===100?0:way===RIGHT&&i?LEFT:way);
     tick(m,1,i?0:mask,i?mask:0);
-    assert.ok(f.move||f.anchor||f.hang||m.objects.length, [b.key,i,way].join(' '));
-    assert.equal(f.ult,0);
+    assert.equal(f.lastSpecialTick,m.ticks,[b.key,i,way].join(' '));
+    assert.equal(f.cast.name,b.moves[way===100?4:way===UP?2:way===DOWN?3:way===RIGHT?1:0]);
+    // Frame-one impacts such as Cathedral Echo start refilling the meter.
+    assert.ok(f.ult<10,b.key);
     tick(m,16,i?0:mask,i?mask:0);tick(m,220);
     for(const p of m.birds)assert.ok(Number.isFinite(p.x+p.y+p.vx+p.vy+p.ult+p.percent),b.name);
   }
@@ -52,15 +54,18 @@ test('reversed and mirror matches preserve fighter and projectile ownership',()=
 });
 test('Charles captures a neutral, Rooster tosses chicks, Raven returns to a route',()=>{
   const m=new Match('local',5,['mockingbird','rooster']);
+  m.birds[0].x=-40;m.birds[1].x=40;
   m.step(DOWN|SPECIAL,SPECIAL);tick(m,20);
-  assert.equal(m.birds[0].copy,'rooster');assert.equal(m.birds[1].followers,2);
+  assert.equal(m.birds[0].copy,'rooster');assert.equal(m.birds[1].followers,4);
   m.step(SPECIAL,LEFT|SPECIAL);
-  assert.equal(m.birds[0].followers,1);assert.equal(m.birds[1].followers,1);
+  assert.equal(m.birds[0].followers,2);assert.equal(m.birds[1].followers,4);
+  assert.equal(m.birds[1].cast.name,'Chick Toss');
   assert.equal(m.objects[0].kind,'chick');
   const r=new Match('local',44,['raven','goose']);
   const b=r.birds[0],x=b.x;
   r.step(DOWN|SPECIAL);tick(r,40,LEFT);assert.ok(b.x<x-50);
-  r.step(RIGHT|SPECIAL);assert.equal(b.anchor,null);assert.ok(Math.abs(b.x-x)<10);
+  const before=b.x;
+  r.step(DOWN|SPECIAL);assert.ok(Math.abs(b.anchor.x-before)<1);assert.ok(Math.abs(b.x-x)<10);
 });
 test('all arenas complete a CPU match without invalid physics',()=>{
   const masks=[LEFT,RIGHT,UP,DOWN,GRAB,SPECIAL,ATTACK,LEFT|SPECIAL,UP|SPECIAL,RIGHT|ATTACK,DOWN|SPECIAL,0];

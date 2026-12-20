@@ -226,7 +226,7 @@ Pigeon alone can jump again in midair. Hold Jump to fly or glide where the bird 
 
 Choose a CPU level from 1 to 9 in **Opponent** or use the arrows for Easy (3), Normal (5), Hard (7) and Player 2. The saved default comes from Versus rules. Reaction time ranges from 26 to 3 simulation frames and attack decision intervals from 18 to 4, each with up to three extra frames of seeded variation. Fighters consider their own abilities, the opponent’s reach, objectives and available routes back to the stage.
 
-The movement update uses replay revision 3 and online protocol BF3W-4. All players in a lobby should refresh to the same build. Earlier replays remain stored and need the previous game version to play. Campaign and unlock saves are unchanged.
+The specials update uses replay revision 4 and online protocol BF3W-5. All players in a lobby should refresh to the same build. Earlier replays remain stored and need the previous game version to play. Campaign and unlock saves are unchanged.
 
 The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield after unlocking it through Story Keeper or a pack.
 
@@ -243,11 +243,13 @@ Hold Special to charge Eagle’s eggs or rush and Penguin’s slide. Up + Specia
 
 This standalone JavaScript and Canvas edition uses the desktop fighter stats, artwork, platform geometry, stage music and default keyboard layout. The match loader fetches animation sheets for the chosen fighters and artwork for the chosen stage.
 
-Each fighter has four directional specials and an ultimate. The simulation runs at 60 Hz independently of rendering. Movement and CPU decisions use desktop tuning with the web game’s collision geometry, seeded random stream, moves and campaign rules. Most backgrounds are snapshots of the desktop artwork with interactive elements drawn over them. Story, Boss Rush and Classic layouts can also be played individually as versus matches.
+Each fighter has neutral, side, up and down specials and a neutral Ultimate. The 23 kits use the desktop combat code for charge and release, multi-hit sequences, throws, traps, summons, resources, counters, transformations, damage, launch vectors and cooldowns. Try the individual bird drills in Training or open **Settings → Help & language → Fighter move guide**. The simulation runs at 60 Hz independently of rendering. Movement and CPU decisions use desktop tuning with the web game’s collision geometry, seeded random stream, moves and campaign rules. Most backgrounds are snapshots of the desktop artwork with interactive elements drawn over them. Story, Boss Rush and Classic layouts can also be played individually as versus matches.
 
 Campaigns use the desktop scripts, routes and encounter data. Illustrated panels with dialogue and music stand in for animated scenes. The web version adapts encounter balance, boss behavior, bonus objectives and item drops to this combat engine. Classic continues keep their web score penalty and are free. The shop uses in-game coins only. The web replay format cannot import desktop recordings.
 
 ## Development
+
+The checked-in [special move simulation](src/specials/desktop.js) comes from the desktop BirdFight3 source at `26bbc03`. To regenerate it after editing the importer, run `java tools/ImportSpecials.java ../BirdFight3` with JDK 25 or newer and that checkout. The importer uses source ranges for shared sections of Bird.java and BirdGame3.java. Review those ranges when updating the desktop revision. The adapters in `src/specials` and `src/moves.js` connect the move logic to web controls, arenas, hit resolution and rendering.
 
 Use Node.js 22 or newer. Run `npm start` and open [the local site](http://127.0.0.1:8080/BirdFight3Web/). No installation or compilation is needed for gameplay. Run `npm test` for the in-memory simulation suite. GitHub Actions runs browser checks on isolated headless Linux runners before deploying static assets to GitHub Pages. The online check uses separate Chrome processes and the public signaling service. Increment the protocol in `src/online.js` when changing simulation behavior, balance or network messages. Bump the replay revision in `src/replay.js` for incompatible simulation or input changes.
 

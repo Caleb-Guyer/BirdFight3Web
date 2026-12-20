@@ -1,6 +1,7 @@
 // Internet play follows the desktop eight-tick input delay. A render frame
 // can advance zero or several ticks. Only a complete host bundle advances one.
 export const delay=8,checkEvery=120;
+import {specialCheck} from './specials/world.js';
 import {AIM_UP,AIM_DOWN,CYCLE} from './match.js';
 const allowed=383|AIM_UP|AIM_DOWN|CYCLE;
 const maskOK=n=>Number.isInteger(n)&&n>=0&&n<=allowed&&(n&~allowed)===0;
@@ -22,7 +23,7 @@ export function stateCheck(game){
   };
   const obj=o=>[o.id,o.kind,Math.round(o.x*100),Math.round(o.y*100),o.life,use(o.use)];
   return JSON.stringify([game.seed,game.ticks,game.time,game.freeze,game.winner,game.birds.map(actor),
-    game.stats,game.shots.map(obj),game.objects.map(obj),game.items.map(obj),game.crows.map(obj)]);
+    specialCheck(game),game.stats,game.shots.map(obj),game.objects.filter(p=>!p.desktop).map(obj),game.items.map(obj),game.crows.map(obj)]);
 }
 
 export class Lockstep{

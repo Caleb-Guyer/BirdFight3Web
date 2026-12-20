@@ -61,7 +61,7 @@ test('gliding, finite lift, cargo, sustained flight, altitude and fast fall',()=
   const p=pair('pelican'),cargo=p.birds[0];cargo.cargo=2;
   airborne(cargo,-170);p.step(UP);near(cargo.flight,1.7);
   for(const key of ['bat','pterodactyl']){
-    const f=pair(key),a=f.birds[0];airborne(a,-220);
+    const f=pair(key),a=f.birds[0];airborne(a,-220);a.x=540; // Clear the overhead perches that Bat can latch onto.
     tick(f,40,UP);near(a.vy,-11.5);assert.equal(a.flight,0);
   }
   const e=pair(),a=e.birds[0];airborne(a,-900);

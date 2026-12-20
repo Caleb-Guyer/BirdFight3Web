@@ -103,7 +103,11 @@ function occupied(g,b,o,q,d,toward){
   }
   if(m.type==='aim')return m.t<28?SPECIAL:0;
   if(m.type==='carry')return toward|UP;
+  if(b.key==='grinchhawk'&&m.way==='side'&&!m.ultimate&&m.t>6&&
+     (d<145||b.vx*(o.x-b.x)<0||!g.arena.surface(b.x+b.vx*5,b.y)))return UP|toward;
   if(m.type==='charge'||m.type==='focus'){
+    if(m.way==='side'&&(b.key==='eagle'||b.key==='falcon'))return toward|(m.t<clamp(d/14,5,30)?SPECIAL:0);
+    if(m.way==='down'&&b.key==='titmouse')return b.anchor?SPECIAL|AIM_DOWN:0;
     if(b.key==='goose')return d>225&&!active(o)?SPECIAL:0;
     return m.t<(b.key==='mockingbird'?38:clamp(d/14,5,30))?SPECIAL:0;
   }
