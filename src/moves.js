@@ -13,12 +13,12 @@ const dash=(b,speed,duration,damage,force,extra={})=>{
   return skill(b,'drive',duration,{speed,damage,force,reach:111,angle:-.45,...extra});
 };
 function orb(g,b,kind,speed,damage,force,extra={}) {
-  const obj={id:b.id,kind,x:b.x+b.facing*46,y:b.y-44,vx:b.facing*speed,vy:0,
+  const obj={use:b.cast,id:b.id,kind,x:b.x+b.facing*46,y:b.y-44,vx:b.facing*speed,vy:0,
     life:90,r:19,damage,force,age:0,angle:-.48,...extra};
   g.objects.push(obj);return obj;
 }
 function place(b,kind,life=370) {
-  b.anchor={kind,x:b.x,y:b.y,life,age:0};
+  b.anchor={use:b.cast,kind,x:b.x,y:b.y,life,age:0};
   cast(b);
 }
 function volley(g,b,kind,n,damage,speed,spread=1.7){
@@ -77,7 +77,7 @@ function neutral(g,b,o,key,q=0) {
       swing(b,7+8*q,9+4*q,132+q*75,{radial:true});break;
     case 'grinchhawk':swing(b,9,5,242,{steal:true,delay:10});break;
     case 'vulture':
-      b.followers=Math.min(3,b.followers+1);
+      b.followers=Math.min(3,b.followers+1);b.followerUse=b.cast;
       orb(g,b,'crow',6,6,7,{home:true,life:135,vy:-5});cast(b);break;
     case 'opiumbird':case 'heisenbird':{
       const full=b.resource>=25;
@@ -156,7 +156,7 @@ function down(g,b,o,key){
     case 'heisenbird':place(b,'node');break;
     case 'titmouse':
       if(b.anchor){
-        if(distance(b.anchor,o)<206)g.hit(b,o,18,15,-.92,'seeds');
+        if(distance(b.anchor,o)<206)g.hit(b,o,18,15,-.92,'seeds',{use:b.cast});
         g.emit('slam',b,'',b.anchor.x,b.anchor.y);b.anchor=null;cast(b);
       }else place(b,'seed');
       break;
@@ -173,9 +173,9 @@ function down(g,b,o,key){
   }
 }
 
-export function useMove(g,b,o,way){
+export function useMove(g,b,o,way,ultimate){
   const key=b.key;
-  if(b.ult>=100){
+  if(ultimate){
     b.ult=0;b.hang=0;b.vx=b.vy=0;
     g.emit('call',b,b.profile.moves[4].toUpperCase());
     if(key==='pterodactyl'){
@@ -206,7 +206,7 @@ export function useMove(g,b,o,way){
 function ultimate(g,b,o,m){
   const t=m.t, key=b.key, end=t===m.duration-1;
   const near=distance(b,o), dir=Math.sign(o.x-b.x)||b.facing;
-  const strike=(damage,force,angle=-.62)=>g.hit(b,o,damage,force,angle,'ultimate');
+  const strike=(damage,force,angle=-.62)=>g.hit(b,o,damage,force,angle,'ultimate',{use:b.cast});
   const summon=(kind,vx,dy,damage,force)=>orb(g,b,kind,0,damage,force,{
     x:o.x-vx*25,y:o.y-44-dy*25,vx,vy:dy,life:60,r:28});
   const inward=(radius,pull)=>{
@@ -305,14 +305,14 @@ export function advanceMove(g,b,o,m,mask,pressed,dir){
     if(m.ultimate){
       b.vy=t<12?-12:25;
       if(t>=12 && b.floor){
-        o.held=0;g.hit(b,o,33,24,-.91,'ultimate');g.emit('slam',b);release(b,15);return;
+        o.held=0;g.hit(b,o,33,24,-.91,'ultimate',{use:b.cast});g.emit('slam',b);release(b,15);return;
       }
     }else{
       b.vy=-5.5;b.vx=dir*4.2;
       if(t>4 && (!(mask&SPECIAL)||pressed&(ATTACK|GRAB)||t>=duration)){
         if(dir)b.facing=dir;
         o.held=0;o.x=b.x+b.facing*68;
-        g.hit(b,o,13,14,mask&UP?-1.3:mask&DOWN?1.17:-.51,'throw');release(b,12);return;
+        g.hit(b,o,13,14,mask&UP?-1.3:mask&DOWN?1.17:-.51,'throw',{use:b.cast});release(b,12);return;
       }
     }
   }else if(type==='ultimate')ultimate(g,b,o,m);
@@ -343,7 +343,8 @@ export function skillContact(g,b,o,m,hits) {
   }else if(dx<-28||dx>m.reach||abs(dy)>(m.narrow?56:m.honk?148:92))return;
   m.lastWave=wave;
   if(m.catchBird){
-    release(o);o.held=m.ultimate?120:56;o.stun=0;o.guarding=false;
+    release(o);o.jump=o.downed=o.ledge=o.shieldStun=o.tumble=0;o.hopMove=o.ledgeAction=o.edge=null;
+    o.lock=b.id;b.lock=o.id;o.held=m.ultimate?120:56;o.stun=0;o.guarding=false;
     b.vx*=.1;b.vy=-9;b.floor=null;
     skill(b,'carry',m.ultimate?80:42,{ultimate:m.ultimate});
     g.emit('grab',b);return;
@@ -352,7 +353,7 @@ export function skillContact(g,b,o,m,hits) {
   const scale=m.honk?clamp(1.25-dx/(m.reach*1.28),.39,1):1;
   const damage=finisher?m.damage+6:pulses>1?Math.min(m.damage,5):m.damage;
   const force=finisher?14:pulses>1?3:m.force;
-  hits.push([b,o,damage*scale,force*scale,m.angle??-.55,m.type]);
+  hits.push([b,o,damage*scale,force*scale,m.angle??-.55,m.type,{use:b.cast}]);
 }
 export function onLand(g,b) {
   b.airCut=false;
@@ -369,7 +370,7 @@ export function deflect(g,b,o,type) {
   if(o.move?.type!=='counter' && !nest && !(o.key==='turkey'&&o.move?.type==='focus'&&o.move.t<17))return false;
   if(nest)o.anchor.used=true;
   o.invuln=10;release(o,6);g.emit('parry',o);
-  if(distance(b,o)<310)g.hit(o,b,o.key==='shoebill'?20:15,15,-.6,'counter');
+  if(distance(b,o)<310)g.hit(o,b,o.key==='shoebill'?20:15,15,-.6,'counter',{use:nest?o.anchor.use:o.cast});
   return true;
 }
 export function onDamage(g,b,o,type) {
@@ -392,7 +393,7 @@ export function effects(g){
     const o=g.target(b);
     for(const k of ['slow','mark','brittle'])if(b[k])b[k]--;
     if(b.key==='roadrunner')b.momentum=clamp(b.momentum+(abs(b.vx)>6?1.25:-.65),0,100);
-    if(b.key==='vulture'&&b.followers&&g.ticks%136===0)orb(g,b,'crow',7,5,6,{home:true,vy:-4});
+    if(b.key==='vulture'&&b.followers&&g.ticks%136===0)orb(g,b,'crow',7,5,6,{home:true,vy:-4,use:b.followerUse});
     const a=b.anchor;
     if(!a)continue;
     a.age++;
@@ -406,10 +407,10 @@ export function effects(g){
     if(a.kind==='road'&&owner<240){b.momentum=100;b.haste=28;}
     if((a.kind==='lotus'||a.kind==='node')&&owner<156)b.resource=Math.min(100,b.resource+1.9);
     if(a.kind==='bone'&&a.age===62){
-      for(let i=0;i<1+b.followers;i++)orb(g,b,'crow',0,8,11,{x:a.x+i*40,y:a.y-175,home:true,vy:5});
+      for(let i=0;i<1+b.followers;i++)orb(g,b,'crow',0,8,11,{use:a.use,x:a.x+i*40,y:a.y-175,home:true,vy:5});
     }
     if(a.age>16 && !o.invuln && !o.respawn && d<96 && ['feast','nectar','gift'].includes(a.kind)){
-      g.hit(b,o,a.kind==='gift'?19:10,12,-1.1,a.kind);
+      g.hit(b,o,a.kind==='gift'?19:10,12,-1.1,a.kind,{use:a.use});
       if(a.kind==='nectar')b.haste=120;
       g.emit('slam',b,'',a.x,a.y);b.anchor=null;
     }
@@ -426,7 +427,7 @@ export function effects(g){
       fort.hp-=p.damage*2;g.emit('ice',b);return false;
     }
     if(!o.invuln && !o.respawn && Math.hypot(o.x-p.x,o.y-40-p.y)<=p.r+39){
-      g.hit(b,o,p.damage,p.force,p.angle,p.kind);
+      g.hit(b,o,p.damage,p.force,p.angle,p.kind,{use:p.use});
       return false;
     }
     return p.age<p.life && !g.arena.outside(p);

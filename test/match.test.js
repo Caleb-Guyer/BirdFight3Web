@@ -39,17 +39,18 @@ test('charging eggs creates four projectiles and the volley connects',()=>{
   assert.ok(m.birds[1].percent>=6);
 });
 test('ground attack charges and interrupts an unshielded target',()=>{
-  const m=pair(); run(m,26,ATTACK|RIGHT);run(m,9);
-  assert.ok(m.birds[1].percent>=15);
+  const m=pair(); run(m,66,ATTACK|RIGHT);run(m,8);
+  assert.equal(m.birds[0].move.variant,'SIDE_SMASH');assert.equal(m.birds[0].move.charge,1);
+  assert.equal(m.birds[1].percent,13);
   assert.ok(m.birds[1].stun>0);
 });
-test('a timed shield parries a strike, an early shield absorbs it, a grab beats both',()=>{
+test('a timed shield release parries a strike, an early shield absorbs it, a grab beats both',()=>{
   const m=pair();
-  m.step(ATTACK);run(m,2);run(m,3,0,DOWN);
+  m.step(ATTACK,DOWN);run(m,2,0,DOWN);m.step();
   assert.equal(m.birds[1].percent,0);assert.ok(m.birds[0].stun>0);
   const s=pair();run(s,6,ATTACK,DOWN);
   assert.equal(s.birds[1].percent,0);assert.ok(s.birds[1].shield<55);
-  const g=pair();run(g,30,GRAB,DOWN);
+  const g=pair();run(g,6,GRAB,DOWN);run(g,24,RIGHT,DOWN);
   assert.ok(g.birds[1].percent>0);assert.equal(g.birds[1].held,0);
 });
 test('Penguin builds a fort and rolls it into a snowball',()=>{

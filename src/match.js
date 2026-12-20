@@ -1,3 +1,6 @@
+import { normal, airVariant, advanceNormal, contact, useMoveName, connect, launch } from './combat.js';
+import { defenseTick, defenseInput, moveDodge, guard, block, landing, techSurface, wake, catchEdge, ledgeTick } from './defense.js';
+import { grabContact, positionHeld, hold, mash, interrupt } from './grabs.js';
 import { Arena, battlefield } from './arena.js';
 import { birds } from './catalog.js';
 import { useMove, advanceMove, skillContact, effects, deflect, onDamage, onLand } from './moves.js';
@@ -27,7 +30,10 @@ export function fighter(id,key,arena,side=id) {
     stun:0, invuln:0, lag:0, dash:0, double:true, canRise:true, jump:0, coyote:0,
     move:null, last:0, tap:0, tapTime:0, shieldTap:0, buffer:0, bufferTime:0,
     cooldown:{}, respawn:0, flash:0, ai:0, nextAI:0, drop:0, flight:0,
-    reaction:0, held:0, aim:0, ledge:0, ledgeLock:0
+    reaction:0, held:0, aim:0, ledge:0, ledgeLock:0, edge:null, regrabs:0, ledgeAction:null, ledgeDelay:0,
+    shieldStun:0, shieldWait:0, shieldHold:0, regrab:0, lock:null, pressed:0, bufferMask:0,
+    ambush:0, tech:0, tumble:0, meteor:0, downed:0, locks:0, shortHop:false, hopMove:null,
+    airDodge:true, dodgeWait:0, dodgeStale:0, dodgeDecay:0, stale:[], cast:null, followerUse:null
   };
 }
 export function start(b, type, duration, attributes={}) {
@@ -37,7 +43,7 @@ export function start(b, type, duration, attributes={}) {
   return b.move;
 }
 function resetAir(b) {
-  b.canRise=b.double=true;
+  b.airDodge=b.canRise=b.double=true;
   b.flight=0;
 }
 function canAct(b) {
@@ -97,6 +103,9 @@ export class Match {
     const nearEdge=support && !a.surface(b.x+Math.sign(b.x-a.center)*110,support.y);
     const offstage=!support;
     if(b.held) return this.ticks%2?ATTACK:UP;
+    if(b.move?.type==='hold')return (o.percent>80?UP:toward);
+    if(b.downed)return d<145?ATTACK:home;
+    if(level===2&&b.tumble&&b.vy>5&&support&&support.y-b.y<b.vy*6)return DOWN|home;
     if(b.ledge) return (b.ledgeSide>0?LEFT:RIGHT)|UP;
     if(b.floor && !b.move && !b.stun && a.banks.some(bank=>bank.hp>0 &&
        (bank.x-b.x)*dx>0 && Math.abs(bank.x-b.x)<Math.min(d,bank.w/2+90))){
@@ -119,7 +128,7 @@ export class Match {
         if(b.vy<0)return steer|((b.last&UP)&&dy<140?UP:0);
         if(dy>80 && gap<b.profile.speed*1.7*Math.sqrt(2*dy/.75))return steer;
         if(b.double)return steer|((b.last&UP)?0:UP);
-        if(b.canRise && b.ult<100 && dy<74)return steer|UP|SPECIAL;
+        if(b.canRise && dy<74)return steer|UP|SPECIAL;
         return steer;
       }
       if(gap<=2 && dy<-148 && !b.move && !b.lag){
@@ -127,7 +136,7 @@ export class Match {
         if(b.floor)return align|((b.last&UP)?0:UP);
         if(b.vy<0)return align|UP;
         if(b.double)return align|((b.last&UP)?0:UP);
-        if(b.canRise && b.ult<100)return align|UP|SPECIAL;
+        if(b.canRise)return align|UP|SPECIAL;
       }
     }
     if(offstage && !b.stun) {
@@ -140,7 +149,8 @@ export class Match {
     if(b.move?.type==='aim') return b.move.t<28?SPECIAL:0;
     if(b.move?.type==='charge'||b.move?.type==='focus') return b.move.t < b.aim ? SPECIAL : 0;
     if(b.move?.type==='windup') return b.move.t < b.aim ? ATTACK : 0;
-    if(b.move?.type==='hold'||b.move?.type==='carry') return toward|ATTACK;
+    if(b.move?.type==='carry')return toward|ATTACK;
+    if(b.jump)return toward|UP;
     if(b.stun) {
       b.reaction=[26,11,3][level];
       return home;
@@ -213,14 +223,11 @@ export class Match {
     for(const f of this.birds) {
       if(f.held) {
         const captor=this.birds[1-f.id];
-        f.x=captor.x+captor.facing*68;
-        f.y=captor.y-8;
-        f.vx=f.vy=0;
-        f.floor=null;
+        positionHeld(captor,f);
       }
     }
     if(!a.respawn && !b.respawn && !a.held && !b.held &&
-       a.floor && a.floor===b.floor && Math.abs(a.x-b.x)<63 &&
+       a.move?.kind!=='roll' && b.move?.kind!=='roll' && a.floor && a.floor===b.floor && Math.abs(a.x-b.x)<63 &&
        !heavy.includes(a.move?.type) && !heavy.includes(b.move?.type)) {
       const push=(63-Math.abs(a.x-b.x))*.5*(Math.sign(a.x-b.x)||-1);
       a.x-=push; b.x+=push;
@@ -252,7 +259,7 @@ export class Match {
   input(b,o,mask) {
     const p=b.profile, dir=direction(mask), pressed=mask & ~b.last;
     const down=!!(mask&DOWN), up=!!(mask&UP);
-    b.last=mask;
+    b.last=mask;b.pressed=pressed;
     if(b.respawn) {
       if(--b.respawn===0) {
         const stocks=b.stocks, ult=b.ult;
@@ -261,88 +268,92 @@ export class Match {
       }
       return;
     }
-    for(const k of ['invuln','stun','lag','parry','regen','flash','coyote','tapTime','dash','shieldTap','drop','ledgeLock','bufferTime']) if(b[k]>0)b[k]--;
-    for(const k in b.cooldown) b.cooldown[k]=Math.max(0,b.cooldown[k]-p.rate);
+    for(const k of ['ambush','invuln','stun','lag','parry','regen','flash','coyote','tapTime','dash','shieldTap','drop','ledgeLock','bufferTime']) if(b[k]>0)b[k]--;
+    defenseTick(b,pressed);
+    for(const k in b.cooldown){
+      const rapid=k==='attack'&&(b.buffs?.Overcharge||this.mutator==='Overcharge Brawl');
+      b.cooldown[k]=Math.max(0,b.cooldown[k]-p.rate/(rapid?2:1));
+    }
     if(!b.bufferTime) b.buffer=0;
     if(pressed&CYCLE){
       b.taunt=((b.taunt||0)%3)+1;
       this.emit('call',b,taunts[b.taunt-1].toUpperCase());
     }
-    if(pressed&actions) { b.buffer=pressed&actions; b.bufferTime=6; }
-    if(b.held) {
-      b.held-=1+(pressed?4:0);
-      if(b.held<=0 || !['hold','carry'].includes(o.move?.type)) {
-        b.held=0; b.invuln=12; b.vy=-7; b.vx=-o.facing*3;
-        if(['hold','carry'].includes(o.move?.type))release(o,12);
-      }
-      return;
-    }
-    if(b.ledge) {
-      if((pressed & (UP|ATTACK|DOWN)) || dir===-b.ledgeSide || --b.ledge<=0) {
-        b.ledge=0; b.ledgeLock=38; b.vx=-b.ledgeSide*5;
-        b.vy=down?2:up?-19:-11;
-        if(down) b.vx=0;
-      }
-      return;
-    }
-    if(b.stun) {b.vx+=dir*.14; return;}
+    if(pressed&actions){b.buffer=pressed&actions;b.bufferTime=8;b.bufferMask=mask;}
+    if(b.held){mash(b,o,pressed);return;}
+    if(b.ledge){ledgeTick(this,b,mask,dir);return;}
+    if(b.downed){wake(this,b,pressed,dir);return;}
+    if(b.stun)return;
+    if(b.shieldStun){b.vx*=.83;return;}
     if(b.hang && !(pressed&SPECIAL)){
-      if(pressed&(DOWN|UP|ATTACK|GRAB)||--b.hang===0)b.hang=0;
+      if(pressed&(DOWN|UP|ATTACK|GRAB)||--b.hang===0){b.hang=0;b.ambush=48;}
       else {b.vx=b.vy=0;return;}
     }
-    if(!b.guarding && !b.regen) b.shield=Math.min(60,b.shield+.32);
     if(b.move) {
       const aim=(mask&AIM_UP?UP:0)|(mask&AIM_DOWN?DOWN:0);
       this.advance(b,o,mask|aim,pressed);
       return;
     }
     if(b.lag) { b.vx*=.88; return; }
+    if(defenseInput(this,b,mask,pressed,dir))return;
     if((pressed&TAUNT)&&b.floor&&!b.jump&&!b.guarding){
       b.vx=0;start(b,'taunt',44,{variant:b.taunt||1});this.record(b,8);this.emit('swing',b);
       if(b.taunt)this.emit('call',b,taunts[b.taunt-1].toUpperCase());
       return;
     }
+    if(b.jump&&!up)b.shortHop=true;
     if(b.jump && --b.jump===0) {
       if(this.arena.data.base==='city'&&b.y<this.arena.bottom-500)this.record(b,10);
       if(this.arena.data.base==='skycliffs'&&b.y<=-1000)this.record(b,14);
-      b.vy=-p.jump; b.floor=null; b.coyote=0;
+      b.vy=-p.jump*(b.shortHop?.65:1);b.floor=null;b.coyote=0;
       this.emit('jump',b);
+      if(b.hopMove){normal(this,b,b.hopMove);b.hopMove=null;return;}
     }
-    if(dir) b.facing=dir;
+    if(b.hopMove)return;
     if (b.buffer && canAct(b)) {
-      const buffered=b.buffer;
-      b.buffer=0;
-      b.invuln=0;
-      const way=down||mask&AIM_DOWN?'down':up||mask&AIM_UP?'up':dir?'side':'neutral';
-      if(buffered&GRAB) {
-        start(b,'grab',24,{way}); b.vx+=b.facing*3.2;
-        this.emit('swing',b); return;
+      const buffered=b.buffer,input=b.bufferMask,aim=direction(input);
+      const low=input&(DOWN|AIM_DOWN),high=input&(UP|AIM_UP);
+      const way=low?'down':high?'up':aim?'side':'neutral';
+      if(buffered&GRAB&&b.floor&&!b.cooldown.grab){
+        if(aim)b.facing=aim;
+        b.buffer=b.invuln=0;b.cooldown.grab=20;
+        start(b,'grab',20);this.emit('swing',b);return;
       }
-      if(buffered&SPECIAL && this.special(b,o,way)) return;
-      if(buffered&ATTACK) {
-        if(b.floor && way!=='neutral') start(b,'windup',36,{way});
-        else this.normal(b,way,0);
+      if(buffered&SPECIAL){
+        b.buffer=b.invuln=0;
+        if(aim)b.facing=aim;
+        if(this.special(b,o,way)){b.meteor=b.tumble=0;return;}
+      }
+      if(buffered&ATTACK&&!b.cooldown.attack){
+        b.buffer=b.invuln=b.tumble=b.meteor=0;
+        if(!b.floor){
+          normal(this,b,airVariant(b,aim,high,low));
+        }else if(pressed&UP&&!b.jump){
+          b.jump=3;b.shortHop=true;b.guarding=false;
+          b.hopMove=airVariant(b,aim,input&AIM_UP,low);
+        }else{
+          if(aim)b.facing=aim;
+          if(b.dash&&aim)normal(this,b,'DASH_ATTACK');
+          else if(low||aim||high)start(b,'windup',65,{way:low?'down':aim?'side':'up'});
+          else normal(this,b,'NEUTRAL');
+        }
         return;
       }
     }
+    if(dir&&!b.guarding)b.facing=dir;
     if(down && b.floor && this.arena.surface(b.x,b.y+1) && ((pressed&UP) || ((pressed&DOWN) && b.shieldTap))) {
       b.drop=12; b.skip=b.floor; b.guarding=false; b.floor=null; b.vy=3; b.y+=4;
       return;
     }
     if(pressed&DOWN) b.shieldTap=16;
     if((pressed&UP) && !b.jump) {
-      if(b.floor || b.coyote) b.jump=3;
+      if(b.floor || b.coyote){b.jump=3;b.shortHop=false;}
       else if(b.double) {
-        b.double=false; b.vy=-p.jump*.75;
+        b.tumble=b.meteor=0;b.double=false; b.vy=-p.jump*.75;
         this.emit('jump',b);
       }
     }
-    if(down && b.floor && !b.jump && b.shield>0) {
-      if(!b.guarding) b.parry=3;
-      b.guarding=true; b.dash=0;
-      b.shield-=.18; b.regen=40;
-      if(b.shield<=0) this.breakShield(b);
-    } else {b.guarding=false; b.parry=0;}
+    guard(this,b,down);
     if ((pressed&(LEFT|RIGHT)) && dir && !b.guarding) {
       if (b.tap===dir && b.tapTime && b.floor) { b.dash=12; this.emit('dash',b); }
       b.tap=dir; b.tapTime=12;
@@ -357,15 +368,17 @@ export class Match {
     else if(!b.floor && up && b.flight<25 && p.lift) {b.vy-=p.lift; b.flight++;}
     if(!b.floor && down && b.vy>=-.35) b.vy=Math.min(21.25,b.vy+1.6);
   }
-  normal(b,way,charge) {
-    const quick=way==='neutral';
-    const startup=(quick?4:6)+(b.ice?1:Math.round((b.profile.power-9)*.55));
-    start(b,'attack',startup+(quick?15:21),{way,charge,startup});
-    b.vx*=.72; this.emit('swing',b,charge);
-  }
   special(b,o,way) {
-    if(!b.ice && b.key!=='eagle')return useMove(this,b,o,way);
-    if(b.ult>=100) {
+    const ultimate=way==='neutral'&&b.ult>=100&&!b.noUlt;
+    const index=ultimate?4:['neutral','side','up','down'].indexOf(way);
+    const prev=b.cast;
+    b.cast=useMoveName(this,b,b.profile.moves[index]);
+    if(!this.performSpecial(b,o,way,ultimate)){b.cast=prev;return false;}
+    return true;
+  }
+  performSpecial(b,o,way,ultimate) {
+    if(!b.ice && b.key!=='eagle')return useMove(this,b,o,way,ultimate);
+    if(ultimate) {
       b.ult=0;
       b.vx=b.vy=0;
       if(!b.ice) {
@@ -406,7 +419,7 @@ export class Match {
       const roll=!drop && b.floor && fort && Math.abs(fort.y-b.y)<26 && (fort.x-b.x)*b.facing>0 && Math.abs(fort.x-b.x)<190;
       let x=b.x+b.facing*74;
       if(roll) {x=fort.x;this.breakFort(b.id);}
-      this.shots.push({kind:drop?'drop':roll?'ball':'ice',id:b.id,x:drop?b.x:x,y:b.y-45,
+      this.shots.push({use:b.cast,kind:drop?'drop':roll?'ball':'ice',id:b.id,x:drop?b.x:x,y:b.y-45,
         vx:drop?0:b.facing*(roll?9.4:5.8),vy:drop?10:roll?-2.1:-.6,r:roll?43:31,life:156,
         damage:roll?22:drop?15:10,force:roll?14:9});
       b.cooldown[way]=drop?62:46;
@@ -422,13 +435,14 @@ export class Match {
     const type=m.type;
     const dir=direction(mask);
     if(m.skill){advanceMove(this,b,o,m,mask,pressed,dir);return;}
-    if(type==='windup' || type==='charge') {
+    if(type==='windup'||type==='attack'){advanceNormal(this,b,m,mask,dir);return;}
+    if(type==='dodge'){moveDodge(b,m);return;}
+    if(type==='charge') {
       b.vx*=.76;
       if(dir) b.facing=dir;
-      if(m.t>=m.duration || !(mask&(type==='charge'?SPECIAL:ATTACK))) {
+      if(m.t>=m.duration || !(mask&SPECIAL)) {
         const q=m.t/m.duration;
-        if(type==='windup') this.normal(b,m.way,q);
-        else if(b.ice) {
+        if(b.ice) {
           start(b,'slide',30,{charge:q}); b.cooldown.neutral=32+30;
           this.emit('dash',b);
         } else if(m.way==='side') {
@@ -438,7 +452,7 @@ export class Match {
           const n=1+Math.min(3,Math.floor(m.t/12));
           for (let i=0;i<n;i++) {
             const s=i-(n-1)*.5;
-            this.shots.push({id:b.id,kind:'egg',x:b.x+b.facing*(38.4-30*i),y:b.y-47+s*8,
+            this.shots.push({use:b.cast,id:b.id,kind:'egg',x:b.x+b.facing*(38.4-30*i),y:b.y-47+s*8,
               vx:b.facing*(13.2*(1+q*.12)-i*.15),vy:s*.62-.35,life:84,r:13,damage:5+Math.round(2*q),force:5+q*2});
           }
           start(b,'cast',16); b.cooldown.neutral=52; this.emit('swing',b);
@@ -446,18 +460,7 @@ export class Match {
       }
       return;
     }
-    if(type==='hold') {
-      b.vx*=.72;
-      if(!o.held) {release(b,8);return;}
-      if(m.t>=18 || pressed&actions) {
-        if(dir) b.facing=dir;
-        o.held=0;
-        o.x=b.x+b.facing*60;
-        this.hit(b,o,b.ice?10:12,12,(mask&UP)?-1.38:(mask&DOWN)?-.12:-.51,'throw');
-        release(b,15);
-      }
-      return;
-    }
+    if(type==='hold'){hold(this,b,o,m,mask,pressed,dir);return;}
     if(type==='aim') {
       m.x=clamp(m.x+dir*12.5,this.arena.left-200,this.arena.right+200);
       m.y=clamp(m.y+((mask&DOWN?1:0)-(mask&UP?1:0))*10,this.arena.top-350,this.arena.bottom+110);
@@ -474,7 +477,7 @@ export class Match {
       if(m.t>=28) {
         const d=Math.hypot(o.x-b.x,o.y-b.y);
         this.emit('slam',b);
-        if(d<226) this.hit(b,o,d<86?30:18,d<86?24:17,-.7,'sovereign');
+        if(d<226) this.hit(b,o,d<86?30:18,d<86?24:17,-.7,'sovereign',{use:b.cast});
         b.invuln=0;
         release(b,d<226?8:28);
       }
@@ -483,7 +486,7 @@ export class Match {
     if(type==='fortress') {
       if(m.t>=8 && (m.t-8)%21===0 && m.t<=113) {
         const x=clamp(o.x,b.x-320,b.x+320);
-        this.shots.push({id:b.id,kind:'comet',x,y:o.y-510,goal:o.y,vx:0,vy:0,r:45,life:55,damage:13,force:12});
+        this.shots.push({use:b.cast,id:b.id,kind:'comet',x,y:o.y-510,goal:o.y,vx:0,vy:0,r:45,life:55,damage:13,force:12});
         this.emit('ice',b);
       }
     } else if(type==='rush') {
@@ -508,19 +511,22 @@ export class Match {
   }
   motion(b) {
     if(b.ledge || b.hang || b.move?.fixed || ['aim','sovereign','fortress'].includes(b.move?.type)) return;
-    const from=b.y, wasOn=b.floor;
-    if(b.stun) b.vx*=.975;
+    const from=b.y, oldX=b.x, wasOn=b.floor;
+    if(b.stun)b.vx*=.98;
     b.x+=b.vx;
     b.vy=Math.min(30,b.vy+(b.flying?.495:.75));
     b.y+=b.vy;
+    if(!wasOn)techSurface(this,b,oldX,from);
     b.floor=null;
     if(b.vy>=0) {
       const p=this.arena.surface(b.x,from,b.drop?b.skip:null);
       if(p && b.y>=p.y && from<=p.y+.01) {
+        const impact=b.vy;
         b.y=p.y; b.vy=0; b.floor=p;
         resetAir(b);
         if(!wasOn) {
           if(b.geyser){if(!this.arena.outside(b)&&(!b.hp||b.percent<b.hp))this.record(b,31);b.geyser=false;}
+          landing(this,b,impact);
           onLand(this,b);
           if(['fall','flop'].includes(b.move?.type)) {
             start(b,'slam',18,{hit:b.move.hit}); this.emit('slam',b);
@@ -529,11 +535,14 @@ export class Match {
         }
       }
     }
-    if(wasOn && !b.floor && b.vy>=0) b.coyote=5;
+    if(wasOn && !b.floor && b.vy>=0){
+      b.coyote=5;
+      if(b.move?.type==='dodge'){release(b);b.invuln=0;}
+      b.downed=0;
+    }
     if(!b.floor && !b.stun && !b.ledgeLock && !b.move && b.vy>=0 &&
        this.arena.catchLedge(b)) {
-      b.vx=b.vy=0; b.ledge=36;
-      b.invuln=22; resetAir(b);
+      catchEdge(this,b);resetAir(b);
     }
     const fort=this.forts[this.target(b).id];
     if(fort && Math.abs(b.x-fort.x)<70 &&
@@ -548,23 +557,9 @@ export class Match {
     if(m.skill){skillContact(this,b,o,m,hits);return;}
     const t=m.t, type=m.type;
     let reach=0,back=40,top=95,bottom=65,damage=0,force=0,angle=-.52;
-    const p=b.profile;
-    if(type==='grab' && t>=5 && t<=9) {
-      if(!o.held && !o.respawn && !o.invuln && o.move?.type!=='hold' &&
-         Math.abs(o.y-b.y)<78 && (o.x-b.x)*b.facing>-20 && (o.x-b.x)*b.facing<98) {
-        release(o); o.held=46; o.guarding=false; o.stun=0;
-        start(b,'hold',24); this.emit('grab',b);
-      }
-      return;
-    }
-    if(type==='attack' && t>=m.startup && t<=m.startup+4) {
-      const up=m.way==='up', down=m.way==='down', neutral=m.way==='neutral';
-      reach=up?98:neutral?112:144; top=up?162:down?61:97; bottom=down?132:68;
-      back=up?86:28;
-      damage=(p.power+(neutral?0:3))*(1+.68*m.charge);
-      force=(neutral?7:9)+m.charge*6;
-      angle=up?-1.19:down?(b.floor?-.36:.95):-.51;
-    } else if(type==='rush'||type==='slide') {
+    if(type==='grab'){grabContact(this,b,o);return;}
+    if(type==='attack'){contact(this,b,o,m,hits);return;}
+    if(type==='rush'||type==='slide') {
       reach=type==='slide'?103:118;
       damage=(b.ice?12:14)*(1+.55*m.charge);
       force=10.5+m.charge*6; angle=-.41;
@@ -581,45 +576,42 @@ export class Match {
     const dx=(o.x-b.x)*b.facing,dy=o.y-b.y;
     if(!o.invuln && !o.respawn && dx>=-back && dx<=reach && dy>=-top && dy<=bottom) {
       m.hit=true;
-      hits.push([b,o,damage,force,angle,type]);
+      hits.push([b,o,damage,force,angle,type,{use:b.cast}]);
     }
   }
-  hit(b,o,damage,force,angle,type) {
-    if(o.invuln || o.respawn) return;
-    if(deflect(this,b,o,type))return;
-    const dir=Math.sign(o.x-b.x)||b.facing;
-    if(o.guarding && type!=='throw') {
-      if(o.parry) {
-        this.emit('parry',o); meter(o,12);
-        if(Math.abs(o.x-b.x)<175) { release(b); b.stun=24; b.vx=-dir*4; }
-        o.invuln=9; this.freeze=5;
-      } else {
-        o.shield-=damage*1.18; o.regen=48; o.vx=dir*force*.38;
-        this.emit('block',o);
-        if(o.shield<=0) this.breakShield(o);
-      }
-      return;
+  hit(b,o,damage,force,angle,type,source) {
+    if(o.invuln||o.respawn||source?.m?.cancelled)return;
+    if(type!=='pummel'&&deflect(this,b,o,type))return;
+    const use=source?.use;
+    if(use&&!source.m){
+      damage*=use.scale;
+      force*=.75+.25*use.scale;
     }
+    connect(b,use);
+    const dir=Math.sign(o.x-b.x)||b.facing;
     const passive=b.key!=='eagle'?1:b.y<-720?1.3:b.y<-320?1.1:1;
     const dealt=Math.max(1,Math.round(damage*b.profile.dealt*o.profile.taken*passive));
-    o.percent+=dealt;
+    if(type!=='throw'&&type!=='pummel'&&block(this,b,o,dealt,source?.m?damage:force,dir))return;
     o.lastHit={id:b.id,tick:this.ticks};
-    o.hang=0;
-    onDamage(this,b,o,type);
-    if(!['sovereign','comet'].includes(type)) meter(b,dealt*.83);
+    o.flash=6;
+    if(!['sovereign','comet'].includes(type))meter(b,dealt*.83);
     meter(o,dealt*.52);
-    const speed=o.stamina?force*.79:o.hp?force*(.73+Math.min(1,o.percent/o.hp)*.55):
-      force*(.79+o.percent/104+Math.max(0,o.percent-100)/55);
-    o.vx=dir*speed*Math.cos(angle); o.vy=speed*Math.sin(angle);
-    o.stun=Math.min(52,Math.round(5+speed*1.04));
-    o.flash=6; o.held=o.jump=o.dash=o.ledge=0;
-    if(['hold','carry'].includes(o.move?.type)) (this.birds[o.lock]||b).held=0;
-    o.floor=null; release(o);
-    this.freeze=Math.max(this.freeze,force>=13?6:force<8?2:4);
+    if(type==='pummel'){
+      o.percent+=dealt;this.freeze=Math.max(this.freeze,2);
+      this.emit('hit',o,{dealt,speed:0,dir,type});return;
+    }
+    const speed=launch(this,b,o,dealt,force,angle,type,source,dir);
+    o.percent+=dealt;
+    onDamage(this,b,o,type);
+    if(o.held||['hold','carry'].includes(o.move?.type))interrupt(this,o);
+    o.hang=o.held=o.jump=o.dash=o.ledge=o.parry=o.shieldStun=0;
+    o.hopMove=o.ledgeAction=o.edge=null;o.guarding=false;
+    release(o);
+    this.freeze=Math.max(this.freeze,speed>=13?6:speed<8?2:4);
     this.emit('hit',o,{dealt,speed,dir,type});
   }
   breakShield(b) {
-    b.guarding=false; b.shield=0; b.stun=75; b.vy=-12; b.regen=40;
+    b.guarding=false;b.shield=b.shieldStun=b.parry=0;b.stun=80;b.shieldWait=96;b.regen=60;
     this.emit('break',b);
   }
   breakFort(id) {
@@ -638,7 +630,7 @@ export class Match {
         fort.hp-=s.damage*2; this.emit('ice',b,'',s.x,s.y); return false;
       }
       if(!o.respawn && !o.invuln && Math.hypot(s.x-o.x,s.y-o.y+40)<=s.r+40) {
-        this.hit(b,o,s.damage,s.force,-.52,s.kind);
+        this.hit(b,o,s.damage,s.force,-.52,s.kind,{use:s.use});
         return false;
       }
       // Fortress waves target the victim's level, passing through higher perches.
@@ -656,6 +648,7 @@ export class Match {
     });
   }
   ko(b) {
+    interrupt(this,b);
     if(b.y>this.arena.bottom+510)this.record(b,7);
     const by=b.lastHit&&this.birds[b.lastHit.id];
     if(by&&by.side!==b.side&&this.ticks-b.lastHit.tick<=480&&(by.id===0||this.mode==='local')){

@@ -1,13 +1,14 @@
+import { normalBox, bodyScale, grabBox } from './hitboxes.js';
+import { normalActive } from './combat.js';
 // Ranges are in fighter-origin coordinates, as in Match.strike and skillContact.
 export function attackArea(b){
   const m=b.move;
   if(!m||b.held||m.hit)return null;
-  const {t,type,way}=m;
-  if(type==='grab'&&t>=5&&t<=9)return [20,98,78,78];
-  if(type==='attack'&&t>=m.startup&&t<=m.startup+4){
-    if(way==='up')return [86,98,162,68];
-    if(way==='down')return [28,144,61,132];
-    return [28,way==='neutral'?112:144,97,68];
+  const {t,type}=m;
+  if(normalActive(m)||type==='grab'&&t===4){
+    const {x,y,w,h}=type==='grab'?grabBox(b):normalBox(b);
+    const offset=(x-b.x)*b.facing;
+    return [w-offset,w+offset,h+b.y-y,h+y-b.y];
   }
   if(m.skill){
     const age=t-(m.delay||0);
@@ -34,7 +35,8 @@ export function trainingArt(c,g,alive){
   }
   for(const b of alive){
     const color=b.invuln?'#ffe659':b.guarding?'#86f4ff':'#58ffb7';
-    box(color,b.x-32,b.y-90,64,90);
+    const r=40*bodyScale(b);
+    box(color,b.x-r,b.y-2*r,r*2,r*2);
     const area=attackArea(b);
     if(area){
       const [back,reach,top,below]=area;
@@ -59,10 +61,16 @@ export function frameData(b){
   const m=b.move;
   if(b.respawn)return 'Respawn';
   if(b.held)return 'Grabbed';
+  if(b.downed)return 'Down '+b.downed+'f';
+  if(b.shieldStun)return 'Shield stun '+b.shieldStun+'f';
+  if(b.parry)return 'Parry '+b.parry+'f';
+  if(b.tech)return 'Tech window '+b.tech+'f';
   if(b.stun)return 'Stun '+b.stun+'f';
   if(b.lag)return 'Recovery '+b.lag+'f';
+  if(m?.type==='dodge')return m.kind+' '+(b.invuln?'invulnerable ':'')+m.t+'/'+m.duration+'f';
+  if(!m&&b.tumble)return (b.meteor?'Meteor ':'Tumble ')+b.tumble+'f';
   if(!m)return b.ledge?'Ledge':b.guarding?'Shield '+Math.ceil(b.shield):b.dash?'Dash':b.floor?'Grounded':'Airborne';
-  const start=m.startup??(m.type==='grab'?5:m.delay);
+  const start=m.startup??(m.type==='grab'?4:m.delay);
   const phase=start==null?m.type:m.t<start?'Startup':attackArea(b)?'Active':'Recovery';
   return phase+' '+m.t+'/'+m.duration+'f';
 }

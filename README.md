@@ -205,7 +205,20 @@ Activating the code keeps existing checkpoints, outfits and records. Achievement
 | Cycle taunt | Q | Num 1 | Num 2 | Num 3 |
 | Taunt | E | Period or Num 4 | Num 5 | Num 6 |
 
-Esc pauses. With the default keys, P also pauses when P4 is inactive, and T taunts for P1 when P3 is inactive. Remapped human controls take priority over these shortcuts. Touch controls operate the first human slot. Down and jump together drop through a perch. Hold a direction while attacking for a stronger charged strike. Grab beats shield. Time a shield just before impact to parry.
+Esc pauses. With the default keys, P also pauses when P4 is inactive, and T taunts for P1 when P3 is inactive. Remapped human controls take priority over these shortcuts. Touch controls operate the first human slot. Down and jump together drop through a perch.
+
+### Combat
+
+- Press **Special with no direction** at full meter to use an Ultimate. Directional specials preserve the meter, including Up + Special for recovery.
+- Each bird has 15 normal attacks. Tap Attack for a neutral hit. Tap a direction with Attack and release before the seventh frame for a tilt. Hold to charge a smash for up to 60 frames. On keyboard, for an up tilt or up smash, press Attack during the first two frames after pressing Jump. On controller use the stick for vertical aim.
+- Double-tap a direction and attack during the dash. Jump and Attack together do a short-hop aerial. In the air, choose neutral, forward, back, up or down. Landing early or late can cancel aerial landing lag. Training displays the move name, power, active frames and hitboxes.
+- Hold Shield, then tap Grab to spot dodge or tap left or right to roll. Tap Shield in the air for a neutral or directional air dodge, once per landing or ledge grab. Repeated dodges shorten protection and increase recovery. Release Shield just before a hit to parry.
+- Hold a direction to influence launch. Tap Shield in the last 10 frames before a hard landing, wall or ceiling impact to tech. Hold sideways for a rolling ground tech. After a missed landing tech, Attack strikes from the ground, Jump hops up, left or right rolls, and Shield gets up in place.
+- From a ledge, press toward the stage to climb, away to drop, Jump to leap, Shield to roll or Attack to strike. Repeated grabs of the ledge before landing reduce protection.
+- Grab a nearby opponent on the ground to beat a shield. Tap Attack to pummel. Hold a direction to throw after the initial hold or pummel lock. Mash to escape.
+- In damage-scaled fights, the last nine connected moves weaken repeats. Hitting a shield counts. A miss leaves the queue unchanged. One cast contributes at most one entry even if multiple hits land.
+
+The combat update uses replay revision 2 and online protocol BF3W-3. All players in a lobby should refresh to the same build. Earlier replays remain stored and need the previous game version to play. Campaign and unlock saves are unchanged.
 
 The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield after unlocking it through Story Keeper or a pack.
 

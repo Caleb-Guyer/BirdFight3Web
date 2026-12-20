@@ -162,8 +162,7 @@ export function setupTraining(book,storage,hooks){
     const bar=$('frameBar');
     bar.hidden=m?.type!=='attack';
     if(bar.hidden)return;
-    // The strike is active from startup through startup + 4 inclusive.
-    const phases=[m.startup,5,m.duration-m.startup-5];
+    const phases=[m.data.startup,m.active,m.duration-m.data.startup-m.active];
     bar.style.gridTemplateColumns=phases.map(n=>n+'fr').join(' ');
     bar.lastElementChild.style.left=m.t*100/m.duration+'%';
     for(let i=0;i<3;i++){
@@ -178,9 +177,11 @@ export function setupTraining(book,storage,hooks){
     note('sessionLine','Total '+g.damage+' · '+g.dps.toFixed(1)+' DPS · '+(g.frozen?'Frozen':g.slow?'35%':'1×')+' · '+g.frames+'f');
     note('stateLine',frameData(p)+'  /  '+frameData(d)+(g.contact?'  ·  '+g.contact:''));
     attackTiming(p.move);
-    const i=p.ult>=100?4:p.last&(DOWN|AIM_DOWN)?3:p.last&(UP|AIM_UP)?2:p.last&(LEFT|RIGHT)?1:0;
+    const i=p.last&(DOWN|AIM_DOWN)?3:p.last&(UP|AIM_UP)?2:p.last&(LEFT|RIGHT)?1:p.ult>=100?4:0;
     const wait=p.cooldown[directions[i].toLowerCase()];
-    note('moveLine',directions[i]+' · '+p.profile.moves[i]+(wait>0?' · '+Math.ceil(wait/p.profile.rate)+'f':''));
+    const move=p.move;
+    if(move?.type==='attack')note('moveLine',move.data.name+' · '+Math.round(100*move.use.scale)+'% power');
+    else note('moveLine',directions[i]+' · '+p.profile.moves[i]+(wait>0?' · '+Math.ceil(wait/p.profile.rate)+'f':''));
     note('freezeButton',g.frozen?'Resume':'Freeze');
     $('stepButton').hidden=!g.frozen;
     $('mission').hidden=!lesson;

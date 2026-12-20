@@ -51,7 +51,8 @@ export class TrainingMatch extends VersusMatch{
   }
   refill(){
     for(const b of this.birds)Object.assign(b,{percent:0,ult:100,shield:60,regen:0,cooldown:{},
-      canRise:true,double:true,slow:0,mark:0,brittle:0});
+      canRise:true,double:true,slow:0,mark:0,brittle:0,airDodge:true,dodgeWait:0,
+      shieldWait:0,dodgeDecay:0,dodgeStale:0,stale:[]});
     this.combo=this.comboDamage=this.block=this.steps=0;
   }
   command(key){
@@ -104,7 +105,7 @@ export class TrainingMatch extends VersusMatch{
     if(this.lesson?.goals.includes(id))this.goals.add(id);
   }
   special(b,o,way){
-    const ult=b.ult>=100,ambush=!!b.hang,warp=!!b.anchor&&!!o.mark,copy=!!b.copy;
+    const ult=b.ult>=100&&way==='neutral'&&!b.noUlt,ambush=!!b.hang,warp=!!b.anchor&&!!o.mark,copy=!!b.copy;
     const fuel=b.resource>=25;
     if(!super.special(b,o,way))return false;
     if(b.id||!this.lesson)return true;
@@ -134,6 +135,7 @@ export class TrainingMatch extends VersusMatch{
   }
   motion(b){
     const old=b.floor,m=b.move;
+    if(b.id&&this.preset===5&&!old&&(b.stun||b.tumble))b.tech=10;
     super.motion(b);
     if(!old&&b.floor){
       if(b.id&&this.preset===5&&b.stun){
@@ -142,9 +144,9 @@ export class TrainingMatch extends VersusMatch{
       if(m?.specialWay&&b.move&&b.move!==m)b.move.specialWay=m.specialWay;
     }
   }
-  hit(b,o,damage,force,angle,type){
-    const m=b.move,marked=o.mark,brittle=o.brittle,old=o.percent,index=this.events.length;
-    super.hit(b,o,damage,force,angle,type);
+  hit(b,o,damage,force,angle,type,source){
+    const m=source?.m||b.move,marked=o.mark,brittle=o.brittle,old=o.percent,index=this.events.length;
+    super.hit(b,o,damage,force,angle,type,source);
     const defense=this.events.slice(index).find(e=>e.kind==='block'||e.kind==='parry');
     if(defense){
       if(o.id===0)this.mark('block');
@@ -182,6 +184,7 @@ export class TrainingMatch extends VersusMatch{
     }
   }
   ko(b){
+    if(this.lesson?.id==='RING_OUT'&&b.id&&b.lastHit?.id===0)this.mark('launch');
     if(this.lesson?.id==='FINAL_PRACTICE'&&b.id&&!this.retry)this.mark('win');
     if(this.lesson&&!b.id)this.retry=true;
     b.stocks=2;

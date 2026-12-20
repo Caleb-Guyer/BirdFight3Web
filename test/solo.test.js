@@ -1,3 +1,4 @@
+import { drive, tilt, jab, special } from './pilot.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {statSync} from 'node:fs';
@@ -69,9 +70,7 @@ test('Pigeon can clear Dead Air using controls and reload at Harbor Lock',()=>{
   j.advanceScene(r);j.advanceScene(r);
   const game=new SoloMatch(r),player=game.birds[0];
   for(let i=0;i<3000&&game.winner===null;i++){
-    const delta=game.target(player).x-player.x,walk=delta>0?RIGHT:LEFT;
-    const approach=Math.abs(delta)>130?walk:i%3?walk|ATTACK:0;
-    game.step(Math.abs(delta)>300&&i%80<10?SPECIAL:approach);
+    game.step(drive(game,player,i));
   }
   assert.equal(game.winner,0);
   j.resolve(r,game);assert.equal(r.part,'post');j.advanceScene(r);
@@ -175,7 +174,7 @@ test('all 23 bonus courses can be cleared with player controls alone',()=>{
       if(pt){
         const dx=pt.x-p.x;
         if(Math.abs(dx)>64)mask=dx>0?RIGHT:LEFT;
-        if(pt.y<p.y-60&&m.ticks%37===0)mask|=UP;
+        if(pt.y<p.y-60&&m.ticks%37<18)mask|=UP;
         // Jump over the split deck on Worldseam.
         if(p.floor&&key==='razorbill'&&Math.abs(dx)>180&&p.x*pt.x<0&&Math.abs(p.x)<350)mask|=UP;
         if(Math.abs(dx)<85&&Math.abs(p.y-pt.y)<110){
@@ -238,18 +237,17 @@ test('protect, survival, battle waves, timed failures and boss triggers resolve 
   phoenix.percent=phoenix.hp-30;ash.step();assert.equal(phoenix.hp-phoenix.percent,100);
   phoenix.percent=phoenix.hp-30;ash.step();assert.equal(phoenix.hp-phoenix.percent,30);
 });
-// Drive a simple attack-and-recover loop through the real input path.
-function playEncounter(m,reach=126){
+// Navigate capture objectives and fight through the same controls as P1.
+function playEncounter(m,style=tilt){
   const player=m.birds[0];
   for(let t=0;t<24000&&m.winner===null;t++){
-    const enemy=m.target(player),p=enemy===m.ghost&&m.targetPoint?m.targetPoint:enemy;
-    const dx=p.x-player.x,dir=dx>0?RIGHT:LEFT;
-    let mask=Math.abs(dx)>reach?dir:t%3?dir|ATTACK|SPECIAL:0;
-    if(Math.abs(dx)>240&&t%99<3)mask|=SPECIAL;
-    if(player.floor&&p.y<player.y-98&&t%36===0)mask=dir|UP;
-    if(!player.floor&&player.y>70)mask=dir|UP|SPECIAL;
-    if(player.floor&&Math.abs(dx)>210&&t%3===0&&
-        Math.min(player.x-player.floor.left,player.floor.right-player.x)<80)mask=dir|UP;
+    const pt=m.targetPoint,dx=pt?pt.x-player.x:0,dir=dx<0?LEFT:RIGHT;
+    let mask;
+    if(pt&&m.objective==='capture'&&Math.abs(dx)>60)mask=dir;
+    else if(pt&&m.objective==='capture'&&Math.abs(m.target(player).x-player.x)>=130)mask=0;
+    else mask=drive(m,player,t,style);
+    if(pt&&pt.y<player.y-90&&t%40<12)mask|=UP;
+    if(pt&&!player.floor&&player.y>70)mask=dir|UP|SPECIAL;
     m.step(mask);
   }
   assert.notEqual(m.winner,null);
@@ -268,7 +266,7 @@ test('play both Adventure routes and all three Episodes through saved victories 
         journal=new Journal(storage);
         assert.equal(journal.status,'saved');
         run=journal.data[route.mode][key].runs[i];
-        const match=playEncounter(new SoloMatch(run,seed),e.enemies.length===3?110:126);
+        const match=playEncounter(new SoloMatch(run,seed),[tilt,jab,special][seed%3]);
         journal.resolve(run,match);
         if(match.winner===0){
           const bonus=route.mode==='episodes'?30:40;
@@ -290,7 +288,7 @@ test('the first 39 Story missions can be cleared on Easy with the initial lead f
     let won=false;
     const run={...spec('story',index,mission.choices[0]),level:'easy'};
     for(let attempt=0;attempt<4&&!won;attempt++){
-      const m=playEncounter(new SoloMatch(run,8+attempt));
+      const m=playEncounter(new SoloMatch(run,8+attempt),[tilt,jab,special][attempt%3]);
       if(m.checkpoint)run.phase=m.phase;
       won=m.winner===0;
     }
@@ -325,9 +323,8 @@ test('play through The Null Rock on Easy, reloading each checkpoint after defeat
     for(let i=0;i<35000&&m.winner===null;i++){
       const marker=m.targetPoint,dx=(marker||m.target(player)).x-player.x;
       const dir=dx>0?RIGHT:LEFT;
-      let input=marker?(Math.abs(dx)>66?dir:0):Math.abs(dx)>130?dir:i%3?dir|ATTACK:0;
-      if(!marker&&(Math.abs(dx)>245&&i%80<5||player.ult>=100))input=SPECIAL;
-      if(player.y>85)input=UP|SPECIAL;
+      let input=marker?(Math.abs(dx)>66?dir:0):drive(m,player,i);
+      if(marker&&player.y>85)input=UP|SPECIAL;
       const previous=m.checkpoint;
       m.step(input);
       if(m.phase===2)echoes.add(m.foes[0].key);

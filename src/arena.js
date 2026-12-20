@@ -1,3 +1,4 @@
+import { normalBox } from './hitboxes.js';
 import { stages } from './catalog.js';
 
 export const battlefield='main-battlefield';
@@ -100,7 +101,7 @@ export class Arena {
       for(const side of [-1,1]){
         const edge=side<0?p.left:p.right;
         if((b.x-edge)*side>19 && (b.x-edge)*side<61 && !this.surface(b.x,p.y)) {
-          b.x=edge+side*35;b.y=p.y+58;b.ledgeSide=side;
+          b.x=edge+side*35;b.y=p.y+58;b.ledgeSide=side;b.edge=p;
           return true;
         }
       }
@@ -202,8 +203,11 @@ export class Arena {
       }
       for(const bank of this.banks)if(bank.hp>0 && b.y>=-bank.h && b.y<72){
         const dx=bank.x-b.x, edge=bank.w/2+32;
-        if(b.move?.type==='attack'&&b.move.t===b.move.startup && dx*b.facing>0 && abs(dx)<edge+106)
-          bank.hp-=b.profile.power*2;
+        if(b.move?.type==='attack'&&b.move.t===b.move.startup){
+          const box=normalBox(b);
+          if(abs(bank.x-box.x)<bank.w/2+box.w&&abs(bank.h/2+box.y)<bank.h/2+box.h)
+            bank.hp-=b.profile.power*2;
+        }
         if(abs(dx)<edge){
           if(b.stun||['rush','slide','drive'].includes(b.move?.type))bank.hp=0;
           else if(bank.hp>0){b.x=bank.x-edge*(Math.sign(dx)||1);b.vx=0;}
@@ -223,7 +227,7 @@ export class Arena {
     if(b.shock||b.invuln||b.guarding)return;
     if(b.flockGuard)dmg*=b.flockGuard;
     b.shock=52;b.stun=18;b.percent+=dmg;b.flash=6;b.vy=vy;b.vx+=Math.sign(b.x||1)*4;b.floor=null;
-    b.move=null; b.jump=b.dash=b.hang=0;
+    b.move=b.hopMove=null;b.jump=b.dash=b.hang=b.downed=b.tumble=b.meteor=0;
     game.emit('hit',b,{dealt:dmg,speed:13,dir:Math.sign(b.x)});
   }
 }

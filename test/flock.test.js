@@ -1,3 +1,4 @@
+import { drive, tilt, jab, special } from './pilot.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {statSync} from 'node:fs';
@@ -152,8 +153,8 @@ test('a timeout, death or ring-out ends the run even with a living ally and neve
   assert.equal(r.part,'lost');assert.equal(r.health,0);
 });
 
-test('full seeded runs survive reloads and beat all three guardians with in-memory CPU input',()=>{
-  for(const [seed,title,score] of [[8,'Titan Pelican',1731],[15,'Ashen Phoenix',1687],[23,'Carrion Regent',1654]]){
+test('full seeded runs survive reloads and beat all three guardians with in-memory controls',()=>{
+  for(const [seed,title,score,style] of [[8,'Titan Pelican',1720,tilt],[15,'Ashen Phoenix',1693,jab],[23,'Carrion Regent',1735,special]]){
     const disk=memory();let j=new Journal(disk);j.startFlock('pigeon',seed);
     const prev=structuredClone(j.data);
     for(const route of ['elite','safe','safe','rest','safe','elite','safe','boss']){
@@ -169,7 +170,7 @@ test('full seeded runs survive reloads and beat all three guardians with in-memo
             assert.ok(statSync('assets/'+file).size>0);
           }
         }
-        for(let frame=0;frame<10000&&m.winner===null;frame++)m.step(m.cpu(b,m.target(b)));
+        for(let frame=0;frame<10000&&m.winner===null;frame++)m.step(drive(m,b,frame,style));
         assert.equal(m.winner,0);return m;
       }
       const a=play(15),b=play(999);

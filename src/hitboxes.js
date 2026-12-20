@@ -1,0 +1,18 @@
+// Coordinates use the midpoint between a fighter's feet and half-extents.
+// Keep collision, stage interactions and Training overlays in the same space.
+export function bodyScale(b){
+  return (b.size||1)*({pelican:1.20,goose:1.16,kiwi:1.08}[b.key]||1);
+}
+export function normalBox(b,m=b.move){
+  const s=bodyScale(b),p=m.data;
+  return {x:b.x+p.x*b.facing*s,y:b.y+(p.y-40)*s,
+    w:p.width*s*(1+.16*m.charge),h:p.height*s*(1+.12*m.charge)};
+}
+export function grabBox(b){
+  const s=bodyScale(b);
+  return {x:b.x+26*b.facing*s,y:b.y-40*s,w:50*s,h:44*s};
+}
+export function overlaps(box,o){
+  const r=40*bodyScale(o);
+  return Math.abs(o.x-box.x)<=box.w+r&&Math.abs(o.y-r-box.y)<=box.h+r;
+}

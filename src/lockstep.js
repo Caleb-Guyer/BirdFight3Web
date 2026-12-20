@@ -4,12 +4,21 @@ export const delay=8,checkEvery=120;
 import {AIM_UP,AIM_DOWN,CYCLE} from './match.js';
 const allowed=383|AIM_UP|AIM_DOWN|CYCLE;
 const maskOK=n=>Number.isInteger(n)&&n>=0&&n<=allowed&&(n&~allowed)===0;
-const checkKeys=['x','y','vx','vy','stocks','percent','ult','shield','stun','respawn','facing','invuln','held'];
+const checkKeys=['x','y','vx','vy','stocks','percent','ult','shield','stun','respawn','facing','invuln','held',
+  'dodgeWait','dodgeStale','dodgeDecay','airDodge','tumble','tech','meteor','downed','locks','regrab',
+  'parry','guarding','shieldStun','shieldWait','shieldHold','lag','jump','dash','ledge','ledgeLock','regrabs',
+  'buffer','bufferTime','bufferMask','double','canRise','ambush'];
 export function stateCheck(game){
   // A diagnostic, not an authentication mechanism. Quantize fractional
   // values to tolerate harmless cross-engine floating point differences.
-  const actor=b=>[...checkKeys.map(k=>Math.round(b[k]*1000)),b.move?.type,b.move?.t,b.last];
-  const obj=o=>[o.id,o.kind,Math.round(o.x*100),Math.round(o.y*100),o.life];
+  const use=u=>u&&[u.name,Math.round(u.scale*1000),u.committed];
+  const actor=b=>{
+    const m=b.move;
+    return [checkKeys.map(k=>Math.round(b[k]*1000)),b.last,b.lock,b.hopMove,b.shortHop,b.ledgeAction,b.ledgeDelay,
+      b.stale,use(b.cast),Object.keys(b.cooldown).sort().map(k=>[k,Math.round(b.cooldown[k]*1000)]),
+      m&&[m.type,m.t,m.kind,m.variant,m.way,m.charge,m.targets,m.lock,m.hit,use(m.use)]];
+  };
+  const obj=o=>[o.id,o.kind,Math.round(o.x*100),Math.round(o.y*100),o.life,use(o.use)];
   return JSON.stringify([game.seed,game.ticks,game.time,game.freeze,game.winner,game.birds.map(actor),
     game.stats,game.shots.map(obj),game.objects.map(obj),game.items.map(obj),game.crows.map(obj)]);
 }

@@ -1,3 +1,5 @@
+import { normalActive } from './combat.js';
+import { positionHeld } from './grabs.js';
 import { Match, fighter, clamp, LEFT, RIGHT, UP, DOWN, ATTACK, SPECIAL } from './match.js';
 import { effects } from './moves.js';
 import { birds } from './catalog.js';
@@ -186,14 +188,14 @@ export class SoloMatch extends Match {
     super.ko(b);
     if(!b.stocks)b.respawn=Infinity;
   }
-  hit(b,o,damage,force,angle,type){
+  hit(b,o,damage,force,angle,type,source){
     if(o===this.ghost||b.side===o.side)return;
     if(b.rage)damage*=1.35;
     if(b.sizeTime&&b.size>1){damage*=1.18;force*=1.2;}
     if(this.e.finale==='united'&&o.boss&&b.id)force*=.52;
     if(!this.daily&&this.e.mutator==='rage-frenzy')damage*=1+.38*b.percent/b.hp;
     const before=o.percent;
-    super.hit(b,o,damage,force*(o.boss?.75:.91),angle,type);
+    super.hit(b,o,damage,force*(o.boss?.75:.91),angle,type,source);
     this.stats[b.id].damage+=Math.max(0,Math.round(o.percent-before));
   }
   announce(text){this.emit('call',this.birds[0],text);}
@@ -359,7 +361,7 @@ export class SoloMatch extends Match {
     const user=this.birds[0],m=this.targetPoint,n=this.count;
     if(active(user)&&m){
       const near=distance(user,m)<(m.action==='hit'?165:125);
-      const hit=user.move?.type==='attack'&&user.move.t>=user.move.startup&&user.move.t<user.move.startup+5;
+      const hit=normalActive(user.move);
       const dir=mask&DOWN?3:mask&UP?2:mask&(LEFT|RIGHT)?1:0;
       let done=false;
       switch(m.action){
@@ -521,10 +523,10 @@ export class SoloMatch extends Match {
     for(const b of live){
       if(b.held){
         const captor=this.target(b);
-        b.x=captor.x+captor.facing*68;b.y=captor.y-8;b.vx=b.vy=0;b.floor=null;
+        positionHeld(captor,b);
       }
-      if(!b.floor||b.held||b.side&&coreLocked)continue;
-      for(const o of live)if(o.id>b.id&&o.floor===b.floor&&!o.held&&!(coreLocked&&o.side)){
+      if(!b.floor||b.held||b.move?.kind==='roll'||b.side&&coreLocked)continue;
+      for(const o of live)if(o.id>b.id&&o.floor===b.floor&&!o.held&&o.move?.kind!=='roll'&&!(coreLocked&&o.side)){
         const overlap=(b.side===o.side?43:61)-abs(b.x-o.x);
         if(overlap>0){
           const amount=(Math.sign(b.x-o.x)||-1)*overlap*.5;b.x+=amount;o.x-=amount;
@@ -537,6 +539,9 @@ export class SoloMatch extends Match {
       const o=this.target(b);
       if(o===this.ghost)continue;
       this.strike(b,o,strikes);
+      if(b.move?.type==='attack')for(const other of live){
+        if(other!==o&&other.side!==b.side)this.strike(b,other,strikes);
+      }
       if(held(b.move)&&o.held){b.lock=o.id;o.lock=b.id;}
     }
     for(const strike of strikes)this.hit(...strike);

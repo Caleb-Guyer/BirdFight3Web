@@ -1,3 +1,6 @@
+import { normalBox } from './hitboxes.js';
+import { normalActive } from './combat.js';
+import { shieldScale } from './defense.js';
 import {trainingArt} from './training-art.js';
 import { clamp } from './match.js';
 import { soloHud,soloWorld } from './solo-art.js';
@@ -173,10 +176,23 @@ function drawBird(c,b,img,t,mode,outfit) {
   if(['rush','slide','drive'].includes(kind)) row=6;
   if(['rise','rocket','lift'].includes(kind)) row=7;
   if(['fall','flop','sovereign','plunge'].includes(kind))row=5;
-  const frame=row===3?clamp(Math.floor(move.t*.51),0,7):Math.floor(t/(row===0?6:2.5))%8;
+  if(kind==='dodge')row=move.kind==='air'?2:8;
+  if(b.downed||b.tumble)row=4;
+  const frame=kind==='attack'?Math.min(7,Math.floor(8*move.t/move.duration)):
+    row===3?clamp(Math.floor(move.t*.51),0,7):Math.floor(t/(row===0?6:2.5))%8;
   const height=outfit?.key==='NULL_ROCK_VULTURE'?51*(b.size||1):40;
   c.save(); c.translate(b.x,b.y-height);
-  if(b.invuln && !kind && t%8<4) c.globalAlpha=.54;
+  if(b.invuln&&(!kind||kind==='dodge')&&t%8<4)c.globalAlpha=.54;
+  if(kind==='dodge'){
+    const phase=move.t/move.duration;
+    if(move.kind==='roll')c.rotate(move.x*tau*phase);
+    else if(move.kind==='spot'){c.translate(0,21*Math.sin(phase*Math.PI));c.scale(1,.72);}
+    else c.rotate(.52*b.facing*Math.sin(phase*Math.PI));
+    if(b.invuln){c.globalAlpha=.6;ring(c,0,0,60,4,'#a4f3ff');}
+  }
+  if(b.downed){c.translate(0,12);c.rotate(b.facing*1.4);}
+  else if(b.tumble)c.rotate(b.facing*(b.tumble%24)*tau/24);
+  if(kind==='attack'&&move.variant==='BACK_AIR')c.scale(-1,1);
   if(b.flash>2)c.filter='brightness(2.1) saturate(.25)';
   if(kind==='taunt'){
     const q= Math.sin(move.t*Math.PI/44);
@@ -196,24 +212,28 @@ function drawBird(c,b,img,t,mode,outfit) {
     c.drawImage(img,frame*n,row*n,n,n,-160,-160,320,320);
   }
   c.restore();
-  if(b.guarding) {
-    circle(c,b.parry?'#fffbd988':'#7fddff4d',b.x,b.y-40,64);
-    ring(c,b.x,b.y-40,64,3,b.parry?gold:'#e8ffff');
-    c.beginPath();c.arc(b.x,b.y-40,68,-Math.PI/2,-Math.PI/2+tau*b.shield/60);
+  if(b.guarding||b.parry) {
+    const r=b.parry?68:64*shieldScale(b)*(b.size||1);
+    circle(c,b.parry?'#fffbd988':'#7fddff4d',b.x,b.y-40,r);
+    ring(c,b.x,b.y-40,r,3,b.parry?gold:'#e8ffff');
+    c.beginPath();c.arc(b.x,b.y-40,r+4,-Math.PI/2,-Math.PI/2+tau*b.shield/60);
     c.strokeStyle=b.shield<17?'#ff6b39':hot[b.side];c.lineWidth=5;c.stroke();
   }
   if(kind==='charge'||kind==='windup'||kind==='focus') {
-    const q=move.t/move.duration;
+    const q=kind==='windup'?Math.max(0,(move.t-5)/60):move.t/move.duration;
     c.fillStyle=ink;c.fillRect(b.x-44,b.y-106,88,10);
     c.fillStyle=gold;c.fillRect(b.x-42,b.y-104,84*q,6);
     for(let i=0;i<6;i++)circle(c,gold,b.x+Math.cos(t*.16+i*tau/6)*(85-28*q),b.y-40+Math.sin(t*.16+i*tau/6)*(65-16*q),2+q*3);
   }
-  if(kind==='attack' && move.t>=move.startup-2 && move.t<move.startup+8) {
-    c.save(); c.translate(b.x,b.y-41);c.scale(b.facing,1);
-    c.rotate((move.way==='up'?-1.3:move.way==='down'?.7:0)+(move.t-move.startup)*.12);
-    c.beginPath();c.arc(23,0,109,-.99,.85);c.quadraticCurveTo(163,7,82,-91);
-    c.fillStyle=b.id?'#93edfff0':'#ffe26fe8'; c.fill();
-    c.strokeStyle=white;c.lineWidth=3;c.stroke();c.restore();
+  if(normalActive(move)){
+    const {x,y,w,h}=normalBox(b),phase=(move.t-move.startup+.5)/move.active;
+    const radial=['DOWN_SMASH','NEUTRAL_AIR','GETUP_ATTACK'].includes(move.variant);
+    const angle=move.way==='up'?-Math.PI/2:move.way==='down'?Math.PI/2:move.variant==='BACK_AIR'?Math.PI:0;
+    c.save();c.translate(x,y);c.scale(w*b.facing/110,h/110);c.rotate(angle+(phase-.5)*(radial?tau:1));
+    c.beginPath();c.arc(0,0,108,-1,1);c.quadraticCurveTo(125,0,58,-91);
+    c.fillStyle=b.id?'#93edfff0':'#ffe26fe8';c.fill();c.strokeStyle=white;c.lineWidth=3;c.stroke();
+    if(radial){c.rotate(Math.PI);c.beginPath();c.arc(0,0,98,-1.3,.7);c.lineWidth=9;c.stroke();}
+    c.restore();
   }
   if(kind==='aim') {
     ring(c,move.x,move.y-18,118,5,'#f6442f');ring(c,move.x,move.y-18,60,4,gold);

@@ -1,10 +1,11 @@
+import { positionHeld } from './grabs.js';
 import {Match,fighter,clamp,HZ} from './match.js';
 import {applyBuffs,takeItem,tickBuffs,tickCrows,useVine} from './powerups.js';
 import {effects} from './moves.js';
 import {bout,mutators,entrantName,teamName,seriesScore} from './battles.js';
 
 const holding=b=>['hold','carry'].includes(b?.move?.type);
-const heavy=b=>['rush','slide','fall','flop','sovereign','throw'].includes(b.move?.type);
+const heavy=b=>['rush','slide','fall','flop','sovereign','throw','dodge'].includes(b.move?.type);
 const common=['Health','Speed','Rage','Shrink','Overcharge','Titan'];
 const special={city:'Neon',skycliffs:'Thermal','vibrant-jungle':'Vine'};
 
@@ -111,10 +112,10 @@ export class VersusMatch extends Match{
     });
     tickCrows(this);
   }
-  hit(b,o,damage,force,angle,type){
+  hit(b,o,damage,force,angle,type,source){
     if(!this.canHit(b,o))return;
     const before=o.percent;
-    super.hit(b,o,damage*this.rules.damage/100,force*this.rules.launch/100,angle,type);
+    super.hit(b,o,damage*this.rules.damage/100,force*this.rules.launch/100,angle,type,source);
     this.stats[b.id].damage+=Math.max(0,Math.round(o.percent-before));
   }
   ko(b){
@@ -150,7 +151,7 @@ export class VersusMatch extends Match{
       if(b.held){
         const captor=this.birds[b.lock];
         if(!holding(captor)){b.held=0;continue;}
-        b.x=captor.x+captor.facing*68;b.y=captor.y-8;b.vx=b.vy=0;b.floor=null;
+        positionHeld(captor,b);
       }
       for(const o of active)if(o.id>b.id&&!o.held&&!b.held&&b.floor&&b.floor===o.floor&&!heavy(b)&&!heavy(o)){
         const push=Math.max(0,63-Math.abs(b.x-o.x))*.5*(Math.sign(b.x-o.x)||-1);

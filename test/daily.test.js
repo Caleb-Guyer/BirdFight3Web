@@ -1,3 +1,4 @@
+import { drive } from './pilot.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {statSync} from 'node:fs';
@@ -90,13 +91,13 @@ test('all 14 templates, 11 twists, six rule sets, 23 fighters and 21 main stages
   assert.deepEqual([templates.length,twists.size,rules.size,maps.size],[14,11,6,21]);
   assert.deepEqual(profiles,original);
 });
-test('CPU input beats a full daily through reloads, pays each win and awards the bonus just once',()=>{
+test('Simulated controls beat a full daily through reloads, pays each win and awards the bonus just once',()=>{
   const disk=memory();let j=new Journal(disk);j.startDaily('pigeon',date);
   const payouts=[];
   for(let i=0;i<5;i++){
     j=new Journal(disk);
     const r=j.data.daily.run,m=new SoloMatch(r),player=m.birds[0];player.cpu=9;
-    for(let frame=0;frame<16000&&m.winner===null;frame++)m.step(player.stocks?m.cpu(player,m.target(player)):0);
+    for(let frame=0;frame<16000&&m.winner===null;frame++)m.step(player.stocks?drive(m,player,frame):0);
     assert.equal(m.winner,0);j.resolve(r,m);payouts.push(m.coinsWon);
     const saved=disk.value;j.resolve(r,m);assert.equal(disk.value,saved);
     assert.equal(j.data.daily.days[date].best,i+1);

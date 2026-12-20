@@ -1,3 +1,4 @@
+import { drive, jab } from './pilot.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {birds,stages} from '../src/catalog.js';
@@ -33,7 +34,7 @@ function train(g,i){
  if(i===14){use(g,DOWN,1,2);use(g,RIGHT);}
  if(i===15){use(g,DOWN);use(g,0,1,18);use(g,RIGHT);}
  if(i===24){use(g,DOWN);use(g,RIGHT);}
- if(i===26){use(g,DOWN);use(g);use(g,RIGHT,47);}
+ if(i===26){use(g,DOWN);use(g);steps(g,RIGHT,4);use(g,RIGHT,47);}
 }
 
 test('the eight fundamentals can be cleared through normal input',()=>{
@@ -45,11 +46,10 @@ test('the eight fundamentals can be cleared through normal input',()=>{
   steps(damage,RIGHT,9);steps(damage,RIGHT|ATTACK,40);steps(damage,0,60);
   steps(ring,RIGHT|ATTACK,38);steps(ring,0,110);
   for(let t=0;t<165;t++)recover.step(t===0?RIGHT|UP:t===14?RIGHT|UP|SPECIAL:RIGHT);
-  steps(block,DOWN,7);steps(block,RIGHT,3);steps(block,GRAB);steps(block,0,47);
+  steps(block,DOWN,7);steps(block,RIGHT,3);steps(block,GRAB);steps(block,RIGHT,47);
   train(directions,5);use(ultimate);
   for(let n=0;n<600&&!final.complete;n++){
-    const dx=final.birds[1].x-final.birds[0].x,dir=dx<0?LEFT:RIGHT;
-    final.step(n%41===0?SPECIAL|dir:Math.abs(dx)>105?dir:0);
+    final.step(drive(final,final.birds[0],n,jab));
   }
   for(const g of sessions)assert.ok(g.complete,g.lesson.title+' '+[...g.goals]);
 });
@@ -101,7 +101,7 @@ test('startup, active range and combo timeout follow combat ticks',()=>{
   const [p,d]=g.birds;
   g.step(ATTACK);
   assert.match(frameData(p),/Startup/);assert.equal(attackArea(p),null);
-  steps(g,0,p.move.startup);assert.deepEqual(attackArea(p),[28,112,97,68]);
+  steps(g,0,p.move.startup);assert.deepEqual(attackArea(p),[91,129,117,35]);
   g.hit(p,d,10,6,-.5,'attack');g.hit(p,d,10,6,-.5,'attack');
   assert.equal(g.combo,2);assert.equal(g.comboDamage,g.damage);
   steps(g,0,100);assert.equal(g.combo,0);assert.ok(g.damage>0);
