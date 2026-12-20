@@ -41,7 +41,7 @@ const descriptions={
   relay:'The winner stays in. Each bout starts at full strength.',
   best:'Both squads rotate after every bout. Win a majority of the bouts to take the match.'
 };
-function details(r){
+export function details(r){
   return summary(r)+'  •  '+(r.items?'Items every '+r.interval+'s':'No items')+'  •  Hazards '+(r.hazards?'on':'off')+
     '  •  Ultimates '+(r.ultimates?'on':'off')+'  •  '+r.damage+'% damage  •  '+r.launch+'% launch'+
     (r.wins>1?'  •  First to '+r.wins:'')+(r.mutators?'  •  Random mutator':'');
@@ -98,6 +98,9 @@ export function setupBattles(book,api){
   }
   function applyPreset(i){
     config.preset=i;
+    if(config.online){
+      config.online(i);return;
+    }
     if(config.mode==='battle'){
       prefs.selected=i;
       const r=rulesFor(prefs);
@@ -197,6 +200,7 @@ export function setupBattles(book,api){
     return wrap;
   }
   function setup(){
+    if(config.online){lab.close();return;}
     page=config.mode;view='setup';
     const {mode,slots,format,preset}=config,squad=mode==='squad',bracket=mode==='bracket';
     const r={...rulesFor(prefs,preset)};if(mode!=='battle')r.wins=1;
@@ -262,7 +266,7 @@ export function setupBattles(book,api){
       'Double launch force with 150% damage.'
     ];
     for(const [i,r] of [...presets,...prefs.slots].entries()){
-      const custom=i>=5,event=config.mode!=='battle';
+      const custom=i>=5,event=!config.online&&config.mode!=='battle';
       const use=btn('Use rules',()=>{
         if(event&&!custom&&i>=3){
           editRules(0,i);return;
@@ -277,8 +281,8 @@ export function setupBattles(book,api){
         el('h3','',r.name),el('strong','',summary(r)),note(copy[i]||details(r).split('  •  ').slice(1).join('  •  ')),actions);
       tile.dataset.selected=config.preset===i;grid.append(tile);
     }
-    render(title('Wild Rules','Rulesets  /  '+modes[returnTo],back(setup),btn('Build-a-Brawl',()=>editRules(Math.max(0,config.preset-5),config.preset),'labBtn goldBtn','buildRules')),
-      note(config.mode==='battle'?'Choose a preset or save your own rules in one of three slots.':
+    render(title(config.online?'Match rules':'Wild Rules',config.online?'Online  /  Host settings':'Rulesets  /  '+modes[returnTo],back(setup),btn('Build-a-Brawl',()=>editRules(Math.max(0,config.preset-5),config.preset),'labBtn goldBtn','buildRules')),
+      note(config.online?'Changes apply to everyone in this lobby. Each player must ready up again.':config.mode==='battle'?'Choose a preset or save your own rules in one of three slots.':
         'Each bout is a single match. Use a custom slot for Stamina or Launchstorm.'),grid);
   }
   function editRules(slot,source){
@@ -420,5 +424,11 @@ export function setupBattles(book,api){
     else if(['fighter','replace','rules'].includes(view)){e.preventDefault();setup();}
   });
   refresh();
-  return {open,board,refresh,setup(){config=drafts.battle??=fresh('battle');setup();}};
+  lab.addEventListener('close',()=>{$('battleTabs').hidden=false;});
+  function network(preset,online){
+    config={mode:'online',preset,online};
+    $('battleTabs').hidden=true;
+    rulesHub();
+  }
+  return {open,board,refresh,network,setup(){config=drafts.battle??=fresh('battle');setup();}};
 }

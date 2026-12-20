@@ -84,6 +84,20 @@ Build-a-Brawl saves three named custom rulesets. Set 1–5 stocks, 50–500 HP i
 
 The browser saves one active series, squad and bracket separately. A green dot marks an unfinished run. Reopen its tab to continue. Leaving during a bout restarts that bout. A human win earns 60–80 Bird Coins according to player count plus 20 for a series round. A human squad champion earns another 190 or 250 coins. A human bracket champion earns another 155, 235 or 395.
 
+## Online multiplayer
+
+Choose **Online** on the Versus screen. The host selects **Create lobby** and shares the lobby code or **Copy invite link** with up to three friends. Guests open the link and select **Join lobby**, or paste the code or link into Online. Share the invitation privately. Anyone with the code can join an open slot.
+
+- Each player picks a bird and skin from their own collection. Anyone can vote for a stage or a random pool. Each vote gets one chance in the draw. If nobody votes, the host's random pool applies. A guest's stage choice is available for that match only.
+- The host can switch between free-for-all and two teams and use **Match rules** for every Versus preset, the three custom slots and Build-a-Brawl. Changing the rules clears everyone's ready status. All seats are human online. CPU difficulty applies to local play.
+- Everyone selects **Ready up**. The host selects **Start match**. The five-second countdown waits for every device to finish loading. Any player can cancel before the fight starts.
+- Use the P1 keyboard controls or touch on your own device, including when you are P2, P3 or P4. Keep the game visible. Esc opens a leave prompt. Online fights keep running while that prompt is open.
+- Both sides must agree on the result before local achievements and Bird Coins are counted. The host can continue a series or return everyone to the lobby. An interrupted fight ends without a payout. If someone leaves, the other players return to the lobby. Closing the host ends the session. Online sessions are temporary and leave local series saves intact.
+
+The browser edition uses [PeerJS](https://peerjs.com/client/getting-started) for WebRTC data channels and public PeerServer signaling. The invite code is carried in the URL fragment. A connection starts only when you create or join. Network addresses can be visible to other participants and connection services. Browser peers exchange lobby settings, fighter choices, input frames and simulation checks. Your save file stays on your device. The host distributes the seed and input bundles with the desktop internet mode's eight-tick delay at 60 Hz. All browsers run the simulation and compare state every 120 ticks and at each finish.
+
+Online play connects web players. Desktop TCP clients use a different protocol. If a connection times out, check the code, reload the same game version on all devices, and try a network that allows WebRTC. The public signaling and relay services can experience downtime.
+
 ## Controls
 
 | Action | P1 | P2 | P3 | P4 |
@@ -115,10 +129,10 @@ This standalone JavaScript and Canvas edition uses the desktop fighter stats, ar
 
 Each fighter has four directional specials and an ultimate. The simulation runs at 60 Hz independently of rendering. Combat, move timing, the camera, CPU and stage hazards are browser adaptations. Most backgrounds are snapshots of the desktop artwork with interactive elements drawn over them. Story, Boss Rush and Classic layouts can also be played individually as versus matches.
 
-Campaigns use the desktop scripts, routes and encounter data. Illustrated panels with dialogue and music stand in for animated scenes. The web version adapts encounter balance, boss behavior, bonus objectives and item drops to this combat engine. Classic continues keep their web score penalty and are free. The shop uses in-game coins only. Controllers, online play and replay import are outside this edition.
+Campaigns use the desktop scripts, routes and encounter data. Illustrated panels with dialogue and music stand in for animated scenes. The web version adapts encounter balance, boss behavior, bonus objectives and item drops to this combat engine. Classic continues keep their web score penalty and are free. The shop uses in-game coins only. Gamepads and desktop replay import are outside this edition.
 
 ## Development
 
-Use Node.js 22 or newer. Run `npm start` and open [the local site](http://127.0.0.1:8080/BirdFight3Web/). No installation or compilation is needed for gameplay. Run `npm test` for the in-memory simulation suite. The GitHub Actions workflow runs browser checks on an isolated headless Linux runner before deploying static assets from main to GitHub Pages.
+Use Node.js 22 or newer. Run `npm start` and open [the local site](http://127.0.0.1:8080/BirdFight3Web/). No installation or compilation is needed for gameplay. Run `npm test` for the in-memory simulation suite. GitHub Actions runs browser checks on isolated headless Linux runners before deploying static assets to GitHub Pages. The online check uses separate Chrome processes and the public signaling service. Increment the protocol in `src/online.js` when changing simulation behavior, balance or network messages.
 
 [Asset credits](CREDITS.md) · [MIT license](LICENSE)

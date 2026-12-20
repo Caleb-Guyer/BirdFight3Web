@@ -1,5 +1,6 @@
 import { VersusMatch } from './versus-match.js';
 import { setupBattles } from './battle-ui.js';
+import { setupOnline } from './online-ui.js';
 import { fighterSlot, rulesFor, checkpointed, standings, seriesScore } from './battles.js';
 import { HZ, LEFT, RIGHT, UP, DOWN, GRAB, ATTACK, SPECIAL, TAUNT } from './match.js';
 import { Renderer, splash } from './graphics.js';
@@ -108,21 +109,30 @@ function frame(now) {
     }
     const frozen=game.freeze>0;
     const checkpoint=game.checkpoint;
-    game.step(...bindings.map((_,i)=>frozen?0:read(i)));
+    if(game.online){
+      const masks=online.next(()=>read(0));
+      if(!masks){accumulator=Math.min(accumulator+1,4);break;}
+      game.step(...masks);
+    }else game.step(...bindings.map((_,i)=>frozen?0:read(i)));
     if(game.solo&&game.checkpoint!==checkpoint)solo.checkpoint(game);
-    if(!frozen&&game.ticks%90===0&&game.winner===null)book.flush(game);
+    if(!game.online&&!frozen&&game.ticks%90===0&&game.winner===null)book.flush(game);
     for(const event of game.events) {
       renderer.effect(event);
       sound(event.kind==='hit'&&event.detail.speed<13?'light':event.kind);
     }
+    if(game.online){
+      const current=game;
+      online.afterStep(game);
+      if(game!==current)return;
+    }
     if(game.winner!==null)break;
   }
   renderer.draw(game,elapsed,countdown);
-  if(game.winner!==null) {panel('over');return;}
+  if(game.winner!==null) {if(!game.online)panel('over');return;}
   frameHandle=requestAnimationFrame(frame);
 }
 function start() {
-  if(state!=='home'||!renderer||$('pick').open||$('battleLab').open||!playable(selection.pair,selection.stage))return;
+  if(state!=='home'||!renderer||$('net').open||$('pick').open||$('battleLab').open||!playable(selection.pair,selection.stage))return;
   if(guide.open)guide.close();
   const rules=rulesFor(book.data.versus);
   if(rules.wins>1&&book.data.versus.runs.battle){lab.open('battle');return;}
@@ -132,7 +142,9 @@ function start() {
   beginMatch();
 }
 function beginMatch(){
-  bindings[0].KeyT=game.slots?.[2]?.cpu===0?0:TAUNT;
+  bindings[0].KeyT=!game.online&&game.slots?.[2]?.cpu===0?0:TAUNT;
+  $('pauseButton').setAttribute('aria-label',game.online?'Leave online fight':'Pause match');
+  $('pauseButton').querySelector('use').setAttribute('href',game.online?'#x':'#pause');
   touchPlayer=game.slots?.findIndex(s=>!s.cpu)??0;
   if(!game.solo){
     renderer.images.names=game.names;
@@ -143,7 +155,7 @@ function beginMatch(){
   $('battle').hidden=false; $('home').hidden=true; $('overlay').hidden=true;
   $('tools').hidden=false; $('touch').hidden=touchPlayer<0;
   renderer.resize();renderer.reset();
-  countdown=game.solo?110:164;
+  countdown=game.online?0:game.solo?110:164;
   if(music.hasAttribute('src'))music.currentTime=0;
   game.startCoins=book.data.coins;
   sound('click');
@@ -161,7 +173,11 @@ function panel(next) {
   state=next;clearInput();audioState();
   $('overlay').hidden=false; $('tools').hidden=true; $('touch').hidden=true;
   const over=next==='over';
-  if(!over||game.duel)book.flush(game);
+  $('resume').disabled=false;
+  if(game.online){
+    // Only verified, completed rounds count. The network series is ephemeral.
+    if(over&&book.collect(game,true))book.save();
+  }else if(!over||game.duel)book.flush(game);
   else if(!game.solo)book.versus(game);
   $('resume').textContent=over?'Rematch':'Resume';
   $('menu').textContent='Main menu';
@@ -206,7 +222,7 @@ function back(board=false){
     return;
   }
   const {run}=game;
-  const setup=advanced&&!checkpointed(run);
+  const setup=advanced&&!game.online&&!checkpointed(run);
   state='home';game=null;clearInput();audioState();
   $('battle').hidden=true;$('overlay').hidden=true;$('home').hidden=false;
   updateMenu();splash($('burst'));sound('click');
@@ -216,6 +232,7 @@ function back(board=false){
   else if(setup)lab.setup();
 }
 function togglePause() {
+  if(game?.online){clearInput();online.ask();return;}
   if(state==='play')panel('pause');
   else if(state==='pause')play();
 }
@@ -229,6 +246,7 @@ $('nextMode').onclick=()=>select(1);
 $('fight').onclick=start;
 $('pauseButton').onclick=togglePause;
 $('resume').onclick=()=>{
+  if(game.online){online.advance();return;}
   if(state!=='over'){play();return;}
   if(game.solo){leaveMatch();solo.present();return;}
   if(checkpointed(game.run)){back(true);return;}
@@ -236,10 +254,11 @@ $('resume').onclick=()=>{
   beginMatch();
 };
 $('retry').onclick=()=>{
+  if(game.online){online.lobby();return;}
   if(game.solo){leaveMatch();solo.present();}
   else{game=new VersusMatch(game.run);beginMatch();}
 };
-$('menu').onclick=()=>back();
+$('menu').onclick=()=>game.online?online.ask():back();
 $('closeGuide').onclick=()=>guide.close();
 guide.addEventListener('click',event=>{
   if(event.target!==guide)return;
@@ -271,7 +290,7 @@ document.addEventListener('fullscreenchange',()=>{
   icon('.zoom',full?'small':'full',full?'Exit full screen':'Full screen');resize();
 });
 window.addEventListener('keydown',event=>{
-  if($('battleLab').open||guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
+  if($('net').open||$('confirmExit').open||$('battleLab').open||guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
   if(state==='solo'){solo.keys(event);return;}
   if(state==='home'){
@@ -283,10 +302,10 @@ window.addEventListener('keydown',event=>{
     }
     return;
   }
-  if(code==='Escape'||code==='KeyP'&&game.slots?.[3]?.cpu!==0){
+  if(code==='Escape'||code==='KeyP'&&(game.online||game.slots?.[3]?.cpu!==0)){
     event.preventDefault();
     if(!event.repeat) {
-      if(state==='over')back();
+      if(state==='over'&&!game.online)back();
       else togglePause();
     }
     return;
@@ -315,10 +334,10 @@ for(const btn of document.querySelectorAll('[data-key]')){
 }
 function blurred(){
   clearInput();
-  if(state==='play')panel('pause');
+  if(state==='play'&&!game.online)panel('pause');
 }
 window.addEventListener('blur',blurred);
-window.addEventListener('pagehide',()=>{if(game&&state==='play')book.flush(game);});
+window.addEventListener('pagehide',()=>{if(game&&!game.online&&state==='play')book.flush(game);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)blurred();});
 window.addEventListener('resize',resize);
 window.addEventListener('pageshow',resize);
@@ -437,6 +456,37 @@ const lab=setupBattles(book,{
     renderer=new Renderer($('arena'),images);
     $('battleLab').close();
     beginMatch();
+  }
+});
+const online=setupOnline(book,lab,{
+  click:()=>sound('click'),
+  async load(run,index){
+    const next=new VersusMatch(run);
+    next.online=true;next.localSlot=index;
+    const outfits=next.slots.map(s=>byKey.get(s.skin)||null);
+    const images=await versusImages(next.keys,outfits,next.arena.key);
+    return {next,images};
+  },
+  play({next,images}){
+    generation++;advanced=false;game=next;
+    renderer=new Renderer($('arena'),images);
+    beginMatch();sound('start');
+  },
+  result(host,done){
+    panel('over');
+    $('resume').disabled=!host;
+    $('resume').textContent=host?done?'Back to lobby':'Next round':'Waiting for host';
+    $('retry').hidden=!host||done;
+    $('retry').textContent='Return to lobby';
+    $('menu').textContent=host?'End lobby':'Leave lobby';
+    if(!host)$('menu').focus({preventScroll:true});
+  },
+  home(){
+    if(!game?.online)return;
+    cancelAnimationFrame(frameHandle);
+    $('resume').disabled=false;
+    if(guide.open)guide.close();
+    advanced=true;back();
   }
 });
 setCPU(cpuLevel);

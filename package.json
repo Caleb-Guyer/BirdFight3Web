@@ -1,10 +1,10 @@
 {
   "name": "birdfight3-web",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/match.test.js test/roster.test.js test/solo.test.js test/adventure.test.js test/vault.test.js test/unlocks.test.js test/versus.test.js",
+    "test": "node --test test/match.test.js test/roster.test.js test/solo.test.js test/adventure.test.js test/vault.test.js test/unlocks.test.js test/versus.test.js test/online.test.js",
     "start": "node test/serve.js"
   },
   "license": "MIT"

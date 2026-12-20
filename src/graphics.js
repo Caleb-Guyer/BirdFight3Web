@@ -494,7 +494,7 @@ function battleHud(c,w,h,match,images,touch){
     const color=b.hp?(b.percent>b.hp*.7?'#ff694d':'#7bffbb'):b.percent>95?'#ff7253':white;
     label(c,b.stocks?value:'OUT',-50,12,36,color,'left');
     const tag=(match.teamMode?(b.side?'B  ':'A  '):'')+b.tag;
-    label(c,tag,128,-19,19,white,'right','Barlow',0);
+    label(c,tag,128,-19,19,b.id===match.localSlot?gold:white,'right','Barlow',0);
     label(c,b.ult>=100?'ULT!':'× '+b.stocks,122,12,25,gold,'right','Barlow',0);
     if(rules.ultimates){
       c.fillStyle='#344354';c.fillRect(-50,33,172,7);

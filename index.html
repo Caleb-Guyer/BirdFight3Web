@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="solo.css">
   <link rel="stylesheet" href="vault.css">
   <link rel="stylesheet" href="src/versus.css">
+  <link rel="stylesheet" href="src/online.css">
 </head>
 <body>
 <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -22,6 +23,7 @@
   <symbol id="small" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
   <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M8 15.5h8"/></symbol>
   <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke-width="3.5"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.2" ry="10"/><path d="M2 12h20"/></symbol>
   <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="5"/></symbol>
   <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" stroke-width="3"/></symbol>
   <symbol id="go" viewBox="0 0 24 24"><path d="M5 3v18l15-9Z" fill="currentColor"/></symbol>
@@ -64,6 +66,7 @@
       <div id="versus">VS</div>
       <div id="versusActions">
         <button id="battleModes" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#grid"/></svg>Modes &amp; rules</button>
+        <button id="openOnline" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#globe"/></svg>Online</button>
         <button id="openSquad" aria-haspopup="dialog">Squad Strike<svg aria-hidden="true"><use href="#next"/></svg></button>
       </div>
     </section>
@@ -87,6 +90,7 @@
   </div>
   <section id="battle" hidden aria-label="Big Forest match">
     <canvas id="arena" aria-label="Knock the other fighter off the stage to win. Each fighter has three stocks."></canvas>
+    <div id="netBadge" hidden role="status"></div>
     <nav id="tools">
       <button class="tool" data-key="64" aria-label="Taunt">Taunt</button>
       <button class="tool sound" aria-label="Mute audio"><svg><use href="#volume"/></svg></button>
@@ -112,6 +116,71 @@
       </div>
     </div>
   </section>
+  <dialog id="net" aria-label="Online multiplayer">
+    <div class="netHead">
+      <div><span class="labSub" id="netKicker">Online · 2–4 players</span><h2 id="netTitle">Play online</h2></div>
+      <button class="tool" id="closeOnline" aria-label="Close online play"><svg><use href="#x"/></svg></button>
+    </div>
+    <section id="netEntry">
+      <div class="netColumns">
+        <div class="netCard" id="netHostCard">
+          <img alt="" src="assets/eagle-hero.png">
+          <h3>Host a match</h3>
+          <p>Choose the rules, then share your lobby code or invite link with friends.</p>
+          <button class="primary" id="createLobby">Create lobby</button>
+        </div>
+        <form class="netCard" id="netJoinCard">
+          <img alt="" src="assets/penguin-hero.png">
+          <h3>Join a friend</h3>
+          <label class="labField"><span class="labSub">Lobby code or invite link</span>
+            <input id="joinCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" maxlength="512" required>
+          </label>
+          <button class="primary" id="joinLobby">Join lobby</button>
+        </form>
+      </div>
+      <p class="netFine">Web players only. PeerJS connects browsers directly or through a relay. Your network address may be visible to the other players. Share invites with people you trust.</p>
+    </section>
+    <section id="netWait" hidden><div class="netPulse"></div><p id="netWaitText" role="status"></p>
+      <button class="labBtn" id="cancelConnect">Cancel</button>
+    </section>
+    <section id="netRoom" hidden>
+      <div class="netInvite">
+        <div><span class="labSub">Lobby code</span><strong id="roomCode"></strong></div>
+        <button class="labBtn" id="netCopy">Copy code</button>
+        <button class="labBtn" id="copyInvite">Copy invite link</button>
+        <input id="manualCopy" aria-label="Copy this invitation" readonly hidden>
+        <span id="netSignal"></span>
+      </div>
+      <div class="netSlots" id="netSlots"></div>
+      <div class="netFields">
+        <label class="labField"><span class="labSub">Your bird</span><select id="netBird"></select></label>
+        <label class="labField"><span class="labSub">Your skin</span><select id="netSkin"></select></label>
+        <label class="labField"><span class="labSub">Your stage vote</span><select id="netVote"></select></label>
+        <label class="labField" id="netTeamLabel" hidden><span class="labSub">Your team</span><select id="netTeam"><option value="0">Team A</option><option value="1">Team B</option></select></label>
+      </div>
+      <div class="netRules">
+        <div><span class="labSub" id="netFormat"></span><h3 id="netRuleName"></h3>
+          <p id="netDetails"></p><details id="netExclude"><summary></summary><p></p></details>
+        </div>
+        <div class="labRow">
+          <button class="labBtn" id="netTeams">Enable teams</button>
+          <button class="labBtn" id="netRules">Match rules</button>
+        </div>
+      </div>
+      <div class="netFoot">
+        <div><strong id="netReadyInfo" role="status"></strong><p id="netHelp">Use P1 keys or touch on your device. Online fights cannot pause.</p></div>
+        <div class="labRow">
+          <button class="labBtn" id="netReady">Ready up</button>
+          <button class="primary" id="netStart">Start match</button>
+        </div>
+      </div>
+    </section>
+    <p id="netAlert" role="alert" hidden></p>
+  </dialog>
+  <dialog id="confirmExit" aria-labelledby="exitQuestion">
+    <h2 id="exitQuestion">Leave match?</h2><p id="exitReason"></p>
+    <div class="labRow"><button class="primary" id="netStay">Stay</button><button class="labBtn" id="netLeave">Leave</button></div>
+  </dialog>
   <dialog id="battleLab" aria-label="Versus modes and rules">
     <div class="labHead">
       <nav id="battleTabs" aria-label="Versus modes">

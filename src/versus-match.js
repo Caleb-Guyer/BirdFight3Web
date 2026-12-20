@@ -61,13 +61,14 @@ export class VersusMatch extends Match{
     return b;
   }
   get humanWin(){
+    if(this.online)return this.winner!==null&&this.birds[this.localSlot].side===this.birds[this.winner].side;
     return this.winner!==null&&this.birds.some(b=>!b.cpu&&b.side===this.birds[this.winner].side);
   }
   get winnerName(){
     return this.teamMode?teamName(this.birds[this.winner].side):this.names[this.winner];
   }
   record(b,id,amount=1){
-    if(b.cpu)return;
+    if(b.cpu||this.online&&b.id!==this.localSlot)return;
     const totals=this.feats[b.id].totals;
     totals[id]=(totals[id]||0)+amount;
   }

@@ -1,0 +1,53 @@
+// Internet play follows the desktop eight-tick input delay. A render frame
+// can advance zero or several ticks. Only a complete host bundle advances one.
+export const delay=8,checkEvery=120;
+const maskOK=n=>Number.isInteger(n)&&n>=0&&n<=383&&(n&128)===0;
+const checkKeys=['x','y','vx','vy','stocks','percent','ult','shield','stun','respawn','facing','invuln','held'];
+export function stateCheck(game){
+  // A diagnostic, not an authentication mechanism. Quantize fractional
+  // values to tolerate harmless cross-engine floating point differences.
+  const actor=b=>[...checkKeys.map(k=>Math.round(b[k]*1000)),b.move?.type,b.move?.t,b.last];
+  const obj=o=>[o.id,o.kind,Math.round(o.x*100),Math.round(o.y*100),o.life];
+  return JSON.stringify([game.seed,game.ticks,game.time,game.freeze,game.winner,game.birds.map(actor),
+    game.stats,game.shots.map(obj),game.objects.map(obj),game.items.map(obj),game.crows.map(obj)]);
+}
+
+export class Lockstep{
+  constructor(size,index){
+    this.size=size;this.index=index;
+    this.tick=0;this.sampled=delay;
+    this.partial=new Map();this.bundles=new Map();
+    this.inputTicks=Array(size).fill(delay);
+    this.lastBundle=delay;
+    for(let i=1;i<=delay;i++)this.bundles.set(i,Array(size).fill(0));
+  }
+  accept(slot,tick,mask){
+    if(this.index!==0||!Number.isInteger(slot)||slot<0||slot>=this.size||!maskOK(mask)||
+      tick!==this.inputTicks[slot]+1||tick>this.tick+delay*3)throw Error('Invalid input');
+    this.inputTicks[slot]=tick;
+    const masks=this.partial.get(tick)||Array(this.size).fill(null);
+    masks[slot]=mask;
+    if(masks.includes(null)){this.partial.set(tick,masks);return null;}
+    this.partial.delete(tick);
+    this.bundle(tick,masks);
+    return masks;
+  }
+  bundle(tick,masks){
+    if(tick!==this.lastBundle+1||tick>this.sampled||!Array.isArray(masks)||masks.length!==this.size||
+      !masks.every(maskOK))throw Error('Invalid frame');
+    this.bundles.set(tick,masks);
+    this.lastBundle=tick;
+  }
+  next(read,submit){
+    const tick=this.tick+1;
+    if(tick+delay>this.sampled){
+      this.sampled=tick+delay;
+      submit(this.sampled,read());
+    }
+    const masks=this.bundles.get(tick);
+    if(!masks)return null;
+    this.bundles.delete(tick);
+    this.tick=tick;
+    return masks;
+  }
+}
