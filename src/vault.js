@@ -3,6 +3,7 @@ import {skins,awards,art,byKey,look,howToGet,earned,canClaim,unclaimed,packs,ava
 import {content,isBird,owns} from './unlocks.js';
 import {cardArt,showCard} from './unlock-ui.js';
 import {challengeNames} from './challenges.js';
+import {balanceText} from './developer.js';
 const $=id=>document.getElementById(id);
 const birdName=key=>birds.find(b=>b.key===key).name;
 const tone={Common:'#92d1ff',Uncommon:'#59f2bf',Rare:'#55acff',Epic:'#ca96ff',Legendary:'#ffce44',Unique:'#ff9164',Classic:'#ff8099'};
@@ -53,9 +54,10 @@ export function setupVault(book,api){
   const blocked=()=>book.status!=='saved';
   let page='shop',slot=0,bird='all',owned='all',category='All',focusBird=null,dirty=false,toastTimer,cupHero='eagle';
   function update(newAwards=[],added=[]){
-    $('wallet').textContent=fmt(data.coins);
-    $('shop').setAttribute('aria-label','Shop, '+fmt(data.coins)+' Bird Coins');
-    $('funds').textContent=fmt(data.coins);
+    const balance=balanceText(data);
+    $('wallet').textContent=wallet().developer?'∞':balance;
+    $('shop').setAttribute('aria-label','Shop, '+balance+' Bird Coins');
+    $('funds').textContent=balance;
     const pending=unclaimed(wallet()).length;
     $('pending').hidden=!pending;$('pending').textContent=String(pending);
     $('achievements').setAttribute('aria-label','Achievements'+(pending?', '+pending+' rewards ready':''));
@@ -112,8 +114,8 @@ export function setupVault(book,api){
       const rewards=trade(buy,i);
       if(rewards)reveal(p.name+' Pack',rewards,shop);
     },coin(),'Open for '+fmt(p.price));
-    price.id='purchase';price.disabled=blocked()||!count||data.coins<p.price;
-    const hint=!count?'Collection complete':data.coins<p.price?fmt(p.price-data.coins)+' more Bird Coins needed':
+    price.id='purchase';price.disabled=blocked()||!count||!v.developer&&data.coins<p.price;
+    const hint=!count?'Collection complete':v.developer?'Infinite Bird Coins':data.coins<p.price?fmt(p.price-data.coins)+' more Bird Coins needed':
       'Balance after purchase  •  '+fmt(data.coins-p.price);
     const buyPanel=block('buyPanel',wrapper(p),price,note(hint));
     const grid=block('lootGrid');

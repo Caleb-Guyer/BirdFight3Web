@@ -13,7 +13,7 @@ const pages={
   audio:['Audio','Music and sound effects','volume','#6bf4cd'],
   display:['Display','Brightness, effects and frame rate','monitorIcon','#64dbff'],
   network:['Network','Connection help and online lobbies','globe','#8cafff'],
-  help:['Help & language','Move guide, English and updates','bookIcon','#ffaae1']
+  help:['Help & language','Move guide, language, updates and codes','bookIcon','#ffaae1']
 };
 
 function card(title,desc,icon,color,fn){
@@ -32,8 +32,8 @@ export function setupOptions(prefs,pads,hooks){
   let page='',fighter=0,player=0,device=hooks.device();
   const controls=controlsPage(prefs,pads,{changed(){apply();prompts();}});
   function saved(){
-    const ok=prefs.saved&&(page!=='gameplay'||hooks.profileSaved());
-    note('saveState',ok?'Saved on this device':'Changes will last only in this tab');
+    const ok=page==='code'?hooks.profileSaved():prefs.saved&&(page!=='gameplay'||hooks.profileSaved());
+    note('saveState',ok?'Saved on this device':page==='code'?'Save unavailable':'Changes will last only in this tab');
     $('saveState').classList.toggle('temporary',!ok);
   }
   function apply(key){
@@ -47,7 +47,7 @@ export function setupOptions(prefs,pads,hooks){
     if(controls.cancel())return;
     if(!page){close();return;}
     const previous=page;
-    show(page==='moves'?'roster':['roster','news','english'].includes(page)?'help':'');
+    show(page==='moves'?'roster':['roster','news','english','code'].includes(page)?'help':'');
     $('option-'+previous)?.focus();
   }
   function prompts(){
@@ -145,11 +145,53 @@ export function setupOptions(prefs,pads,hooks){
     for(const [key,title,desc,icon,color] of [
       ['roster','Fighter move guide','All 23 birds and their specials','bookIcon','#78f1d2'],
       ['english','Language','English · Active','globe','#ccadff'],
-      ['news','What’s new','Bird Fight 3 Web · 0.10','feather','#ffcf66']
+      ['news','What’s new','Bird Fight 3 Web · 0.11','feather','#ffcf66'],
+      ['code','Enter Code',hooks.developer()?'Developer profile active':'Apply a code to this save','keyboard','#ffaada']
     ]){
       const btn=card(title,desc,icon,color,()=>show(key));btn.id='option-'+key;grid.append(btn);
     }
     body.append(grid);
+  }
+  function enterCode(){
+    const form=element('form','optionStack codeForm'),field=element('label','labField');
+    const input=element('input'),status=element('p','labNote');
+    input.id='settingsCode';input.autocomplete='off';input.spellcheck=false;input.autocapitalize='characters';
+    input.setAttribute('aria-describedby','codeNote codeStatus');
+    field.append(element('span','labSub','Settings code'),input);
+    const hint=element('p','labNote','Codes ignore spaces, punctuation and capitalization. Unlocks are permanent for this browser save.');
+    hint.id='codeNote';
+    const apply=element('button','labBtn goldBtn','Apply code');
+    apply.type='submit';apply.id='applyCode';
+    const cancel=button('Cancel',back);cancel.type='button';
+    const actions=element('div','labRow');actions.append(apply,cancel);
+    status.id='codeStatus';status.setAttribute('role','status');
+    form.append(field,hint,actions,status);body.append(form);
+    const messages={
+      unknown:'That code was not recognized. Check it and try again.',
+      conflict:'Another tab changed this save. Reload before entering a code.',
+      unavailable:'Could not save the unlocks. Check site storage and reload to try again.',
+      invalid:'This save could not be updated. Your original progress is untouched.'
+    };
+    function success(fresh){
+      const title=element('h3','',fresh?'Developer unlocks enabled':'Developer profile active');
+      const done=button('Done',back,true);
+      const summary=element('div','codeSuccess');
+      summary.append(image('vault/coin.png'),element('span','labSub','Infinite Bird Coins'),title,
+        element('p','labNote','All fighters, stages, skins and campaign chapters are available. You still earn badges by playing.'),done);
+      summary.setAttribute('role','status');
+      form.replaceWith(summary);
+      done.focus({preventScroll:true});
+    }
+    if(hooks.developer()){success(false);return;}
+    input.oninput=()=>{input.removeAttribute('aria-invalid');status.textContent='';};
+    form.onsubmit=event=>{
+      event.preventDefault();
+      const result=hooks.enterCode(input.value);
+      saved();
+      if(result==='enabled'||result==='active'){success(result==='enabled');return;}
+      status.textContent=messages[result];
+      input.setAttribute('aria-invalid','true');input.focus();input.select();
+    };
   }
   function roster(){
     const grid=element('div','guideRoster');
@@ -179,7 +221,7 @@ export function setupOptions(prefs,pads,hooks){
   function show(next=''){
     if(page==='audio')hooks.stopPreview();
     page=next;controls.cancel();body.replaceChildren();
-    const title=pages[page]?.[0]||{roster:'Fighter move guide',moves:'Fighter move guide',english:'Language',news:'What’s new'}[page]||'Settings';
+    const title=pages[page]?.[0]||{roster:'Fighter move guide',moves:'Fighter move guide',english:'Language',news:'What’s new',code:'Enter Code'}[page]||'Settings';
     $('optionTitle').textContent=title;
     $('optionBack').hidden=!page;
     switch(page){
@@ -189,10 +231,11 @@ export function setupOptions(prefs,pads,hooks){
       case 'display':display();break;
       case 'network':network();break;
       case 'help':help();break;
+      case 'code':enterCode();break;
       case 'roster':roster();break;
       case 'moves':moves();break;
       case 'english':body.append(element('h3','','English · Active'),element('p','labNote','Bird Fight 3 currently ships in English.'));break;
-      case 'news':body.append(element('h3','','Settings & controllers'),element('p','labNote','Remap all four players, adjust sound and display, and browse every fighter’s moves. Practice in the Academy or watch saved fights under History & Replays.'));break;
+      case 'news':body.append(element('h3','','Settings & codes'),element('p','labNote','Enter a settings code under Help & language. Unlocks stay with your save. Remap all four players, adjust sound and display, and browse every fighter’s moves.'));break;
       default:dashboard();
     }
     prompts();saved();body.scrollTop=0;

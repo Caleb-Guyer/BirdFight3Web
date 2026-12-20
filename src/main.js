@@ -574,6 +574,15 @@ function applySettings(key){
 }
 const options=setupOptions(prefs,pads,{
   device:()=>inputKind,home:()=>state==='home',clear:clearInput,apply:applySettings,
+  developer:()=>book.data.vault.developer,
+  enterCode(value){
+    const result=book.enterCode(value);
+    if(result==='enabled'){
+      sound('win');
+      if(state==='solo')solo.refresh();
+    }
+    return result;
+  },
   preview,stopPreview,fullscreen,rules:()=>book.data.versus,profileSaved:()=>book.status==='saved',
   preset(index){
     book.data.versus.selected=index;book.save();

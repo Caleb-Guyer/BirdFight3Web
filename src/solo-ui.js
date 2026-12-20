@@ -1,5 +1,6 @@
 import {birds} from './catalog.js';
-import {story,classic,rush,swift,heavy} from './episodes.js';
+import {story,classic,rush,swift,heavy,scenes} from './episodes.js';
+import {balanceText} from './developer.js';
 import {imageFor,look} from './rewards.js';
 import {challengeNames} from './challenges.js';
 import {missions,levels,encounter,clock,pages} from './progress.js';
@@ -16,7 +17,8 @@ export function setupSolo(api,book){
   const {getBird,getStage,image,picture,icon,el,block,note,label,heading,btn,buttons,roster,lineup}=ui;
   const trips=adventureScreens(api,book,ui,{mount,hub,controls,show(r){run=r;present();}});
   function refresh(){
-    if(!run&&root.querySelector('.routePane,.adventurePane')){hub();return;}
+    if(!run&&root.querySelector('.routePane,.storyPane')){hub();return;}
+    if(mode==='classic'&&run?.part==='fight'&&data.vault.developer){present();return;}
     if(mode==='adventure'&&run?.part==='fight'&&root.querySelector('.briefing')){present();return;}
     if(isJourney(mode)&&run?.part==='done'){trips.summary(run);return;}
     for(const img of root.querySelectorAll('img[data-outfit]')){
@@ -24,7 +26,7 @@ export function setupSolo(api,book){
       img.src='assets/'+imageFor(look(data,outfit),outfit,folder);
     }
     const wallet=root.querySelector('.saveInfo span:last-child');
-    if(wallet)wallet.textContent=data.coins.toLocaleString()+' Bird Coins';
+    if(wallet)wallet.textContent=balanceText(data)+' Bird Coins';
   }
   let mode='versus',hero,mission,level,run,reading=false;
   const states={unavailable:'Storage unavailable. Progress lasts only in this tab.',
@@ -34,7 +36,7 @@ export function setupSolo(api,book){
     reading=false;
     const status=states[book.status]||'Autosaved in this browser';
     const footer=block('saveInfo',el('span',book.status==='saved'?'':'warning',status),
-      el('span','',data.coins.toLocaleString()+' Bird Coins'));
+      el('span','',balanceText(data)+' Bird Coins'));
     footer.setAttribute('role','status');
     root.replaceChildren(view,footer);
     root.scrollTop=0;
@@ -118,6 +120,7 @@ export function setupSolo(api,book){
       meter,select,note(act.summary),list);
     if(missions.indexOf(mission)!==cleared&&cleared<missions.length)
       side.append(btn('Go to next mission',()=>chooseMission(missions[cleared]),'linkBtn'));
+    if(data.vault.developer)side.append(btn('Scene gallery',()=>gallery(),'smallBtn','openGallery'));
     const display=block('poster',image('story/'+mission.preSceneId+'-0.jpg'));
     const selectHero=btn(block('heroRow',icon(hero),el('span','',getBird(hero).name),
       el('b','',mission.choices.length>1?'Change ›':'Story pick')),storyPick,'heroPick','storyHero');
@@ -133,6 +136,43 @@ export function setupSolo(api,book){
     if(saved)panel.append(el('div','checkpoint',saved.part==='fight'?'Checkpoint • Phase '+(saved.phase+1):saved.part==='escape'?'Checkpoint • Cave escape':'Resume scene • Page '+(saved.line+1)));
     controls(fightPlan({mode,hero,index:i,phase:saved?.phase||0,part:saved?.part}));
     mount(block('storyPane',side,panel),call);
+  }
+  // Gallery runs never replace a checkpoint or grant a mission victory.
+  function gallery(position=0,lead=hero){
+    run=null;api.music(null);
+    const last=missions.length-1;
+    const entries=[['opening',0,'Prologue']];
+    for(const [i,m] of missions.entries()){
+      entries.push(['pre',i,(i+1)+' · Before · '+scenes[m.preSceneId].title],
+        ['post',i,(i+1)+' · After · '+scenes[m.postSceneId].title]);
+    }
+    entries.push(['epilogue',last,'Epilogue'],['credits',last,'Credits'],['after',last,scenes.s81_beyond_the_map.title]);
+    const select=el('select','actChoice'),fighter=el('select','actChoice');
+    select.id='galleryScene';select.setAttribute('aria-label','Story scene');
+    fighter.id='galleryBird';fighter.setAttribute('aria-label','Scene fighter');
+    entries.forEach((entry,i)=>select.add(new Option(entry[2],i)));
+    select.value=position;
+    const poster=block('poster');
+    function preview(){
+      const [part,index]=entries[select.value];
+      const choices=missions[index].choices;
+      const which=choices.includes(fighter.value)?fighter.value:choices.includes(lead)?lead:choices[0];
+      fighter.replaceChildren(...choices.map(key=>new Option(getBird(key).name,key)));
+      fighter.value=which;
+      fighter.hidden=part!=='pre'&&part!=='post'||choices.length===1;
+      const first=pages({mode:'story',part,index,hero:which})[0];
+      poster.replaceChildren(image('story/'+first.art+'.jpg'));
+    }
+    select.onchange=fighter.onchange=preview;preview();
+    const go=btn('Watch',()=>{
+      const [part,index]=entries[select.value];
+      run={mode:'story',part,index,hero:fighter.value,line:0,replay:true,gallery:Number(select.value)};
+      scene();
+    },'primary','watchScene');
+    const side=block('actPanel',label('The Still Sky   /   '+entries.length+' scenes'),heading('Scene gallery'),
+      select,fighter,note('Revisit a scene without changing your mission checkpoint.'),
+      block('actions',go,btn('Back',hub)));
+    mount(block('storyPane',side,poster),go,true);
   }
   function storyPick(){
     const grid=roster(mission.choices,hero,key=>{
@@ -179,6 +219,18 @@ export function setupSolo(api,book){
     controls(fightPlan(temp));
     mount(block('routePane',side,detail),call);
   }
+  function roundPicker(){
+    const field=el('label','devRound',label('Dev level select'));
+    const select=el('select','actChoice');select.id='devRound';
+    classic[run.hero].rounds.forEach((e,i)=>select.add(new Option((i+1)+' · '+e.name,i)));
+    select.value=run.index;
+    select.onchange=()=>{
+      if(book.selectClassicRound(run,Number(select.value))){
+        api.cancelLaunch();present();$('devRound').focus({preventScroll:true});
+      }
+    };
+    field.append(select);return field;
+  }
   function present(){
     if(run.part==='done'||run.part==='out'){summary();return;}
     if(run.part!=='fight'&&run.part!=='escape'){scene();return;}
@@ -189,7 +241,9 @@ export function setupSolo(api,book){
         const pick=btn(el('h3','',e.name),()=>{run.trail=path;book.save();present();},'path');
         pick.append(lineup(e.enemies),note(e.briefing));options.append(pick);
       }
-      mount(block('confirmSolo',label('The Long Watch • Round 4'),heading('Choose the trail'),options,btn('Back',hub)));
+      const panel=block('confirmSolo',label('The Long Watch • Round 4'),heading('Choose the trail'),options,btn('Back',hub));
+      if(data.vault.developer)panel.append(roundPicker());
+      mount(panel);
       return;
     }
     const plan=fightPlan(run),e=encounter(run),escape=run.part==='escape';
@@ -213,6 +267,7 @@ export function setupSolo(api,book){
     if(!escape&&e.phases)details.append(note('Phase '+(run.phase+1)+' of '+e.phases.length+' • '+(e.phases[run.phase].objective==='survive'?'Keep one life until time runs out.':'Follow the gold arrows to your objective.')));
     else if(!escape)details.append(note((plan.waves.length>1?plan.waves.length+' waves • ':'')+clock(e.timerFrames)+(e.bonus?' • Bonus round. Your run continues on timeout.':' • Knock out every rival or deplete their HP.')));
     if(isJourney(mode))details.append(trips.options(run,present));
+    if(mode==='classic'&&data.vault.developer)details.append(roundPicker());
     details.append(block('actions',action,btn('Back',hub)));
     mount(block('briefing',lead,details),action,true);
   }
@@ -237,7 +292,10 @@ export function setupSolo(api,book){
   function turn(step){
     const list=pages(run);
     if(run.line+step>=list.length){
-      if(run.replay){hub();return;}
+      if(run.replay){
+        if(run.gallery!==undefined)gallery(run.gallery,run.hero);else hub();
+        return;
+      }
       book.advanceScene(run);present();return;
     }
     run.line=Math.max(0,run.line+step);

@@ -384,7 +384,7 @@ export function setupBattles(book,api){
     const list=[header,summary];
     if(done){
       const id=squad?b.champion*slots.length/2:run.teams?slots.findIndex(s=>s.team===b.champion):b.champion;
-      const reward=slots[id].cpu?0:squad?100+slots.length*15:bracket?75+slots.length*20:0;
+      const reward=slots[id].cpu?0:squad?100+slots.length*15:bracket&&!run.history.at(-1).developer?75+slots.length*20:0;
       list.push(box('labChampion',face(slots[id]),box('',sub('Event complete'),
         el('h3','',run.history.length+' matches  ·  '+total('kos')+' KOs'),
         note(total('damage')+' damage  •  '+total('simulated')+' simulated'+(reward?'  •  +'+reward+' Bird Coins':'')))));
@@ -399,6 +399,12 @@ export function setupBattles(book,api){
         el('h3','',next.ids.map(id=>entrantName(run,id)).join(' vs ')),
         note(next.slots.map((s,i)=>(s.cpu?'CPU Lv. '+s.cpu:'P'+(i+1))+' · '+labelFor(s)).join('   /   '))),controls);
       list.push(preview);
+      if(vault().developer&&(squad||bracket)){
+        const choose=side=>{if(book.simulate(run,side))board(run);};
+        const picks=next.ids.map((id,side)=>btn(squad?teamName(side)+' wins':'Advance '+entrantName(run,id),
+          ()=>choose(side),'labBtn devChoice','advance-'+side));
+        list.push(line(sub('Developer'),...picks));
+      }
       if(b.carry)list.push(note(teamName(b.carry.team)+' carries '+b.carry.stocks+(b.carry.stocks===1?' stock and ':' stocks and ')+
         (run.rules.hp?(run.rules.hp-b.carry.percent)+' HP':b.carry.percent+'% damage')+' into the next bout.'));
     }
@@ -412,7 +418,7 @@ export function setupBattles(book,api){
       }
       list.push(rows);
     }
-    if(run.history.length)list.push(note('Winners  •  '+run.history.map(h=>entrantName(run,h.winner)+(h.simulated?' (sim)':'')).join('  /  ')));
+    if(run.history.length)list.push(note('Winners  •  '+run.history.map(h=>entrantName(run,h.winner)+(h.developer?' (dev)':h.simulated?' (sim)':'')).join('  /  ')));
     render(...list);refresh();
   }
   for(const tab of $('battleTabs').children)tab.onclick=()=>show(tab.dataset.fight);

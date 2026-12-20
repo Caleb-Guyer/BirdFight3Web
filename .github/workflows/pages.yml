@@ -103,13 +103,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify controller input, settings, key bindings and persistence in headless Chrome
+      - name: Verify settings, controls and developer unlocks in headless Chrome
         run: |
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           node test/serve.js &
           server=$!
           trap 'kill "$server"' EXIT
           node test/settings.ci.js
+          node test/developer.ci.js
       - name: Save settings playtest captures
         if: always()
         uses: actions/upload-artifact@v4

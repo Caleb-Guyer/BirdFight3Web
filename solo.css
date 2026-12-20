@@ -27,6 +27,9 @@
 .poster img,.routePhoto img,.arenaLead>img,.sceneArt img{width:100%;height:100%;display:block;object-fit:cover}
 .poster img{object-position:center 54%}
 .actPanel progress{width:100%;height:.65em;accent-color:var(--gold)}
+.devRound{display:grid;width:100%;gap:.38em;font-size:.9em}
+.devRound .eyebrow{color:#d8baff}
+.devRound select{border-color:#a58adc}
 .actPanel progress::-webkit-progress-bar{background:var(--ink);border-radius:12px}
 .actPanel progress::-webkit-progress-value{background:var(--gold);border-radius:12px}
 .actChoice{max-width:100%;width:100%;font:italic 900 1.08em Barlow,sans-serif;color:white;padding:.58em .55em;border-radius:8px;border:1px solid #7087a9;background:#172949;cursor:pointer}

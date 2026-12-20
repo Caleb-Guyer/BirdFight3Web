@@ -3,6 +3,7 @@ import {isJourney,journeys,routePages,newRoutes,validRoutes,beginRoute,resolveRo
 import {newVault,upgradeVault,validVault,reconcile,buy,claim,equip,awards,earned} from './rewards.js';
 import {challengePlan,challengeNames,createChallenge,resolveChallenge} from './challenges.js';
 import {newBattles,validBattles,recordBout,checkpointed,prepareRun} from './battles.js';
+import {grantDeveloper,grantCatalog,grantCampaigns,isDeveloperCode,validDeveloper,recordVictory} from './developer.js';
 export const missions=story.flatMap(act=>act.missions);
 export const levels=['easy','normal','hard'];
 export const SAVE_KEY='birdfight3-web.campaigns.v1';
@@ -54,7 +55,8 @@ const address=r=>r.mode==='story'?missions[r.index].id:r.hero;
 const bounded=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
 function verify(d){
   if(d?.version!==1||!bounded(d.coins,1e10)||!levels.includes(d.story.level))return false;
-  if(!validVault(d.vault)||!validBattles(d.versus,d.vault)||!validRoutes('adventure',d.adventure,d.vault)||!validRoutes('episodes',d.episodes))return false;
+  if(!validVault(d.vault)||!validBattles(d.versus,d.vault)||!validRoutes('adventure',d.adventure,d.vault)||
+    !validRoutes('episodes',d.episodes,d.vault)||!validDeveloper(d))return false;
   const s=d.story;
   if(!byId.has(s.last)||!Array.isArray(s.cleared)||!Array.isArray(s.recruits)||
       s.cleared.some((id,i)=>missions[i]?.id!==id)||s.recruits.some(x=>!Object.hasOwn(classic,x)))return false;
@@ -102,7 +104,9 @@ export class Journal{
         else if([1,2].includes(d.vault.version))upgradeVault(d.vault);
         for(const mode of ['adventure','episodes'])if(d[mode]===undefined)d[mode]=newRoutes(mode);
         if(d.versus===undefined)d.versus=newBattles();
+        if(d.vault.developer===true)grantCatalog(d.vault);
         if(!verify(d))throw new Error('Unknown save');
+        if(d.vault.developer)grantCampaigns(d);
         this.data=d;
       }
     }catch{this.status=this.raw?'invalid':'unavailable';}
@@ -131,6 +135,29 @@ export class Journal{
   save(){
     reconcile(this.data);
     this.persist(this.data);this.notify();
+  }
+  enterCode(value){
+    if(!isDeveloperCode(value))return 'unknown';
+    if(this.status!=='saved')return this.status;
+    if(this.data.vault.developer)return 'active';
+    // Commit all unlocks together. Running matches and the menus keep references
+    // to their original checkpoints, so only update them after a successful write.
+    const candidate=structuredClone(this.data);
+    grantDeveloper(candidate);
+    if(!verify(candidate))return 'invalid';
+    if(!this.persist(candidate))return this.status;
+    grantDeveloper(this.data);
+    this.collection=new Set([...this.data.vault.birds,...this.data.vault.stages]);
+    this.notify();
+    return 'enabled';
+  }
+  selectClassicRound(r,index){
+    if(!this.data.vault.developer||r?.mode!=='classic'||r.part!=='fight'||
+      this.data.classic.runs[r.hero]!==r||!Number.isInteger(index))return false;
+    r.index=Math.max(0,Math.min(index,classic[r.hero].rounds.length-1));
+    r.deaths=0;
+    if(r.hero==='shoebill'&&r.index===3)delete r.trail;
+    this.save();return true;
   }
   // Write the cost and every resulting unlock together. Storage failures
   // and stale tabs leave the live wallet and pending claims unchanged.
@@ -198,8 +225,8 @@ export class Journal{
     if(checkpointed(run)){this.data.versus.runs[run.mode]=run;this.save();}
     return run;
   }
-  simulate(run){
-    if(!recordBout(this.data,run,null))return false;
+  simulate(run,developerPick){
+    if(!recordBout(this.data,run,null,developerPick))return false;
     this.save();return true;
   }
   versus(match){
@@ -234,18 +261,20 @@ export class Journal{
     r.part=part;r.line=0;this.save();
   }
   advanceScene(r){
+    if(r.replay)return;
     if(isJourney(r.mode)){turnRoute(this.data,r);this.save();return;}
     const next={opening:'pre',pre:'fight',post:r.index===missions.length-1?'escape':null,epilogue:'credits',credits:'after'};
     if(next[r.part]){this.setPart(r,next[r.part]);return;}
     if(r.part==='ending'){this.finishRoute(r);return;}
     const s=this.data.story,m=missions[r.index];
     delete s.runs[m.id];
+    recordVictory(this.data,r);
     if(!s.cleared.includes(m.id)){
       s.cleared.push(m.id);this.data.coins+=50;
       if(m.recruit&&!s.recruits.includes(m.recruit))s.recruits.push(m.recruit);
       if(s.cleared.length===missions.length)this.data.coins+=500;
     }
-    s.last=missions[Math.min(s.cleared.length,missions.length-1)].id;
+    s.last=missions[Math.min(this.data.vault.developer?r.index+1:s.cleared.length,missions.length-1)].id;
     r.part='done';this.save();
   }
   resolve(r,match){
@@ -253,7 +282,10 @@ export class Journal{
     if(match.accounted)return;
     if(isJourney(r.mode)&&this.data[r.mode][r.route].runs[r.index]!==r)return;
     this.collect(match,true);
-    if(isJourney(r.mode)){resolveRoute(this.data,r,match.winner===0);this.save();return;}
+    if(isJourney(r.mode)){
+      if(match.winner===0)recordVictory(this.data,r);
+      resolveRoute(this.data,r,match.winner===0);this.save();return;
+    }
     if(Object.hasOwn(challengeNames,r.mode)){resolveChallenge(this.data,r,match);this.save();return;}
     const won=match.winner===0, e=encounter(r);
     if(r.mode==='story'){

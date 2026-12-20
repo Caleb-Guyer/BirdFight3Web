@@ -91,7 +91,9 @@ export function setupTraining(book,storage,hooks){
   }
   function academy(core){
     const set=core?lessons.slice(0,fundamentals):lessons.slice(fundamentals);
-    const done=set.filter(l=>badges.done.has(l.id)).length;
+    // The desktop code completes the guided tutorial. Bird drills stay earned.
+    const cleared=l=>core&&book.data.vault.developer||badges.done.has(l.id);
+    const done=set.filter(cleared).length;
     const head=element('div','labTitle'),title=element('div');
     title.append(element('span','labSub','Training Academy  /  '+done+' of '+set.length+' cleared'),element('h2','',core?'Fundamentals':'Bird drills'));
     head.append(title);
@@ -100,7 +102,7 @@ export function setupTraining(book,storage,hooks){
     for(const lesson of set){
       const tile=button('',btn=>launch(lesson,btn));
       tile.className='lessonCard';tile.dataset.lesson=lesson.id;
-      const won=badges.done.has(lesson.id);
+      const won=cleared(lesson);
       const text=element('div');
       text.append(element('span','labSub', (core?'Lesson '+(lesson.index+1):birds.find(b=>b.key===lesson.player).name)+(won?'   /   ✓ Cleared':'')),
         element('b','',lesson.title),element('span','lessonText',hint(lesson)));

@@ -95,7 +95,7 @@ export function standings(run){
   if(mode==='bracket'){ids=seedOrder(n).slice(0,2);rounds.push(seedOrder(n));}
   for(const [i,result] of history.entries()){
     const w=result.winner;
-    if(champion!==null||!ids.includes(w)||result.simulated&&ids.some(i=>!slots[i].cpu))throw Error('Invalid winner');
+    if(champion!==null||!ids.includes(w)||result.simulated&&!result.developer&&ids.some(i=>!slots[i].cpu))throw Error('Invalid winner');
     if(mode==='bracket'){
       const round=rounds.at(-1);
       if(round.length===2){champion=w;continue;}
@@ -142,11 +142,15 @@ export function seriesScore(run,board=standings(run)){
   const scores=board.wins.slice(0,run.teams?2:run.slots.length);
   return 'First to '+run.rules.wins+'   •   '+scores.join(' – ');
 }
-export function recordBout(data,run,match){
+export function recordBout(data,run,match,developerPick){
   if(match?.recorded||checkpointed(run)&&data.versus.runs[run.mode]!==run)return false;
   const b=bout(run),simulated=!match;
   let winner;
-  if(simulated){
+  const developer=developerPick!==undefined;
+  if(developer){
+    if(!data.vault.developer||!simulated||!['squad','bracket'].includes(run.mode)||![0,1].includes(developerPick))return false;
+    winner=developerPick;
+  }else if(simulated){
     if(run.mode==='battle'||b.slots.some(s=>!s.cpu))return false;
     const [a,c]=b.slots.map(s=>s.cpu);
     winner=random(b.seed^0x85ebca6b)()*(a+c)<a?0:1;
@@ -155,13 +159,13 @@ export function recordBout(data,run,match){
     winner=match.winner;match.recorded=true;
   }
   const survivor=match?.birds[winner];
-  run.history.push({winner:b.ids[winner],simulated,stocks:survivor?.stocks||1,percent:survivor?.percent||0,
+  run.history.push({winner:b.ids[winner],simulated,...(developer?{developer:true}:{}),stocks:survivor?.stocks||1,percent:survivor?.percent||0,
     kos:match?.stats.reduce((s,p)=>s+p.kos,0)||0,damage:match?.stats.reduce((s,p)=>s+p.damage,0)||0});
   const {champion}=standings(run);
   if(champion!==null){
     if(checkpointed(run))delete data.versus.runs[run.mode];
     if(run.mode==='squad'&&!run.slots[champion*run.slots.length/2].cpu)data.coins+=100+run.slots.length*15;
-    if(run.mode==='bracket'&&!run.slots[champion].cpu){
+    if(run.mode==='bracket'&&!developer&&!run.slots[champion].cpu){
       data.coins+=75+run.slots.length*20;
       data.vault.cups++;
     }
@@ -175,6 +179,7 @@ export function validBattles(v,vault){
     if(run.mode!==mode||checkLineup(run,vault,true)||!checkpointed(run)||!count(run.seed,0,4294967295)||
       !Array.isArray(run.maps)||!run.maps.length||!unique(run.maps)||!run.maps.every(k=>vault.stages.includes(k))||
       !Array.isArray(run.history)||run.history.length>16||!run.history.every(h=>count(h.winner,0,run.slots.length-1)&&
+        (h.developer===undefined||h.developer===true&&vault.developer===true&&h.simulated&&mode!=='battle')&&
         typeof h.simulated==='boolean'&&count(h.stocks,1,run.rules.stocks)&&Number.isFinite(h.percent)&&h.percent>=0&&
         count(h.damage,0,1e9)&&count(h.kos,0,100)))return false;
     if(standings(run).champion!==null)return false;

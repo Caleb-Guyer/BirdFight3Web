@@ -23,6 +23,7 @@ export const complete=(key,track)=>track.cleared===journeys[key].battles.length;
 // can use the current flock, subject to the original battle restrictions.
 function flock(key,track,vault){
   const route=journeys[key],cards=key==='main'&&vault?vault.mainBirds:[];
+  if(vault?.developer&&route.mode==='adventure')return [route.hero,...vault.birds.filter(b=>b!==route.hero)];
   const recruits=route.battles.slice(0,track.cleared).map(b=>b.recruit).filter(Boolean);
   return [...new Set([route.hero,...recruits,...cards])];
 }
@@ -62,7 +63,7 @@ export function validRoutes(mode,bucket,vault){
         !levelOK(mode,r.level)||!choices(key,t,r.index,vault).includes(r.hero)||r.phase!==0||r.echo!==0||r.intensity!==5)return false;
       const e=route.battles[r.index],won=r.part==='win'||r.part==='outro';
       if(!['intro','pre','fight','win','lose','outro'].includes(r.part)||typeof r.repeat!=='boolean'||
-        (r.repeat||won?r.index>=t.cleared:r.index!==t.cleared))return false;
+        (r.repeat||won?r.index>=t.cleared:r.index!==t.cleared&&!vault?.developer))return false;
       if(r.part==='intro'&&(e.battle!==0||mode==='episodes'&&r.index!==0)||
         r.part==='outro'&&(!e.end||mode!=='adventure')||
         !number(r.line,r.part==='fight'?0:routePages(r).length-1))return false;

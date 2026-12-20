@@ -1,6 +1,7 @@
 import {awards,skins} from './reward-catalog.js';
 import {chapterCount,complete} from './adventure.js';
 import {birds} from './catalog.js';
+import {earnedChapters} from './developer.js';
 import {newCollection,validCollection,restoreCollection,birdCards,stageCards,grantCard,owns,isBird} from './unlocks.js';
 export {awards,skins};
 export const byKey=new Map(skins.map(s=>[s.key,s]));
@@ -104,11 +105,13 @@ export function reconcile(d){
   if(complete('pelican',d.episodes.pelican))grant(v,'SKY_KING_EAGLE');
   if(v.trials)grant(v,'ASHEN_SOVEREIGN_PHOENIX');
   for(const i of [19,24,28])progress(i,clears.length);
-  progress(20,+(chapters>=2));progress(21,chapters);
-  progress(25,+complete('pigeon',d.episodes.pigeon));
-  progress(26,+complete('bat',d.episodes.bat));
-  progress(27,+complete('pelican',d.episodes.pelican));
-  progress(34,story);
+  const won=v.developer?earnedChapters('main',d.adventure.main):null;
+  progress(20,+(won?won[1]:chapters>=2));progress(21,won?won.filter(Boolean).length:chapters);
+  for(const [index,key] of ['pigeon','bat','pelican'].entries()){
+    const track=d.episodes[key];
+    progress(25+index,+(v.developer?earnedChapters(key,track).every(Boolean):complete(key,track)));
+  }
+  progress(34,v.developer?d.story.won.length:story);
   progress(22,boss.length);
   progress(23,+boss.some(b=>b.perfect||b.rank==='S'));
   progress(29,v.cups);
@@ -135,8 +138,9 @@ function weighted(rows,rng){
 }
 export function buy(d,packId,rng=Math.random){
   const p=packs[packId],v=d.vault;
-  if(!p||!Number.isInteger(packId)||d.coins<p.price||!available(v,p).length)return null;
-  d.coins-=p.price;v.spent+=p.price;v.opened++;
+  if(!p||!Number.isInteger(packId)||!v.developer&&d.coins<p.price||!available(v,p).length)return null;
+  if(!v.developer){d.coins-=p.price;v.spent+=p.price;}
+  v.opened++;
   const rewards=[];
   for(let i=0;i<p.count;i++){
     let choices=available(v,p);

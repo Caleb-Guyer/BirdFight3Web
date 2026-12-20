@@ -20,6 +20,19 @@
 #saveState{color:#76edce;text-align:right}
 #saveState.temporary{color:#ffd464}
 .settingsGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.86em}
+.helpGrid{grid-template-columns:1fr 1fr}
+.codeForm,.codeSuccess{max-width:30em;margin:auto;padding:1.35em;border:1px solid #597596;border-radius:.8em;background:#132748}
+.codeForm input{font-size:max(16px,1.14em);letter-spacing:.08em}
+.codeForm input[aria-invalid]{border-color:#ff9486}
+#settings .codeForm .labNote{margin:0}
+.codeForm .labRow .labBtn{flex:1}
+#codeStatus{color:#ffb5ad}
+#codeStatus:empty{display:none}
+.codeSuccess{text-align:center;border-color:#72e2cc}
+.codeSuccess img{display:block;width:3.5em;height:3.5em;object-fit:contain;margin:0 auto .6em}
+.codeSuccess .labSub{color:#ffc952}
+.codeSuccess h3{margin:.25em 0;color:#8df4d9;font-size:1.7em}
+.codeSuccess .labBtn{margin-top:.68em;min-width:8em}
 .optionTile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;justify-content:flex-start;gap:.42em;min-width:0;padding:1.26em;border-radius:12px;background:linear-gradient(145deg,#294773,#142540);border:2px solid #47638a;border-top:5px solid var(--accent);box-shadow:0 5px #07172e}
 .optionTile svg{width:2.45em;height:2.45em;stroke-width:1.8;color:var(--accent);margin-bottom:.42em}
 .optionTile h3{font-size:1.84em;line-height:1.05;margin:0}

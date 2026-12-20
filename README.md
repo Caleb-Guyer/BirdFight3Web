@@ -161,6 +161,14 @@ Connect a browser-compatible gamepad, focus the game and press a button. Automat
 
 Use the stick or D-pad to navigate menus. Press A to select, B to go back and LB or RB to cycle through controls. Moving the stick vertically aims attacks without jumping or shielding. For Wii Remote adapters exposed as gamepads, choose **Sideways** or **Nunchuk** and map the buttons your adapter reports. Native Wii Bluetooth pairing, motion sensing and Windows HID drivers are outside the browser port. Use a button for shake or twist. Plus and minus together execute the selected taunt.
 
+### Developer unlocks
+
+Use **Settings → Help & language → Enter Code** to apply the original desktop developer code. Spaces, punctuation and letter case are ignored. Activation is permanent for the current browser save. The game stores the unlocks with campaign progress, so resetting controls leaves them intact. It checks for new content on each load.
+
+The developer profile has infinite Bird Coins, every fighter, stage and outfit, all campaign chapters, and the core guided tutorial. Story includes a **Scene gallery**. Choose a fighter for alternate dialogue. In Classic, **Dev level select** changes the round from the briefing. In Squad Strike and Roost Bracket, developer buttons let you advance either side of a local bout.
+
+Activating the code keeps existing checkpoints, outfits and records. Achievements and bird drills still require play. Replaying a scene or picking a tournament champion with the developer controls awards no badges.
+
 ## Controls
 
 | Action | P1 | P2 | P3 | P4 |
