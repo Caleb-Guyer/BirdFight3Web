@@ -185,8 +185,8 @@
 }
 
 /* Adventure and Episodes */
-#home #modes{font-size:min(1.22vw,2.24dvh,23px)}
-#home #modes button{padding-inline:.68em;white-space:nowrap}
+#home #modes{font-size:min(1.1vw,2.15dvh,23px)}
+#home #modes button{padding-inline:.54em;white-space:nowrap}
 .routeTabs{display:flex;width:100%;gap:.36em;border-radius:.75em;padding:.32em;background:var(--ink)}
 .routeTabs button{flex:1;gap:.36em;min-width:0;padding:.36em .22em;font:italic 900 1em Barlow,sans-serif;color:#bbcee8;border:2px solid transparent;border-radius:.56em}
 .routeTabs img{width:2.35em;height:1.9em;object-fit:contain}
@@ -217,15 +217,15 @@
 .squad:has(img:nth-child(10)){grid-template-columns:repeat(5,minmax(0,1fr));width:53%}
 .squad:has(img:nth-child(10)) img{height:clamp(24px,6.7dvh,74px);filter:drop-shadow(1px 1px white) drop-shadow(-1px -1px white)}
 @media(max-width:1100px) and (orientation:landscape){
-  #home #modes{font-size:1.33vw}
-  #home #modes button{padding-inline:.46em}
+  #home #modes{font-size:1.17vw}
+  #home #modes button{padding-inline:.34em}
   .adventurePane{gap:2vw}
   .routeTabs button{font-size:.85em}
   .routeOptions{font-size:.93em}
 }
 @media (orientation:portrait){
-  #home #modes{font-size:min(2.83vw,19px)}
-  #home #modes button{flex:1 1 auto;padding:.9em .16em;letter-spacing:-.02em}
+  #home #modes{font-size:min(2.45vw,19px)}
+  #home #modes button{flex:1 1 auto;padding:1em .12em;letter-spacing:-.02em}
   #journey .adventurePane h2{font-size:clamp(27px,8vw,57px)}
   .adventurePane .actPanel{gap:.56em}
   .adventurePane{gap:1em}

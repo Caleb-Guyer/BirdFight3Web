@@ -31,7 +31,7 @@ export function soloWorld(c,m,img,cam){
   c.save();
   const pulse=Math.sin(m.ticks*.085);
   if(m.escape)cave(c,m,img,cam);
-  if(m.rush&&m.run.index===2){
+  if(m.rushIndex===2){
     const p=m.arena.starts[0].floor;
     if(p.left>-1250)box(c,-1250,-5,400,127,'#161630ed');
     if(p.right<1250)box(c,850,-5,400,127,'#161630ed');
@@ -118,6 +118,7 @@ export function soloHud(c,w,h,m,touch,cam){
     m.journey?'Ch. '+(m.e.chapter+1)+(m.run.mode==='adventure'?' • Battle '+(m.e.battle+1):''):
     m.story?'Phase '+(m.phase+1)+' / '+m.e.phases.length:
     ['trial','cup'].includes(m.run.mode)?'Round '+(m.run.index+1)+'/3':
+    m.flockRun?'Flock Run '+(m.run.index+1)+'/8 • '+m.run.score+' pts':
     m.rush?'Boss '+(m.run.index===6?'EX':(m.run.index+1)+'/6'):'Round '+(m.run.index+1)+'/8';
   if(m.job?.[2]==='defend'&&!m.foes.some(b=>b.stocks>0))
     detail='Next wave in '+Math.ceil(((m.wave+1)*720-m.ticks)/60)+'s';

@@ -198,6 +198,9 @@ function panel(next) {
   $('overlay').hidden=false; $('tools').hidden=true; $('touch').hidden=true;
   const over=next==='over';
   $('telemetry').hidden=$('mission').hidden=true;
+  if(over&&game.flockRun){
+    solo.resolve(game);leaveMatch();solo.present();return;
+  }
   $('overlay').classList.toggle('trainingMenu',!!game.training);
   $('resume').disabled=false;
   if(game.training){
@@ -220,6 +223,12 @@ function panel(next) {
     $('resume').textContent=result?.next||'Resume';
     $('menu').textContent=['cup','trial'].includes(solo.mode)?'Challenges':modeNames[solo.mode];
     $('retry').textContent='Restart from checkpoint';
+    if(game.flockRun){
+      $('outcome').textContent='Flock Run • '+(game.run.index+1)+' / 8 • '+game.plan.title;
+      $('stats').textContent=Math.ceil(game.remaining)+' HP • '+game.run.score+' points • '+Math.ceil(game.time/60)+'s left';
+      $('menu').textContent=book.status==='saved'?'Save & exit run':'Exit to run map';
+      $('retry').textContent='End run';
+    }
   }else{
     const event=checkpointed(game.run);
     const board=event&&standings(game.run);
@@ -292,12 +301,13 @@ $('resume').onclick=()=>{
   beginMatch();
 };
 $('retry').onclick=()=>{
+  if(game.flockRun){solo.confirmFlock(false);return;}
   if(game.training){training.restart();return;}
   if(game.online){online.lobby();return;}
   if(game.solo){leaveMatch();solo.present();}
   else{game=new VersusMatch(game.run);beginMatch();}
 };
-$('menu').onclick=()=>game.online?online.ask():back();
+$('menu').onclick=()=>game.online?online.ask():game.flockRun?solo.confirmFlock(true):back();
 $('closeGuide').onclick=()=>guide.close();
 guide.addEventListener('click',event=>{
   if(event.target!==guide)return;
@@ -348,6 +358,7 @@ document.addEventListener('fullscreenchange',()=>{
 });
 
 window.addEventListener('keydown',event=>{
+  if($('flockPrompt').open)return;
   if($('settings').open||$('practice').open||$('records').open||$('studio').open||$('net').open||$('confirmExit').open||$('battleLab').open||guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
   if(code==='F11'&&document.fullscreenEnabled){
@@ -466,6 +477,7 @@ const training=setupTraining(book,storage,{
 const historyUI=setupHistory({load:matchImages,message,sound,results:()=>state==='over'});
 const solo=setupSolo({
   error:message,
+  flockMap(){if(game?.flockRun)leaveMatch();solo.hub();},
   challenges:()=>vault.show('challenges'),
   awards:()=>vault.show('awards'),
   wardrobe:key=>vault.wardrobe(key,0,()=>solo.refresh()),
@@ -488,7 +500,7 @@ const solo=setupSolo({
     const outfits=next.birds.map(b=>{
       const key=next.keys[b.id];
       const skin=b.reflection?next.e.enemies[0].skinKey:b.skinKey;
-      const s=b.id?byKey.get(skin):look(book.data,key);
+      const s=b.id||next.flockRun?byKey.get(skin):look(book.data,key);
       return s?.bird===key?s:null;
     });
     const keys=new Set(next.keys.map((key,i)=>outfits[i]?.key||key));
@@ -625,7 +637,7 @@ function pollControllers(now){
       menuInput(nav[0],state,()=>{
         if(state==='pause')play();
         else if(state==='over')$('menu').click();
-        else if(state==='solo')solo.hub();
+        else if(state==='solo')solo.back();
       });
       return;
     }

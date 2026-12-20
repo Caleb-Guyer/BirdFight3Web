@@ -25,6 +25,19 @@ Select a mode across the top of the main menu. Use the P1 controls below or the 
 - **Classic Mode** has an eight-round route for each of the 23 fighters, including a bonus game and an illustrated ending. Intensity rises on wins and falls on losses. You can retry a fight for a 5,000-point deduction from your final score. A missed bonus still advances the run.
 - **Boss Rush** starts with three lives. Defeat the six bosses without a loss to unlock an EX fight. Your best rank and time are recorded for each fighter.
 
+### Flock Run
+
+Choose an unlocked bird and its skin for **The Broken Migration**. You have one life and 112 HP across eight encounters. Running out of time, falling out of the arena or losing all your HP ends the run, even with a surviving ally.
+
+- **Sheltered Passage** awards 100 points and one perk. **Storm Front** awards 250 points and two consecutive picks against a tougher opponent. Both fights last up to 120 seconds. A win restores 6 HP before the draft.
+- **Recovery Roost** restores up to 45 HP and uses an encounter without a fight or reward. You can rest twice between the first fight and the guardian.
+- Each perk has three ranks. Honed Talons adds 12% damage per rank, Tailwind adds 8% speed, Quick Talons adds 15% cooldown recovery, Inner Fire adds 20% ultimate charge and Field Medicine adds 8 HP to future victory heals. Iron Feathers reduces damage taken by about 13%, 23% or 31%.
+- **The Final Ascent** pits you against Ashen Phoenix, Titan Pelican or Carrion Regent. A win gives 350 points plus your remaining HP. Each fight also awards up to 60 speed points, losing one for every full second spent fighting.
+
+A clear earns Bronze, 1,100 points earns Silver and 1,550 earns Gold. The game keeps the best medal for each bird and your highest completed score. Flock Run has its own results and does not pay Bird Coins or add fights to match history.
+
+The browser saves a single run, including your fighter, outfit, route, health, score, time and every perk pick. Return to **Flock Run** to continue. **Save & exit run** returns to the map. **Resume encounter** restarts the same fight with its opening HP and perks. **End run** forfeits the run and keeps your records.
+
 ### Saving and resuming
 
 Unlocked birds, stages, skins, coins and campaign progress save automatically in this browser on this device. Return to the same mode and fighter or mission and choose **Continue**. Story keeps unlocked missions, recruits, difficulty, the current page and mission checkpoints. Adventure and Episodes remember each route's cleared fights, lead, and current dialogue line. A win is saved before the victory dialogue. You can replay any cleared battle while keeping the next one open. Classic and Boss Rush keep independent runs for each bird. Leaving during combat restarts from the last checkpoint or round. Restarting a run keeps completed missions and personal records.

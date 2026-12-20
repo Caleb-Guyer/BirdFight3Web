@@ -4,12 +4,14 @@ import {newVault,upgradeVault,validVault,reconcile,buy,claim,equip,awards,earned
 import {challengePlan,challengeNames,createChallenge,resolveChallenge} from './challenges.js';
 import {newBattles,validBattles,recordBout,checkpointed,prepareRun} from './battles.js';
 import {grantDeveloper,grantCatalog,grantCampaigns,isDeveloperCode,validDeveloper,recordVictory} from './developer.js';
+import {newFlock,restoreFlock,createFlock,finished,flockEncounter,chooseRoute,choosePerk,finishBattle,recordFlock} from './flock.js';
 export const missions=story.flatMap(act=>act.missions);
 export const levels=['easy','normal','hard'];
 export const SAVE_KEY='birdfight3-web.campaigns.v1';
 export const modes=['story','classic','rush'];
 const byId=new Map(missions.map((m,i)=>[m.id,i]));
 export function encounter(run){
+  if(run.mode==='flock')return flockEncounter(run);
   if(isJourney(run.mode))return journeys[run.route].battles[run.index];
   if(Object.hasOwn(challengeNames,run.mode))return challengePlan(run);
   if(run.mode==='story')return missions[run.index];
@@ -50,7 +52,7 @@ export function pages(run){
 }
 const fresh=()=>({version:1,coins:0,vault:newVault(),versus:newBattles(),adventure:newRoutes('adventure'),episodes:newRoutes('episodes'),
   story:{cleared:[],recruits:[],runs:{},level:'normal',last:'dead_air'},
-  classic:{runs:{},records:{},last:'pigeon'},rush:{runs:{},records:{},last:'eagle'}});
+  classic:{runs:{},records:{},last:'pigeon'},rush:{runs:{},records:{},last:'eagle'},flock:newFlock()});
 const address=r=>r.mode==='story'?missions[r.index].id:r.hero;
 const bounded=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
 function verify(d){
@@ -107,6 +109,7 @@ export class Journal{
         if(d.vault.developer===true)grantCatalog(d.vault);
         if(!verify(d))throw new Error('Unknown save');
         if(d.vault.developer)grantCampaigns(d);
+        d.flock=restoreFlock(d.flock,d.vault);
         this.data=d;
       }
     }catch{this.status=this.raw?'invalid':'unavailable';}
@@ -180,7 +183,7 @@ export class Journal{
   // Long-running counters use deltas. Single-match goals keep a personal
   // best. Flushing on pause or pagehide cannot count an event twice.
   collect(match,finished=false){
-    if(!match.feats||match.accounted)return false;
+    if(match.flockRun||!match.feats||match.accounted)return false;
     const counts=this.data.vault.counts;
     let changed=false;
     function add(i,n,best=false){
@@ -239,6 +242,22 @@ export class Journal{
     const r=beginRoute(this.data,key,index,hero,level);
     this.save();return r;
   }
+  startFlock(hero,seed){
+    const flock=this.data.flock;
+    if(flock.run&&!finished(flock.run))return null;
+    flock.run=createFlock(this.data.vault,hero,seed);
+    this.save();return flock.run;
+  }
+  pickFlock(choice){
+    const r=this.data.flock.run;
+    if(!r||!(r.part==='reward'?choosePerk(r,choice):chooseRoute(r,choice)))return false;
+    this.save();return true;
+  }
+  abandonFlock(){
+    const r=this.data.flock.run;
+    if(!r||finished(r))return false;
+    r.part='lost';this.save();return true;
+  }
   start(mode,index,hero,level='normal'){
     if(mode!=='story'&&!this.data.vault.birds.includes(hero))throw Error('Locked fighter');
     const r={mode,index,hero,level,phase:0,echo:0,line:0,elapsed:0,score:0,deaths:0,continues:0,bonus:0,intensity:5,
@@ -280,6 +299,13 @@ export class Journal{
   resolve(r,match){
     if(r.part!=='fight'&&r.part!=='escape')return;
     if(match.accounted)return;
+    if(r.mode==='flock'){
+      if(r!==this.data.flock.run||!match.flockRun||match.winner===null||
+        match.run.seed!==r.seed||match.run.index!==r.index||match.run.hero!==r.hero)return;
+      match.accounted=true;
+      finishBattle(r,match.winner===0,match.birds[0].stocks?match.remaining:0,match.ticks);
+      recordFlock(this.data.flock);this.save();return;
+    }
     if(isJourney(r.mode)&&this.data[r.mode][r.route].runs[r.index]!==r)return;
     this.collect(match,true);
     if(isJourney(r.mode)){

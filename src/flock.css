@@ -1,0 +1,120 @@
+.flockSelect .actions{gap:.7em}
+.flockSelect .record{line-height:1.4}
+.flockPage{display:grid;gap:.95em;container-type:inline-size}
+.flockBanner,.flockResults{display:flex;gap:1.25em;align-items:center;padding:.75em 1.35em .75em .8em;background:linear-gradient(112deg,#2d4c7a,#142748 64%);border:2px solid #577196;border-radius:1em;box-shadow:0 .35em #08132a}
+.flockBanner strong,.flockCard strong,.flockResults strong{font:400 1.8em/1 Bangers,sans-serif;letter-spacing:.045em;text-shadow:2px 2px var(--ink)}
+.flockBanner>div:not(.flockPortrait){display:grid;gap:.34em}
+.flockPortrait,.flockGlyph{background:repeating-conic-gradient(from 3deg,#ffffff10 0 9deg,transparent 9deg 18deg),radial-gradient(#ffe256,#e24134);border-radius:.68em;overflow:hidden}
+.flockPortrait{width:6.4em;height:4.6em;transform:skewX(-5deg)}
+.flockPortrait img,.flockArt img+img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(2px 1px white) drop-shadow(-2px -1px white) drop-shadow(0 .2em #071329);transform:scale(1.24) rotate(-8deg)}
+.flockBird{min-width:9em}
+.flockBird span{color:#a1ffd8;font:italic 900 .9em Barlow,sans-serif}
+.flockHealth{height:.39em;background:var(--ink);border-radius:1em;overflow:hidden}
+.flockHealth i{display:block;height:100%;background:#53f8ac}
+.flockPath{flex:1;min-width:0}
+.flockTrack{display:flex;gap:.27em}
+.flockTrack span{display:grid;place-items:center;flex:1;height:2.35em;transform:skew(-8deg);font-style:italic;background:#0d1e39;border:1px solid #425d81;color:#90aacb;border-radius:.34em}
+.flockTrack .done{background:var(--tint);color:var(--ink)}
+.flockTrack .here{background:var(--gold);color:var(--ink);border:2px solid #fff2af;box-shadow:0 0 .5em #ffe0414d}
+.flockTrack .fallen{background:#bd3a47;color:white}
+.flockScore,.flockBest{min-width:4.2em;text-align:right}
+.flockScore strong{color:var(--gold)}
+.flockBest strong{color:#b6dbff}
+.flockHead,.flockFoot{display:flex;justify-content:space-between;align-items:center;gap:.7em}
+.flockHead>span,.flockFoot .note{font-size:.94em;color:#d1e3ff}
+.flockHead>span{text-align:right}
+#journey .flockHead h2{font-size:2.24em;margin:.11em 0 0;transform:none}
+.flockCards{display:flex;gap:1.1em;justify-content:center}
+.flockCard{flex:1;min-width:0;max-width:30em;flex-direction:column;gap:0;overflow:hidden;border:2px solid var(--tint);border-radius:.92em;background:linear-gradient(145deg,#233d62,#0c1c37);box-shadow:0 .3em 0 var(--ink);padding:0}
+.flockCard:is(:focus-visible,:hover):enabled{transform:translateY(-.15em);background:linear-gradient(145deg,#335887,#192f58);box-shadow:0 .38em 0 var(--tint)}
+.flockCard:active:enabled{transform:scale(.98)}
+.flockArt{width:100%;position:relative;height:clamp(110px,17dvh,218px);overflow:hidden;background:#2a4770}
+.flockArt img:first-child{width:100%;height:100%;display:block;object-fit:cover;filter:brightness(.78) saturate(.9)}
+.flockArt img+img{position:absolute;inset:0;transform:rotate(-7deg) scale(1.13)}
+.flockArt span{position:absolute;left:.55em;bottom:.52em;padding:.25em .56em;font:italic 900 .85em Barlow,sans-serif;color:#fff;background:#07152be8;border-radius:.4em}
+.flockCopy{width:100%;display:flex;flex-direction:column;align-items:center;gap:.4em;padding:.8em .45em .95em;flex:1}
+.flockCopy>span,.flockPerk>span{font-size:.94em;color:#d2e4ff}
+.flockPrize{border-radius:.34em;display:block;background:var(--tint);padding:.45em 1.12em;color:var(--ink);font:italic 900 .94em Barlow,sans-serif;text-transform:uppercase;margin-top:.35em}
+.flockWide{flex-direction:row;max-width:52em;text-align:left}
+.flockWide .flockArt{width:39%;height:auto;align-self:stretch;min-height:11.5em}
+.flockWide .flockArt img:first-child{position:absolute}
+.flockWide .flockCopy{align-items:flex-start;padding:1em 1.35em}
+.flockWide .note{font-size:.9em}
+.flockPerk{padding:1em;gap:.54em;max-width:24em}
+.flockGlyph{display:grid;place-items:center;border-radius:50%;width:5.4em;aspect-ratio:1;color:var(--tint);background:repeating-conic-gradient(#ffffff0b 0 9deg,transparent 9deg 18deg),#0d1b35;border:2px solid;box-shadow:inset 0 0 0 .25em #0a1529}
+.flockGlyph svg{width:55%;height:55%;filter:drop-shadow(0 .18em #050c19)}
+.flockRack{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.48em;margin-top:.25em}
+.flockRack>div{display:flex;align-items:center;justify-content:center;gap:.45em;background:#0a172f96;border:1px solid #304664;color:#9ab1d0;padding:.77em .3em;font-size:.82em;border-radius:.55em}
+.flockRack svg{width:1.2em;flex-shrink:0}
+.flockRack .held{border-color:var(--tint);color:var(--tint);background:#0d1c37}
+.flockRack b{white-space:nowrap}
+#flockPrompt{font-size:clamp(16px,1.4vw,22px);text-align:center}
+#flockPrompt h2{font-size:2.3em}
+#flockPrompt .actions{justify-content:center}
+:is(#flockPrompt,.flockPage) .danger{border-color:#a65166;background:#56263e;color:#ffbdbe}
+:is(#flockPrompt,.flockPage) .danger:hover{background:#ac2e43;color:white}
+.flockResults{padding:2em 2.5em;gap:2em}
+.flockResultCopy{flex:1}
+#journey .flockResultCopy h2{font-size:3em;margin:.18em 0}
+.flockResultCopy .note{margin-top:.5em}
+.flockMedal,.flockLost{width:7.2em;display:grid;place-items:center}
+.flockLost svg{width:100%;height:6em;color:#ff917d}
+.flockMedal:before{content:"";width:95%;height:3.8em;clip-path:polygon(0 0,33% 0,50% 56%,67% 0,100% 0,67% 100%,33% 100%);background:linear-gradient(65deg,#ff6976 30%,#bc1e38 30% 51%,#f74254 52% 75%,#ff8188 75%)}
+.flockMedal span{margin-top:-.28em;font-size:3.6em;display:grid;place-items:center;width:1.62em;aspect-ratio:1;border-radius:50%;background:var(--tint);color:#14223c;box-shadow:inset 0 0 0 .09em #fff6,inset 0 0 0 .15em #0003,0 .1em #08162c}
+@container (max-width:67em){
+  .flockBanner{gap:1em}
+  .flockRack>div{font-size:.75em}
+  .flockCard strong{font-size:1.65em}
+}
+@container (max-width:59em){
+  .flockBanner{gap:.65em}
+  .flockRack{grid-template-columns:repeat(3,1fr)}
+  .flockRack>div{font-size:.85em;padding:.4em}
+  .flockBanner .flockBird{min-width:7em}
+  .flockTrack{gap:.15em}
+  .flockCard strong{font-size:1.42em}
+  .flockResults{padding:1.3em;gap:1em}
+}
+@container (max-width:43em){
+  .flockBanner{display:grid;grid-template-columns:4em 1fr auto auto;padding:.65em;gap:.6em}
+  .flockPortrait{width:4em;height:4em}
+  .flockBanner strong{font-size:1.35em}
+  .flockScore,.flockBest{min-width:3.35em}
+  .flockPath{grid-row:2;grid-column:1/-1}
+  .flockPath .eyebrow{font-size:.68em}
+  .flockTrack span{height:1.7em}
+  .flockHead>span{max-width:36%;font-size:.84em}
+  #journey .flockHead h2{font-size:1.72em}
+  .flockCards{flex-direction:column;gap:.76em}
+  .flockCard{width:100%;max-width:none;flex-direction:row;text-align:left;flex:auto;border-radius:.7em}
+  .flockArt,.flockWide .flockArt{width:35%;height:auto;align-self:stretch;min-height:6.2em}
+  .flockArt img:first-child{position:absolute}
+  .flockArt span{left:0;bottom:0;width:100%;text-align:center;font-size:.8em;border-radius:0;padding:.22em}
+  .flockArt img+img{height:88%}
+  .flockCopy,.flockWide .flockCopy{align-items:flex-start;padding:.62em .75em;gap:.28em}
+  .flockCopy>span,.flockPerk>span,.flockPrize{font-size:.85em}
+  .flockPrize{padding:.32em .7em;margin-top:.22em}
+  .flockPerk{display:grid;grid-template-columns:4em 1fr;padding:.65em 1em;gap:.25em 1em;justify-items:start}
+  .flockGlyph{grid-row:1/4;width:4em}
+  .flockRack{gap:.34em}
+  .flockRack>div{display:grid;grid-template-columns:auto auto;gap:.15em .45em;font-size:.77em;align-content:center}
+  .flockRack span{grid-row:1;grid-column:span 2;text-align:center}
+  .flockRack svg{justify-self:end}
+  .flockFoot .note{font-size:.82em}
+  #endFlock{flex-shrink:0}
+  .flockResults{flex-direction:column;text-align:center}
+  #journey .flockResultCopy h2{font-size:2.2em}
+}
+@media (orientation:landscape) and (max-height:600px){
+  .flockPage{gap:.6em}
+  .flockBanner{padding:.4em 1em}
+  .flockPortrait{height:3.6em}
+  .flockBanner strong{font-size:1.45em}
+  .flockArt{height:20dvh}
+  .flockCopy{gap:.25em;padding:.56em .2em}
+  .flockWide .flockArt{min-height:8em}
+  .flockGlyph{width:3.5em}
+  .flockPerk{padding:.5em;gap:.3em}
+  #journey .flockHead h2{font-size:1.72em}
+  .flockRack>div{padding:.18em .3em}
+}

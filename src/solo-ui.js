@@ -9,6 +9,7 @@ import {updateGuide} from './selection.js';
 import {isJourney} from './adventure.js';
 import {adventureScreens} from './adventure-ui.js';
 import {soloElements} from './solo-elements.js';
+import {flockScreens} from './flock-ui.js';
 
 const $=id=>document.getElementById(id);
 export function setupSolo(api,book){
@@ -16,7 +17,9 @@ export function setupSolo(api,book){
   const ui=soloElements(data);
   const {getBird,getStage,image,picture,icon,el,block,note,label,heading,btn,buttons,roster,lineup}=ui;
   const trips=adventureScreens(api,book,ui,{mount,hub,controls,show(r){run=r;present();}});
+  const flock=flockScreens(api,book,ui,{mount,controls,change});
   function refresh(){
+    if(mode==='flock'){flock.refresh();return;}
     if(!run&&root.querySelector('.routePane,.storyPane')){hub();return;}
     if(mode==='classic'&&run?.part==='fight'&&data.vault.developer){present();return;}
     if(mode==='adventure'&&run?.part==='fight'&&root.querySelector('.briefing')){present();return;}
@@ -52,7 +55,7 @@ export function setupSolo(api,book){
       if(!run){change('versus');api.challenges();return;}
       hero=run.hero;present();return;
     }
-    if(isJourney(mode)){hub();return;}
+    if(isJourney(mode)||mode==='flock'){hub();return;}
     hero=data[mode].last;
     if(mode==='story'){
       mission=missions.find(m=>m.id===data.story.last)||missions[0];
@@ -70,7 +73,8 @@ export function setupSolo(api,book){
     api.cancelLaunch();api.music(null);run=null;
     if(Object.hasOwn(challengeNames,mode)){
       change('versus');api.challenges();
-    }else if(isJourney(mode))trips.hub(mode);
+    }else if(mode==='flock')flock.open();
+    else if(isJourney(mode))trips.hub(mode);
     else if(mode==='story')storyHub();
     else routeHub();
   }
@@ -232,6 +236,7 @@ export function setupSolo(api,book){
     field.append(select);return field;
   }
   function present(){
+    if(mode==='flock'){hub();return;}
     if(run.part==='done'||run.part==='out'){summary();return;}
     if(run.part!=='fight'&&run.part!=='escape'){scene();return;}
     api.music(null);
@@ -323,6 +328,7 @@ export function setupSolo(api,book){
     if(book.status!=='saved')api.error(states[book.status]);
   }
   function resolve(match){
+    if(match.flockRun){book.resolve(data.flock.run,match);return;}
     if(!match.duel)book.resolve(run,match);
     const failed=match.winner!==0;
     const bonus=!!match.job;
@@ -338,10 +344,14 @@ export function setupSolo(api,book){
     else if(failed&&!match.escape)info+='  •  Phase '+(run.phase+1);
     return {subtitle,info,next:lost?'Results':failed&&!bonus&&!isJourney(mode)?'Retry':'Continue'};
   }
+  function back(){
+    if(mode==='flock')flock.back();
+    else hub();
+  }
   function keys(event){
     const code=event.code;
     if(event.target.tagName==='SELECT')return;
-    if(code==='Escape'){event.preventDefault();if(!event.repeat)hub();return;}
+    if(code==='Escape'){event.preventDefault();if(!event.repeat)back();return;}
     if(reading&&(code==='ArrowRight'||code==='ArrowLeft')){
       event.preventDefault();if(!event.repeat)turn(code==='ArrowRight'?1:-1);
     }
@@ -349,5 +359,5 @@ export function setupSolo(api,book){
       event.preventDefault();if(!event.repeat)root.querySelector('[data-default]')?.click();
     }
   }
-  return {hub,present,keys,checkpoint,resolve,change,refresh,get mode(){return mode;}};
+  return {hub,present,back,keys,checkpoint,resolve,change,refresh,confirmFlock:flock.confirm,get mode(){return mode;}};
 }

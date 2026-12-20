@@ -116,7 +116,7 @@ export function setupHistory(hooks){
   let recording;
   return {
     start(game){
-      recording=game.training?null:new Recording(game);
+      recording=game.training||game.flockRun?null:new Recording(game);
       $('watch').hidden=true;$('watch').dataset.id='';
     },
     frame(game,masks){recording?.capture(game,masks);},

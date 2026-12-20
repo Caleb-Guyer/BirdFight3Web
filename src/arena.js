@@ -221,6 +221,7 @@ export class Arena {
   }
   hurt(game,b,dmg,vy) {
     if(b.shock||b.invuln||b.guarding)return;
+    if(b.flockGuard)dmg*=b.flockGuard;
     b.shock=52;b.stun=18;b.percent+=dmg;b.flash=6;b.vy=vy;b.vx+=Math.sign(b.x||1)*4;b.floor=null;
     b.move=null; b.jump=b.dash=b.hang=0;
     game.emit('hit',b,{dealt:dmg,speed:13,dir:Math.sign(b.x)});
