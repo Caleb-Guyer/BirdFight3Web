@@ -14,9 +14,14 @@
   <link rel="stylesheet" href="src/versus.css">
   <link rel="stylesheet" href="src/online.css">
   <link rel="stylesheet" href="src/practice.css">
+  <link rel="stylesheet" href="src/options.css">
 </head>
 <body>
 <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="gear" viewBox="0 0 24 24"><path d="m9 5 1-3h4l1 3 2 1 3-1 2 4-2 2v2l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-2L2 9l2-4 3 1z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+  <symbol id="padIcon" viewBox="0 0 24 24"><path d="M6 5h12q3 0 4 9t-6 2H8q-7 7-6-2T6 5zm2 3v5m-2.5-2.5h5m5 1.5h.2m2-3h.2"/></symbol>
+  <symbol id="monitorIcon" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10m-8-9 5-5"/></symbol>
+  <symbol id="bookIcon" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 1m8 0 2-1"/></symbol>
   <symbol id="cupIcon" viewBox="0 0 24 24"><path d="M7 3h10v5q0 7-5 7T7 8zM7 5H2q0 6 6 6m9-6h5q0 6-6 6m-4 4v5m-4 1h8"/></symbol>
   <symbol id="volume" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
   <symbol id="muted" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6"/></symbol>
@@ -46,6 +51,7 @@
       <nav id="utilities" aria-label="Rewards and settings">
         <button class="tool" id="shop" aria-haspopup="dialog"><img src="assets/vault/coin.png" alt=""><span>Shop</span><b id="wallet">0</b></button>
         <button class="tool" id="achievements" title="Achievements" aria-label="Achievements" aria-haspopup="dialog"><svg><use href="#cupIcon"/></svg><b id="pending" hidden></b></button>
+        <button class="tool settingsButton" id="openSettings" title="Settings" aria-label="Settings" aria-haspopup="dialog"><svg><use href="#gear"/></svg></button>
         <button class="tool controls" aria-label="Controls"><svg><use href="#keyboard"/></svg><span>Controls</span></button>
         <button class="tool sound" aria-label="Mute audio"><svg><use href="#volume"/></svg></button>
         <button class="tool zoom" aria-label="Full screen"><svg><use href="#full"/></svg></button>
@@ -126,7 +132,10 @@
         <div id="trainingOptions" hidden></div>
         <button class="primary" id="resume">Resume</button>
         <button id="watch" class="secondary" hidden>Watch replay</button>
-        <button class="secondary controls">Controls</button>
+        <div class="pauseTools">
+          <button class="secondary controls">Controls</button>
+          <button id="pauseSettings" class="secondary settingsButton" aria-haspopup="dialog">Settings</button>
+        </div>
         <button class="secondary" id="retry">Restart fight</button>
         <button class="secondary" id="menu">Main menu</button>
       </div>
@@ -292,9 +301,19 @@
     <div id="vaultBody"></div>
   </dialog>
   <div id="toast" hidden role="status"></div>
+  <dialog id="settings" class="workshop" aria-labelledby="optionTitle">
+    <div class="labHead">
+      <button class="labBtn" id="optionBack">‹ Back</button>
+      <h2 id="optionTitle">Settings</h2>
+      <button class="tool" id="closeSettings" aria-label="Close settings"><svg><use href="#x"/></svg></button>
+    </div>
+    <div id="optionsBody" class="workBody"></div>
+    <div class="optionFoot"><span id="controlHint"></span><span id="saveState" role="status"></span></div>
+  </dialog>
   <dialog id="guide" aria-labelledby="helpTitle">
     <button class="tool" id="closeGuide" aria-label="Close controls"><svg><use href="#x"/></svg></button>
     <h2 id="helpTitle">Controls</h2>
+    <button id="editBindings" class="labBtn" aria-haspopup="dialog">Edit controls</button>
     <p id="soloGuide" hidden></p>
     <p id="versusGuide">Knock your rivals off the stage. Choose Modes &amp; rules to set stocks, stamina, teams and more.</p>
     <table>
@@ -306,10 +325,11 @@
         <tr><td>Special</td><td>Shift</td><td>/</td><td>U</td><td>P</td></tr>
         <tr><td>Shield / fast fall</td><td>S</td><td>↓</td><td>G</td><td>K</td></tr>
         <tr><td>Grab / throw</td><td>R</td><td>Backspace</td><td>N</td><td>;</td></tr>
-        <tr><td>Taunt</td><td>E</td><td>.</td><td>Num 5</td><td>Num 6</td></tr>
+        <tr><td>Cycle taunt</td><td>Q</td><td>Num 1</td><td>Num 2</td><td>Num 3</td></tr>
+        <tr><td>Taunt</td><td>E</td><td>Num 4</td><td>Num 5</td><td>Num 6</td></tr>
       </tbody>
     </table>
-    <p><strong>Esc</strong> pauses the fight. Press down and jump to drop from a perch. Hold a direction and attack to charge a stronger hit.</p>
+    <p id="pauseHelp"><strong>Esc</strong> pauses the fight. Press down and jump to drop from a perch. Hold a direction and attack to charge a stronger hit.</p>
     <h3>Specials</h3>
     <table class="skills">
       <thead><tr><th>Direction</th><th>Eagle</th><th>Penguin</th></tr></thead>

@@ -1,0 +1,115 @@
+/* Game-wide controls and the six Options pages */
+#game,dialog{filter:var(--gameLight,none)}
+#openSettings{color:#a8e2ff}
+#utilities{gap:.41vw}
+#utilities .tool{font-size:min(1.2vw,2.1dvh,23px)}
+#guide{overflow-wrap:anywhere}
+#guide table:first-of-type{table-layout:fixed}
+#guide table:first-of-type th:first-child{width:29%}
+#editBindings{font-size:.85em;margin:.6em 0}
+.pauseTools{display:flex;gap:.5em;grid-column:1/-1}
+.pauseTools .secondary{flex:1;min-width:0}
+.usingPad button:focus,.usingPad select:focus,.usingPad input:focus{outline:3px solid white!important;outline-offset:2px;box-shadow:0 0 0 6px #0c1d3a}
+#settings{width:min(96vw,1130px);font-size:clamp(14px,min(1.4vw,2.22dvh),22px)}
+#settings .labHead{flex:none}
+#settings h2{font-size:clamp(28px,2.45em,54px)}
+#settings .labNote{margin:.6em 0}
+#settings .labBtn{white-space:normal}
+#settings button[disabled]{opacity:.62;cursor:default}
+#settings .optionFoot{display:flex;justify-content:space-between;align-items:center;gap:1em;padding:.93em 1.6em;font-size:.86em;background:#09142b;color:#bfd2ef;border-top:1px solid #354c70}
+#saveState{color:#76edce;text-align:right}
+#saveState.temporary{color:#ffd464}
+.settingsGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.86em}
+.optionTile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;justify-content:flex-start;gap:.42em;min-width:0;padding:1.26em;border-radius:12px;background:linear-gradient(145deg,#294773,#142540);border:2px solid #47638a;border-top:5px solid var(--accent);box-shadow:0 5px #07172e}
+.optionTile svg{width:2.45em;height:2.45em;stroke-width:1.8;color:var(--accent);margin-bottom:.42em}
+.optionTile h3{font-size:1.84em;line-height:1.05;margin:0}
+.optionTile span{font-weight:700;font-size:.94em;line-height:1.18;color:#cbdcf1}
+#settings .optionTile:is(:hover,:focus-visible){border-color:var(--accent);background:linear-gradient(145deg,#345481,#1a2e4e)}
+.optionStack{max-width:39em;margin:auto;display:grid;gap:.74em}
+.optionStack h3{margin:0}
+.rangeRow,.settingRow,.bindRow,.movePanel,.guideBird,.deviceFields{padding:.84em 1em;border-radius:.65em;border:1px solid #47638a;background:linear-gradient(125deg,#20395e,#132846)}
+.settingRow,.bindRow,.deviceFields,.bindingHead,.bindingFoot{display:flex;justify-content:space-between;text-align:left;align-items:center;gap:.75em}
+.settingRow>div>span{display:block;font-size:.92em;color:#c4d6ef;font-weight:700;margin-top:.3em}
+.settingRow strong{color:white;background:#334965;padding:.4em .6em;border-radius:.42em;min-width:3.8em;text-align:center;text-transform:uppercase}
+.settingRow[aria-pressed=true] strong{background:#69f5ce;color:#0b2135}
+.rangeRow .labTitle{margin:0 0 .7em}
+.rangeRow output{color:var(--gold);font:italic 900 1.2em Barlow,sans-serif}
+.rangeRow input{margin:0;width:100%;cursor:pointer;accent-color:var(--gold);height:1.5em}
+.displayGrid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
+.displayGrid .rangeRow,.displayGrid p{grid-column:1/-1}
+.displayGrid label.settingRow{flex-direction:row;flex-wrap:wrap}
+.displayGrid select{max-width:9em}
+.bindingHead{flex-wrap:wrap;margin-bottom:.86em}
+#settings .bindingHead .labRow{gap:.35em}
+#settings .bindingHead button{padding:.69em .85em}
+#bindingStatus{min-height:1.4em;color:#c6d8f0}
+.deviceFields .labField{width:25%;min-width:9em}
+.deviceFields #padStatus{flex:1;color:#8df4d9;overflow-wrap:anywhere}
+.bindingGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.42em}
+.bindRow{padding:.46em .64em .46em .9em;gap:.34em;min-width:0}
+.bindRow>span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.94em}
+.bindRow .labBtn{background:#0b1b37;border:1px solid #6786ae;min-height:2.51em;min-width:3em;padding:.56em .72em;color:#fff4be;font:italic 900 .93em/1.12 Barlow,sans-serif;max-width:40%;overflow-wrap:anywhere}
+.bindRow .labBtn.addBinding{color:#b0c9ed;border-style:dashed}
+.bindRow .labBtn.pressedNow{background:#84ffda;color:var(--ink)}
+.bindRow .labBtn.listening{color:var(--ink);background:var(--gold)}
+.bindingFoot{margin-top:1em;flex-wrap:wrap;justify-content:flex-end}
+.guideRoster{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.56em}
+.guideBird{flex-direction:column;padding:.5em .35em;gap:.18em;font-size:.9em;text-align:center}
+.guideBird img{height:clamp(50px,10dvh,140px);max-width:100%;object-fit:contain}
+.moveList{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
+.movePanel:last-child{grid-column:1/-1;border-color:#c9ab41}
+.movePanel b{display:block;font:400 1.5em Bangers,sans-serif;letter-spacing:.04em;margin:.2em 0}
+.movePanel strong{font-size:.92em}
+#settings .movePanel p{margin:.4em 0 0}
+.moveHead img{height:4.7em}
+.moveHead div{flex:1}
+.moveHead h3{margin:0;font-size:1.8em}
+@media(orientation:portrait){
+  #utilities{gap:1vw}
+  #utilities .tool{font-size:clamp(10px,2.95vw,18px);min-width:2.48em;padding-inline:.39em}
+  #utilities #shop span{display:none}
+  #utilities #shop b{display:inline}
+}
+@media(max-width:1100px) and (orientation:landscape){
+  #utilities .tool{font-size:min(1.52vw,3.1dvh,16px);min-width:2.5em;padding-inline:.39em}
+  #utilities #shop span{display:none}
+  #utilities #shop b{display:inline}
+}
+@media(max-width:800px){
+  #settings .bindingHead button{font-size:.9em}
+  .bindingGrid{grid-template-columns:1fr}
+  .deviceFields{display:grid;grid-template-columns:1fr 1fr}
+  .deviceFields .labField{min-width:0;width:auto}
+  .deviceFields #padStatus{grid-column:1/-1}
+  .optionTile{padding:1em}
+  .optionTile h3{font-size:1.55em}
+  .guideRoster{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .settingsGrid{grid-template-columns:1fr 1fr;gap:.62em}
+  .helpGrid,.displayGrid,.moveList{grid-template-columns:1fr}
+  .optionTile{padding:.88em}
+  .optionTile svg{width:2em;height:2em}
+  #settings .labHead{gap:.5em}
+  #settings .labHead .tool{font-size:13px}
+  #settings h2{font-size:clamp(22px,6vw,31px)}
+  #settings .optionFoot{font-size:.84em;padding:.82em 1em}
+  #settings .bindingHead .labRow{display:flex;width:100%;flex-wrap:nowrap}
+  #settings .bindingHead button{flex:1 1 auto;padding:.75em .37em;font-size:clamp(10px,3vw,14px)}
+  .bindingFoot button{font-size:.84em}
+  .bindRow{padding:.4em}
+  .bindRow .labBtn{padding:.65em .48em;font-size:.85em;min-width:2.4em;max-width:30%}
+  .guideRoster{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .moveHead img{height:3em}
+  .moveHead h3{font-size:1.34em}
+  .moveHead .labBtn{padding:.66em .4em}
+  .moveHead .labSub{font-size:.7em}
+  .moveHead div{order:-1;flex:0 0 100%;text-align:center}
+}
+@media(max-height:580px) and (orientation:landscape){
+  .optionTile{font-size:.86em;padding:.68em}
+  .optionTile svg{margin:0;height:1.8em}
+  #settings .optionFoot{padding:.46em .9em}
+  .pauseTools{grid-column:auto}
+  #settings h2{font-size:2em}
+}

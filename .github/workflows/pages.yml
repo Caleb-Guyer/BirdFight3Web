@@ -93,8 +93,33 @@ jobs:
           path: studio-captures/
           retention-days: 5
           if-no-files-found: warn
+  settings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify controller input, settings, key bindings and persistence in headless Chrome
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          node test/serve.js &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node test/settings.ci.js
+      - name: Save settings playtest captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: settings-captures
+          path: settings-captures/
+          retention-days: 5
+          if-no-files-found: warn
   publish:
-    needs: [test, online, studio]
+    needs: [test, online, studio, settings]
     runs-on: ubuntu-latest
     permissions:
       pages: write

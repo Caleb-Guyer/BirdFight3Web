@@ -4,8 +4,12 @@ import { VersusMatch } from './versus-match.js';
 import { setupBattles } from './battle-ui.js';
 import { setupOnline } from './online-ui.js';
 import { fighterSlot, rulesFor, checkpointed, standings, seriesScore } from './battles.js';
-import { HZ, LEFT, RIGHT, UP, DOWN, GRAB, ATTACK, SPECIAL, TAUNT } from './match.js';
-import { Renderer, splash } from './graphics.js';
+import { HZ } from './match.js';
+import { Preferences, keyMaps, physicalKey, promptNames, movePrompts } from './settings.js';
+import { Controllers } from './controllers.js';
+import { setupOptions } from './options.js';
+import { activeDialog, menuInput } from './menu-input.js';
+import { Renderer, splash, display } from './graphics.js';
 import { selection, setupPicker, updateMenu, playable } from './selection.js';
 import { SoloMatch, modeNames } from './solo-match.js';
 import { setupSolo } from './solo-ui.js';
@@ -24,19 +28,19 @@ const labels={easy:'CPU Easy',normal:'CPU Normal',hard:'CPU Hard',local:'Player 
 const modes=Object.keys(labels);
 const levels={easy:2,normal:5,hard:8,local:0};
 let cpuLevel=rulesFor(book.data.versus).cpu,advanced=false,touchPlayer=0;
-const bindings=[
-  {KeyA:LEFT,KeyD:RIGHT,KeyW:UP,KeyS:DOWN,KeyR:GRAB,KeyE:TAUNT,KeyT:TAUNT,ShiftLeft:SPECIAL,ShiftRight:SPECIAL,Space:ATTACK},
-  {ArrowLeft:LEFT,ArrowRight:RIGHT,ArrowUp:UP,ArrowDown:DOWN,Backspace:GRAB,Period:TAUNT,Numpad4:TAUNT,Slash:SPECIAL,Enter:ATTACK},
-  {KeyF:LEFT,KeyH:RIGHT,KeyT:UP,KeyG:DOWN,KeyN:GRAB,Numpad5:TAUNT,KeyU:SPECIAL,KeyY:ATTACK},
-  {KeyJ:LEFT,KeyL:RIGHT,KeyI:UP,KeyK:DOWN,Semicolon:GRAB,Numpad6:TAUNT,KeyP:SPECIAL,KeyO:ATTACK}
-];
+const prefs=new Preferences(storage),settings=prefs.data;
+const pads=new Controllers(settings,navigator.getGamepads?.bind(navigator));
+let bindings=keyMaps(settings),inputKind=matchMedia('(pointer:coarse), (hover:none)').matches?'touch':'keys';
+const humans=()=>!game?[true,true,true,true]:
+  game.solo||game.online||game.training?[true,false,false,false]:
+    [0,1,2,3].map(i=>game.slots[i]?.cpu===0);
 let mode='normal', state='home', game, renderer, countdown=0, then=0, accumulator=0;
 let held=new Set(), touches=new Map(), taps=[0,0,0,0], messageTimer;
 const guide=$('guide');
 const music=new Audio();
-music.loop=true; music.volume=.27;
-let muted=false,sceneSong=null;
-try { muted=localStorage.getItem('bf3-muted')==='yes'; } catch {}
+music.loop=true;
+let sceneSong=null,previewTimer;
+const sample=new Audio();
 const sounds={
   jump:'swing-light',hit:'impact-heavy',light:'hit',grab:'hit',lift:'whoosh',swing:'swing-light',
   dash:'whoosh',block:'shield-block',parry:'shield-parry',break:'shield-break',ice:'shatter',
@@ -45,11 +49,11 @@ const sounds={
 };
 const audioCache=new Map();
 function sound(kind) {
-  if(muted || !(kind in sounds))return;
+  if(settings.muted||!settings.sfx||!(kind in sounds))return;
   const src='assets/audio/sfx-'+sounds[kind]+'.wav';
   if(!audioCache.has(src))audioCache.set(src,new Audio(src));
   const a=audioCache.get(src);
-  a.currentTime=0;a.volume=kind==='click'?.3:.52;
+  a.currentTime=0;a.volume=(kind==='click'?.3:.52)*settings.sfx/100;
   a.play().catch(()=>{});
 }
 function audioState() {
@@ -57,12 +61,18 @@ function audioState() {
   music.loop=!result;
   const song=result?(game.winner===0?'music-victory.mp3':'music-defeat.wav'):state==='play'?(game.solo?game.plan.song||game.arena.data.song:game.arena.data.song):
     state==='solo'?sceneSong:null;
-  if(song && !muted) {
+  const {muted}=settings;
+  music.volume=sample.volume=.27*settings.music/100;
+  if(song&&!muted&&settings.music&&sample.paused) {
     const track='assets/audio/'+song;
     if(music.getAttribute('src')!==track)music.src=track;
     music.play().catch(()=>{});
   } else music.pause();
-  if(muted)for(const a of audioCache.values()) a.pause();
+  if(muted||!settings.music)sample.pause();
+  for(const [src,a] of audioCache){
+    a.volume=(src.endsWith('click.wav')?.3:.52)*settings.sfx/100;
+    if(muted||!settings.sfx)a.pause();
+  }
   icon('.sound',muted?'muted':'volume',muted?'Enable audio':'Mute audio');
 }
 function icon(selector,name,title) {
@@ -77,7 +87,7 @@ function message(text){
   messageTimer=setTimeout(()=>$('message').hidden=true,3800);
 }
 function clearInput() {
-  held.clear();touches.clear();taps=[0,0,0,0];
+  pads.clear();held.clear();touches.clear();taps=[0,0,0,0];
   document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));
 }
 function setCPU(n){
@@ -92,8 +102,8 @@ function select(offset) {
   sound('click');
 }
 function read(player) {
-  let value=taps[player];taps[player]=0;
-  for(const code of held)value|=bindings[player][code]||0;
+  let value=taps[player]|pads.seats[player].mask;taps[player]=0;
+  for(const code of held)value|=bindings[player][physicalKey(code)]||0;
   if(player===touchPlayer)for(const b of touches.values())value|=+b.dataset.key;
   return value;
 }
@@ -135,13 +145,13 @@ function frame(now) {
     }
     if(game.winner!==null)break;
   }
-  renderer.draw(game,delta,countdown);
+  renderer.present(now,game,delta,countdown,game.winner!==null||game.frozen&&delta>0);
   if(game.training)training.update(game);
   if(game.winner!==null) {if(!game.online)panel('over');return;}
   frameHandle=requestAnimationFrame(frame);
 }
 function start() {
-  if(state!=='home'||!renderer||$('practice').open||$('records').open||$('net').open||$('pick').open||$('battleLab').open||!playable(selection.pair,selection.stage))return;
+  if(state!=='home'||!renderer||$('settings').open||$('practice').open||$('records').open||$('net').open||$('pick').open||$('battleLab').open||!playable(selection.pair,selection.stage))return;
   if(guide.open)guide.close();
   const rules=rulesFor(book.data.versus);
   if(rules.wins>1&&book.data.versus.runs.battle){lab.open('battle');return;}
@@ -154,7 +164,8 @@ function beginMatch(){
   if($('studio').open)$('studio').close();
   historyUI.start(game);
   $('telemetry').hidden=$('mission').hidden=$('trainingOptions').hidden=true;
-  bindings[0].KeyT=!game.online&&game.slots?.[2]?.cpu===0?0:TAUNT;
+  bindings=keyMaps(settings,humans());
+  if(settings.fullscreen&&!document.fullscreenElement&&navigator.userActivation?.isActive)fullscreen(true);
   $('pauseButton').setAttribute('aria-label',game.online?'Leave online fight':'Pause match');
   $('pauseButton').querySelector('use').setAttribute('href',game.online?'#x':'#pause');
   touchPlayer=game.slots?.findIndex(s=>!s.cpu)??0;
@@ -296,30 +307,52 @@ guide.addEventListener('click',event=>{
 document.querySelectorAll('.controls').forEach(btn=>btn.onclick=()=>{
   // Native dialogs restore focus to the active element on close.
   if(state==='home') $('fight').focus({preventScroll:true});
-  sound('click'); guide.showModal(); guide.scrollTop=0;
+  options.refreshGuide();sound('click'); guide.showModal(); guide.scrollTop=0;
 });
 document.querySelectorAll('.sound').forEach(btn=>btn.onclick=()=>{
-  muted=!muted;
-  try{localStorage.setItem('bf3-muted',muted?'yes':'no');}catch{}
-  audioState(); sound('click');btn.blur();
+  settings.muted=!settings.muted;prefs.save();
+  audioState();sound('click');btn.blur();
 });
+function preview(key){
+  if(settings.muted)return;
+  if(key==='sfx'){sound('hit');return;}
+  if(!settings.music)return;
+  music.pause();
+  sample.src='assets/audio/'+selection.stage.song;
+  sample.play().catch(()=>{});
+  clearTimeout(previewTimer);
+  previewTimer=setTimeout(stopPreview,5000);
+}
+function stopPreview(){
+  clearTimeout(previewTimer);sample.pause();audioState();
+}
+async function fullscreen(enable=!document.fullscreenElement){
+  if(!document.fullscreenEnabled)return;
+  settings.fullscreen=enable;prefs.save();
+  try{
+    if(enable)await $('game').requestFullscreen();
+    else if(document.fullscreenElement)await document.exitFullscreen();
+  }catch{
+    message('Use the full screen button to enter full screen in this browser.');
+  }
+  options.refresh();
+}
 document.querySelectorAll('.zoom').forEach(btn=>{
   if(!document.fullscreenEnabled)btn.hidden=true;
-  btn.onclick=async()=>{
-    btn.blur();
-    try {
-      if(document.fullscreenElement)await document.exitFullscreen();
-      else await $('game').requestFullscreen();
-    }catch{message('Full screen is unavailable in this browser.');}
-  };
+  btn.onclick=()=>{btn.blur();fullscreen();};
 });
 document.addEventListener('fullscreenchange',()=>{
   const full=!!document.fullscreenElement;
+  settings.fullscreen=full;prefs.save();options.refresh();
   icon('.zoom',full?'small':'full',full?'Exit full screen':'Full screen');resize();
 });
+
 window.addEventListener('keydown',event=>{
-  if($('practice').open||$('records').open||$('studio').open||$('net').open||$('confirmExit').open||$('battleLab').open||guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
+  if($('settings').open||$('practice').open||$('records').open||$('studio').open||$('net').open||$('confirmExit').open||$('battleLab').open||guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
+  if(code==='F11'&&document.fullscreenEnabled){
+    event.preventDefault();if(!event.repeat)fullscreen();return;
+  }
   if(state==='solo'){solo.keys(event);return;}
   if(state==='home'){
     if(event.repeat)return;
@@ -331,7 +364,7 @@ window.addEventListener('keydown',event=>{
     return;
   }
   if(game?.training&&training.key(event))return;
-  if(code==='Escape'||code==='KeyP'&&(game.online||game.slots?.[3]?.cpu!==0)){
+  if(code==='Escape'||code==='KeyP'&&!bindings.some((row,i)=>humans()[i]&&row.KeyP)){
     event.preventDefault();
     if(!event.repeat) {
       if(state==='over'&&!game.online)back();
@@ -340,11 +373,12 @@ window.addEventListener('keydown',event=>{
     return;
   }
   if(state!=='play')return;
-  if(bindings.some(b=>b[code])){
+  const key=physicalKey(code);
+  if(bindings.some(b=>b[key])){
     event.preventDefault();
     if(!event.repeat) {
       held.add(code);
-      bindings.forEach((b,i)=>taps[i]|=b[code]||0);
+      bindings.forEach((b,i)=>taps[i]|=b[key]||0);
     }
   }
 });
@@ -420,6 +454,8 @@ function matchImages(next){
   return versusImages(next.keys,next.slots.map(s=>byKey.get(s.skin)||null),next.arena.key);
 }
 const training=setupTraining(book,storage,{
+  inputs:()=>movePrompts(settings,0,inputKind),
+  buttons:()=>promptNames(settings,0,inputKind),
   load:matchImages,message,exit:()=>back(),resume:play,reset(){clearInput();renderer.reset();},
   playing:g=>!!g&&game===g&&state==='play',
   start(next,images){
@@ -528,6 +564,63 @@ const online=setupOnline(book,lab,{
     advanced=true;back();
   }
 });
+function applySettings(key){
+  bindings=keyMaps(settings,humans());
+  Object.assign(display,{fps:settings.fps,ambient:settings.ambient,particles:settings.particles,shake:settings.shake});
+  document.documentElement.style.setProperty('--gameLight',settings.brightness===50?'none':'brightness('+(1+(settings.brightness-50)*.0072)+')');
+  audioState();
+  if(key==='shake'||key==='particles'||key==='ambient')resize();
+  if(!key){clearInput();options.refreshGuide();}
+}
+const options=setupOptions(prefs,pads,{
+  device:()=>inputKind,home:()=>state==='home',clear:clearInput,apply:applySettings,
+  preview,stopPreview,fullscreen,rules:()=>book.data.versus,profileSaved:()=>book.status==='saved',
+  preset(index){
+    book.data.versus.selected=index;book.save();
+    if(cpuLevel)setCPU(rulesFor(book.data.versus).cpu);
+    updateMenu();lab.refresh();
+  }
+});
+function device(kind,player=0){
+  inputKind=kind;options.active(kind,player);
+  document.body.classList.toggle('usingPad',kind==='pad');
+  const hint=document.querySelector('#setup .hint kbd');
+  if(hint)hint.textContent=kind==='pad'?'A':'Enter';
+}
+window.addEventListener('keydown',()=>device('keys'),true);
+window.addEventListener('pointerdown',e=>device(e.pointerType==='touch'?'touch':'keys'),true);
+function pollControllers(now){
+  requestAnimationFrame(pollControllers);
+  if(document.hidden||!document.hasFocus())return;
+  const human=humans(),events=pads.poll(now,human);
+  options.live();
+  if(options.controller(events))return;
+  for(const {player,edges,nav,presses,changed,lost} of events){
+    if(lost&&state==='play'&&human[player]){
+      taps[player]=0;
+      if(!game.online)panel('pause');
+      message('P'+(player+1)+' controller disconnected. Reconnect or use the keyboard.');
+      return;
+    }
+    if(!presses.length&&!nav.length&&!edges)continue;
+    device('pad',player);
+    if(changed&&state!=='play'){pads.clear();return;}
+    if(state==='play'&&!activeDialog()){
+      if(!human[player])continue;
+      if(nav.includes('pause')){togglePause();return;}
+      taps[player]|=edges;
+    }else if(nav.length){
+      menuInput(nav[0],state,()=>{
+        if(state==='pause')play();
+        else if(state==='over')$('menu').click();
+        else if(state==='solo')solo.hub();
+      });
+      return;
+    }
+  }
+}
+applySettings();
+if(pads.supported)requestAnimationFrame(pollControllers);
 setCPU(cpuLevel);
 setupPicker(load,()=>sound('click'),vault.wardrobe);
 audioState();resize();load();

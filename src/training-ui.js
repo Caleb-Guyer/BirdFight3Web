@@ -4,27 +4,21 @@ import {imageFor,look} from './rewards.js';
 import {TrainingMatch,behaviors} from './training.js';
 import {frameData} from './training-art.js';
 import {Badges,lessons,fundamentals} from './academy.js';
-import {LEFT,RIGHT,UP,DOWN} from './match.js';
+import {LEFT,RIGHT,UP,DOWN,AIM_UP,AIM_DOWN} from './match.js';
 import {$,element,button,image,tabs,note} from './workshop.js';
 
 const controls=['Dummy','Reset positions','Refill HP + ult','Combat boxes','Slow motion','Freeze','Step frame'];
 const sections=['freePractice','fundamentals','drills'];
 const directions=['Neutral','Side','Up','Down','Ultimate'];
-const keys=['Shift','A / D + Shift','W + Shift','S + Shift','Full meter'];
 const codes=controls.map((_,i)=>'F'+(i+4));
 const touch=matchMedia('(pointer:coarse), (hover:none)').matches;
-const inputs=touch?['Skill','← / → + Skill','↑ + Skill','↓ + Skill','Full meter']:keys;
-const touchHints=[
-  'Move left and right, jump with ↑, then double-tap a direction on the ground to dash.',
-  'Tap Hit for a quick strike. Hold a direction and Hit to charge, then release up close.',
-  null,
-  'Steer right, jump with ↑ and use ↑ + Skill to get back on the main platform.',
-  'Hold ↓ to shield. Strike back, tap Grab up close, then Hit to throw.',
-  'Use Skill alone, then with a side, up and down. Land before another up special.'
-];
-const hint=lesson=>touch?(touchHints[lesson.index]||lesson.hint.replaceAll('Shift','Skill')):lesson.hint;
+const defaults=['A','D','W','Space','Shift','R','S'];
 
 export function setupTraining(book,storage,hooks){
+  function hint(lesson){
+    const buttons=hooks.buttons();
+    return lesson.hint.replace(/\b(A|D|W|Space|Shift|R|S)\b/g,key=>buttons[defaults.indexOf(key)]);
+  }
   const dialog=$('practice'),body=$('practiceBody'),badges=new Badges(storage);
   let current='freePractice',active,finishAt=0,busy=false;
   const options={player:'pigeon',dummy:'pigeon',stage:'main-forest',preset:0};
@@ -71,7 +65,7 @@ export function setupTraining(book,storage,hooks){
     tile.append(preview,input);return tile;
   }
   function showMoves(root,key){
-    const moves=birds.find(b=>b.key===key).moves;
+    const moves=birds.find(b=>b.key===key).moves,inputs=hooks.inputs();
     root.replaceChildren(...moves.map((move,i)=>{
       const box=element('div');
       box.append(element('span','labSub',inputs[i]),element('b','',move));
@@ -181,7 +175,7 @@ export function setupTraining(book,storage,hooks){
     note('sessionLine','Total '+g.damage+' · '+g.dps.toFixed(1)+' DPS · '+(g.frozen?'Frozen':g.slow?'35%':'1×')+' · '+g.frames+'f');
     note('stateLine',frameData(p)+'  /  '+frameData(d)+(g.contact?'  ·  '+g.contact:''));
     attackTiming(p.move);
-    const i=p.ult>=100?4:p.last&DOWN?3:p.last&UP?2:p.last&(LEFT|RIGHT)?1:0;
+    const i=p.ult>=100?4:p.last&(DOWN|AIM_DOWN)?3:p.last&(UP|AIM_UP)?2:p.last&(LEFT|RIGHT)?1:0;
     const wait=p.cooldown[directions[i].toLowerCase()];
     note('moveLine',directions[i]+' · '+p.profile.moves[i]+(wait>0?' · '+Math.ceil(wait/p.profile.rate)+'f':''));
     note('freezeButton',g.frozen?'Resume':'Freeze');

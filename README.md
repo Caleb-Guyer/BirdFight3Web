@@ -136,6 +136,31 @@ Choose **Watch replay** from the result screen or **Watch** from the library. St
 
 Drag the timeline to seek. Red markers indicate knockouts. Clip export starts with the first 15 seconds selected and supports up to 60 seconds, always at normal speed. Playback uses an isolated simulation and cannot grant rewards or advance a saved event.
 
+## Settings and controllers
+
+Open the gear on the main menu or choose **Settings** while paused. Changes save automatically in this browser. Keyboard and controller preferences are stored separately from campaign progress, coins and replays.
+
+- **Gameplay** switches between Power-Up Chaos and Competitive. Turning either mode off returns to Standard Smash. The existing Modes & rules menu handles custom presets.
+- **Controls** lets you select P1–P4 and remap all nine actions. Pick a binding, then press a key or move a controller input. Esc cancels. An occupied keyboard key swaps with the previous binding, including across players. Escape, system shortcuts and training function keys stay available. Reset Controls restores all four players after confirmation.
+- **Audio** adjusts music and effects separately, with previews and a master mute.
+- **Display** controls brightness, fullscreen preference, shake, particles, ambient effects and a 30, 60, 90, 120, 144 or uncapped frame limit. Full screen can require a fresh click in your browser. The game keeps simulating at 60 Hz.
+- **Network** opens web lobbies from the Versus screen. **Help & language** includes the English language page, release notes and a move guide for all 23 birds with current input prompts.
+
+Connect a browser-compatible gamepad, focus the game and press a button. Automatic assignments prioritize local humans. You can choose a specific controller port or disable a player’s controller. The Controller page shows live input, supports button and axis remapping, and accepts an alternate binding. Online matches use your local P1 settings. Keep all browsers on the same game version.
+
+| Standard gamepad | Action |
+| --- | --- |
+| Left stick / D-pad | Move, dash and aim |
+| A | Jump or confirm in menus |
+| X | Attack |
+| B / RT | Special |
+| RB | Grab |
+| LB / LT | Shield or fast fall |
+| Y / View | Cycle or execute taunt |
+| Menu / Start | Pause or resume |
+
+Use the stick or D-pad to navigate menus. Press B to go back. Moving the stick vertically aims attacks without jumping or shielding. For Wii Remote adapters exposed as gamepads, choose **Sideways** or **Nunchuk** and map the buttons your adapter reports. Native Wii Bluetooth pairing, motion sensing and Windows HID drivers are outside the browser port. Use a button for shake or twist. Plus and minus together execute the selected taunt.
+
 ## Controls
 
 | Action | P1 | P2 | P3 | P4 |
@@ -146,9 +171,10 @@ Drag the timeline to seek. Red markers indicate knockouts. Clip export starts wi
 | Attack | Space | Enter | Y | O |
 | Special | Shift | / | U | P |
 | Grab and throw | R | Backspace | N | Semicolon |
+| Cycle taunt | Q | Num 1 | Num 2 | Num 3 |
 | Taunt | E | Period or Num 4 | Num 5 | Num 6 |
 
-Esc pauses. P also pauses when P4 is inactive, and T taunts for P1 when P3 is inactive. Touch controls operate the first human slot. Down and jump together drop through a perch. Hold a direction while attacking for a stronger charged strike. Grab beats shield. Time a shield just before impact to parry.
+Esc pauses. With the default keys, P also pauses when P4 is inactive, and T taunts for P1 when P3 is inactive. Remapped human controls take priority over these shortcuts. Touch controls operate the first human slot. Down and jump together drop through a perch. Hold a direction while attacking for a stronger charged strike. Grab beats shield. Time a shield just before impact to parry.
 
 The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield after unlocking it through Story Keeper or a pack.
 
@@ -167,7 +193,7 @@ This standalone JavaScript and Canvas edition uses the desktop fighter stats, ar
 
 Each fighter has four directional specials and an ultimate. The simulation runs at 60 Hz independently of rendering. Combat, move timing, the camera, CPU and stage hazards are browser adaptations. Most backgrounds are snapshots of the desktop artwork with interactive elements drawn over them. Story, Boss Rush and Classic layouts can also be played individually as versus matches.
 
-Campaigns use the desktop scripts, routes and encounter data. Illustrated panels with dialogue and music stand in for animated scenes. The web version adapts encounter balance, boss behavior, bonus objectives and item drops to this combat engine. Classic continues keep their web score penalty and are free. The shop uses in-game coins only. Gamepads and desktop replay import are outside this edition.
+Campaigns use the desktop scripts, routes and encounter data. Illustrated panels with dialogue and music stand in for animated scenes. The web version adapts encounter balance, boss behavior, bonus objectives and item drops to this combat engine. Classic continues keep their web score penalty and are free. The shop uses in-game coins only. The web replay format cannot import desktop recordings.
 
 ## Development
 

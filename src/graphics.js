@@ -3,6 +3,22 @@ import { clamp } from './match.js';
 import { soloHud,soloWorld } from './solo-art.js';
 const ink='#0a1226', gold='#ffde42', white='#fffdf2', hot=['#ff5040','#389cff','#149f76','#aa5eee'];
 const tau=Math.PI*2;
+export const display={fps:60,shake:true,ambient:true,particles:true};
+
+// Accumulate visual time across skipped draws. Input, lockstep bundles and
+// simulation ticks keep running independently of the display limit.
+export class FrameLimit{
+  reset(){this.next=0;this.delta=0;this.rate=undefined;}
+  constructor(){this.reset();}
+  take(now,delta,rate,force=false){
+    this.delta+=delta;
+    if(rate!==this.rate){this.next=0;this.rate=rate;}
+    if(rate&&!force&&now+.5<this.next)return null;
+    const duration=rate?1000/rate:0;
+    this.next=(this.next&&now-this.next<duration?this.next:now)+duration;
+    const elapsed=this.delta;this.delta=0;return elapsed;
+  }
+}
 function poly(c,fill,coords) {
   c.beginPath();c.moveTo(coords[0],coords[1]);
   for(let i=2;i<coords.length;i+=2)c.lineTo(coords[i],coords[i+1]);
@@ -112,7 +128,7 @@ function sky(c,w,h,t,cam) {
   const R=Math.min(w,h*1.33)*.094;
   circle(c,gradient(c.createRadialGradient(x,y,0,x,y,R*3.6),'#ffd48999','#ffebbd00'),x,y,R*3.6);
   circle(c,'#ffeabc30',x,y,R*1.7);circle(c,'#fff7c2d9',x,y,R);
-  for(let j=0;j<3;j++) {
+  if(display.ambient)for(let j=0;j<3;j++) {
     for(let i=0;i<7;i++){
       const cx=((i*w*.285+j*113+t*(6+j*2)-cam.x*.1+w*2)%(w*1.45))-w*.22;
       const cy=(.14+j*.136+Math.sin(25*i+j)*.065)*h;
@@ -164,7 +180,9 @@ function drawBird(c,b,img,t,mode,outfit) {
   if(b.flash>2)c.filter='brightness(2.1) saturate(.25)';
   if(kind==='taunt'){
     const q= Math.sin(move.t*Math.PI/44);
-    c.translate(0,-30*q);c.rotate(.25*q*Math.sin(move.t*.35));
+    if(move.variant===2){c.translate(15*b.facing*q,-6*q);c.rotate(b.facing*.36*q);}
+    else if(move.variant===3){c.scale(q>.5?-1:1,1);c.translate(0,9*q);c.rotate(.28*Math.sin(move.t*.7)*q);}
+    else{c.translate(0,-30*q);c.rotate(.25*q*Math.sin(move.t*.35));}
   }
   const scale=(b.size||1)/(outfit?.extent||b.profile.extent);
   c.scale(b.facing*scale,scale);
@@ -558,6 +576,7 @@ export class Renderer {
     if(this.cam)this.cam.scale=0;
   }
   reset(){
+    this.clock=new FrameLimit();
     this.cam={x:0,y:-265,scale:0};
     this.fx=[];this.call=null;this.shake=0;this.age=0;
   }
@@ -567,8 +586,9 @@ export class Renderer {
     const impact=['hit','ko','slam','block','ice','break','parry','spawn'].includes(kind);
     const big=kind==='ko';
     const bright=kind==='hit'||kind==='slam'||big;
-    if(bright) this.shake=big?14:kind==='hit'?Math.min(11,detail.speed*.51):8;
+    if(bright&&display.shake) this.shake=big?14:kind==='hit'?Math.min(11,detail.speed*.51):8;
     if(big) this.call={text:this.images.names[id].toUpperCase()+' KO',life:38};
+    if(!display.particles)return;
     const count=big?55:impact?16:5;
     for(let j=0;j<count;j++){
       const angle=tau*(j/count+Math.random()*.1);
@@ -578,6 +598,10 @@ export class Renderer {
       this.fx.push({x,y:impact?y:y+40,vx:speed*Math.cos(angle),vy:speed*Math.sin(angle)-2,life,max:life,color,r:impact?6:4});
     }
     if(impact)this.fx.push({x,y,ring:true,life:13,max:13,color:bright?gold:white,r:big?360:kind==='slam'?172:82});
+  }
+  present(now,game,delta,countdown=0,force=false){
+    const elapsed=this.clock.take(now,delta,display.fps,force);
+    if(elapsed!==null)this.draw(game,elapsed,countdown);
   }
   draw(game,delta,countdown) {
     const {c,w,h,cam,images}=this;
@@ -605,7 +629,7 @@ export class Renderer {
       c.fillRect(0,0,w,h);
     }
     c.save();c.translate(w*.5,h*(mobile?.42:small?.515:.475));
-    if(this.shake>.4&&!this.quiet)c.translate(Math.sin(this.age*13)*this.shake,Math.cos(this.age*19)*this.shake*.6);
+    if(display.shake&&this.shake>.4&&!this.quiet)c.translate(Math.sin(this.age*13)*this.shake,Math.cos(this.age*19)*this.shake*.6);
     this.shake*=Math.pow(.81,delta);
     c.scale(cam.scale,cam.scale);
     c.translate(-cam.x,-cam.y);
@@ -614,7 +638,7 @@ export class Renderer {
       c.drawImage(images.island,-3000,-187.5-a.origin,6000,3375);
       terrain(c,a,t);
     }
-    for(let j=0;j<42;j++) {
+    if(display.ambient)for(let j=0;j<42;j++) {
       const x=(j*193+t*(14+j%4))%2400-1200;
       const y=-650+(j%11)*82+Math.sin(.6*t+1.37*j)*24;
       circle(c,j%3?'#eaf5e859':'#ffe7a8a8',x,y,1.5+j%3);
@@ -637,6 +661,7 @@ export class Renderer {
     }
     if(game.boxes)trainingArt(c,game,alive);
     if(game.solo)flockLabels(c,alive.length>8?alive.filter(b=>!b.id||b.side):alive);
+    if(!display.particles)this.fx.length=0;
     for(const p of this.fx){
       const v=p.life/p.max;
       c.globalAlpha=v;

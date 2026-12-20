@@ -1,7 +1,9 @@
 // Internet play follows the desktop eight-tick input delay. A render frame
 // can advance zero or several ticks. Only a complete host bundle advances one.
 export const delay=8,checkEvery=120;
-const maskOK=n=>Number.isInteger(n)&&n>=0&&n<=383&&(n&128)===0;
+import {AIM_UP,AIM_DOWN,CYCLE} from './match.js';
+const allowed=383|AIM_UP|AIM_DOWN|CYCLE;
+const maskOK=n=>Number.isInteger(n)&&n>=0&&n<=allowed&&(n&~allowed)===0;
 const checkKeys=['x','y','vx','vy','stocks','percent','ult','shield','stun','respawn','facing','invuln','held'];
 export function stateCheck(game){
   // A diagnostic, not an authentication mechanism. Quantize fractional

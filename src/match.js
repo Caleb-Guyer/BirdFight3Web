@@ -4,6 +4,9 @@ import { useMove, advanceMove, skillContact, effects, deflect, onDamage, onLand 
 // A fighter's position is the midpoint between their feet. All times are ticks.
 export const HZ = 60, LIMIT = 150 * HZ, STOCKS = 3;
 export const LEFT = 1, RIGHT = 2, UP = 4, ATTACK = 8, SPECIAL = 16, DOWN = 32, TAUNT = 64, GRAB = 256;
+// Extra buttons fit in the existing 16-bit tape. Stick aim must not jump or block.
+export const CYCLE=1024, AIM_UP=2048, AIM_DOWN=4096;
+const taunts=['Flipped off','Challenged','Mooned'];
 export const platforms=new Arena().floors;
 export const profiles=Object.fromEntries(birds.map(b=>[b.key,b]));
 export const clamp = (v, lo, hi) => Math.min(hi,Math.max(lo,v));
@@ -261,6 +264,10 @@ export class Match {
     for(const k of ['invuln','stun','lag','parry','regen','flash','coyote','tapTime','dash','shieldTap','drop','ledgeLock','bufferTime']) if(b[k]>0)b[k]--;
     for(const k in b.cooldown) b.cooldown[k]=Math.max(0,b.cooldown[k]-p.rate);
     if(!b.bufferTime) b.buffer=0;
+    if(pressed&CYCLE){
+      b.taunt=((b.taunt||0)%3)+1;
+      this.emit('call',b,taunts[b.taunt-1].toUpperCase());
+    }
     if(pressed&actions) { b.buffer=pressed&actions; b.bufferTime=6; }
     if(b.held) {
       b.held-=1+(pressed?4:0);
@@ -285,12 +292,14 @@ export class Match {
     }
     if(!b.guarding && !b.regen) b.shield=Math.min(60,b.shield+.32);
     if(b.move) {
-      this.advance(b,o,mask,pressed);
+      const aim=(mask&AIM_UP?UP:0)|(mask&AIM_DOWN?DOWN:0);
+      this.advance(b,o,mask|aim,pressed);
       return;
     }
     if(b.lag) { b.vx*=.88; return; }
     if((pressed&TAUNT)&&b.floor&&!b.jump&&!b.guarding){
-      b.vx=0;start(b,'taunt',44);this.record(b,8);this.emit('swing',b);
+      b.vx=0;start(b,'taunt',44,{variant:b.taunt||1});this.record(b,8);this.emit('swing',b);
+      if(b.taunt)this.emit('call',b,taunts[b.taunt-1].toUpperCase());
       return;
     }
     if(b.jump && --b.jump===0) {
@@ -304,7 +313,7 @@ export class Match {
       const buffered=b.buffer;
       b.buffer=0;
       b.invuln=0;
-      const way=down?'down':up?'up':dir?'side':'neutral';
+      const way=down||mask&AIM_DOWN?'down':up||mask&AIM_UP?'up':dir?'side':'neutral';
       if(buffered&GRAB) {
         start(b,'grab',24,{way}); b.vx+=b.facing*3.2;
         this.emit('swing',b); return;

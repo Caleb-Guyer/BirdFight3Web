@@ -8,7 +8,7 @@ const $=id=>document.getElementById(id);
 const pick=$('pick'), cards=$('cards'), tabs=$('tabs');
 const categories=[...new Set(stages.map(s=>s.category))];
 const shortNames=['Main','Story','Boss Rush','Classic'];
-const tips={
+export const tips={
   pigeon:'Hold Long Peck to extend its reach.',
   eagle:'Charge eggs or Talon Rush by holding Special. Steer Sky Sovereign and release to dive.',
   falcon:'Hold Special to scatter more eggs or charge a longer rush.',

@@ -43,7 +43,7 @@ export function setupStudio(hooks){
         }
       }
     }catch(error){failed(error);return;}
-    if(steps){renderer.draw(replay.game,steps,0);update();}
+    if(steps){renderer.present(now,replay.game,steps,0,replay.frame===replay.length);update();}
     if(replay.frame>=replay.length){pause();return;}
     handle=requestAnimationFrame(tick);
   }
