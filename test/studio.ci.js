@@ -70,7 +70,7 @@ try{
   assert.match(await page.textContent('#moveLine'),/Skyrise/);
   await tick();
   assert.match(await page.textContent('#moveLine'),/Sky Sovereign/);
-  assert.match(await page.textContent('#stateLine'),/^rise/);
+  assert.match(await page.textContent('#stateLine'),/^Skyrise · 1f/);
   await key('F5');await page.waitForFunction(()=>document.querySelector('#sessionLine').textContent.endsWith(' · 0f'));
   await page.keyboard.down('s');await tick();await key('r');await tick();await page.keyboard.up('s');
   await tick();await tick();
