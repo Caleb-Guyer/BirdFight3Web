@@ -29,15 +29,25 @@ export function avi(frames){
   return new Blob([file],{type:'video/x-msvideo'});
 }
 
+// A separate asynchronous toBlob request per frame can wait for hundreds
+// of browser idle periods. Encode one frame at a time and yield by elapsed
+// time instead. The temporary base64 string lives for just this frame.
+function encodeFrame(canvas){
+  const url=canvas.toDataURL('image/jpeg',.82);
+  const prefix='data:image/jpeg;base64,';
+  if(!url.startsWith(prefix))throw Error('This browser cannot encode JPEG frames.');
+  const encoded=url.slice(prefix.length);
+  if(Uint8Array.fromBase64)return new Blob([Uint8Array.fromBase64(encoded)]);
+  const data=atob(encoded),bytes=new Uint8Array(data.length);
+  for(let i=0;i<bytes.length;i++)bytes[i]=data.charCodeAt(i);
+  return new Blob([bytes]);
+}
+
 export async function exportClip(tape,images,start,end,signal,progress){
   if(start<0||start>=end||end-start>3600)throw Error('Choose a clip between one frame and 60 seconds.');
   const r=new Playback(tape);
-  // Chrome can defer HTMLCanvasElement.toBlob until it considers the
-  // page idle. Prefer an offscreen surface and keep a browser fallback.
-  const offscreen=typeof OffscreenCanvas==='function'&&OffscreenCanvas.prototype.convertToBlob;
-  const canvas=offscreen?new OffscreenCanvas(width,height):document.createElement('canvas');
-  const jpeg=()=>offscreen?canvas.convertToBlob({type:'image/jpeg',quality:.82}):
-    new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.82));
+  const canvas=document.createElement('canvas');
+  let lastYield=performance.now();
   const renderer=new Renderer(canvas,images,{width,height});
   const frames=[];
   r.seek(start);renderer.age=start;
@@ -48,10 +58,12 @@ export async function exportClip(tape,images,start,end,signal,progress){
       for(const e of r.game.events)renderer.effect(e);
     }
     renderer.draw(r.game,2,0);
-    const frame=await jpeg();
-    if(frame?.type!=='image/jpeg')throw Error('This browser cannot encode JPEG frames.');
-    frames.push(frame);
-    progress(Math.round(100*(r.frame-start)/(end-start)));
+    frames.push(encodeFrame(canvas));
+    if(performance.now()-lastYield>=16){
+      progress(Math.round(100*(r.frame-start)/(end-start)));
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      lastYield=performance.now();
+    }
   }
   signal.throwIfAborted();
   return avi(frames);
