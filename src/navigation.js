@@ -56,7 +56,10 @@ const rise={
   falcon:[108,20,2.4],phoenix:[102,18,2.2],pelican:[102,18,2.2],vulture:[104,18,2.2],raven:[112,20,2.4]
 };
 function recover(g,b,p,urgent){
-  const s=b.brain,{x,y}=g.arena.recovery(b),dx=x-b.x,home=steer(dx);
+  const s=b.brain,{x,y}=g.arena.recovery(b);
+  const inset=clamp(budget(b,p).x*.22,18,85);
+  const dx=(g.arena.island&&p.y===y?clamp(b.x,p.left+inset,p.right-inset):x)-b.x;
+  const home=steer(dx);
   const depth=b.y-y,dist=gap(p,b.x);
   if(urgent)s.returning=Math.max(s.returning||0,depth>0||dist>budget(b,p).x?40:26);
   if(b.move||b.lag)return home;
@@ -210,6 +213,9 @@ export function navigate(g,b,o,level){
     const inset=clamp(budget(b,p).x*.22,18,85);
     if(!floorBelow||s.returning&&(b.x<p.left+inset||b.x>p.right-inset))
       return {force:recover(g,b,p,!floorBelow)};
+    // Keep the landing lane until touchdown. Abandoning it as soon as
+    // the feet clear the lip can send an exhausted bird back out to sea.
+    if(a.island&&s.returning&&floorBelow===p)return {force:0};
     s.returning=0;
   }
   if(o.respawn)return {mask:abs(b.x-a.center)>65?steer(a.center-b.x):0};

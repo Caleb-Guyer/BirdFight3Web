@@ -131,6 +131,17 @@ test('high level CPUs predict ground techs, steer launches and choose wake-up at
   assert.equal(m.cpu(b,a),0);b.cpu=9;
   assert.equal(m.cpu(b,a),ATTACK);
 });
+test('a recovering CPU clears the ledge before starting another outward rush',()=>{
+  const m=pair(),[a,b]=m.birds;
+  a.cpu=9;b.x=592;airborne(a, -120,3);a.x=661;a.canRise=false;
+  const initial=m.cpu(a,b);
+  assert.ok(initial&LEFT);assert.ok(a.brain.returning);
+  a.x=460;a.vy=6;
+  assert.equal(m.cpu(a,b),0);
+  tick(m,18);
+  assert.ok(a.floor&&a.canRise);
+  m.cpu(a,b);assert.equal(a.brain.returning,0);
+});
 test('campaign difficulty, rounded Classic intensity and Boss Rush reductions',()=>{
   const run={mode:'story',index:0,hero:'pigeon',phase:0,part:'fight',echo:0};
   for(const [level,cpu] of [['easy',3],['normal',5],['hard',7]])

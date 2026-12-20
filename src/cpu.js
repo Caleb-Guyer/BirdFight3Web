@@ -154,6 +154,13 @@ function movement(g,b,o,q,ideal,d,dx,dy){
     }
     goal=x+s.dir*offset;
   }
+  if(g.arena.island&&!s.pursuit){
+    const p=g.arena.mainland(b.x);
+    if(b.floor===p||!b.floor&&g.arena.surface(b.x,b.y)===p){
+      const inset=clamp(budget(b,p).x*.22,18,85);
+      goal=clamp(goal,p.left+inset,p.right-inset);
+    }
+  }
   let dir=abs(goal-b.x)>35?steer(goal-b.x):0;
   if(s.pause||q.level<=2&&g.random()<(q.level===1?.45:.25))dir=0;
   s.idle=!dir&&d>130?s.idle+1:0;
@@ -188,6 +195,14 @@ function offense(g,b,o,q,d,dx,dy,ideal){
     if(ready(b))chance=Math.max(chance,.94);
     if(g.random()<chance){
       const way=chooseSpecial(g,b,o);
+      // Check the landing area of an outward rush. Projectile and stationary
+      // specials can still be used from the lip without leaving the platform.
+      const rush=way==='side'&&!['phoenix','rooster','mockingbird','penguin'].includes(b.key);
+      if(rush&&g.arena.island&&!s.pursuit){
+        const dir=Math.sign(o.x-b.x)||b.facing;
+        const end=b.key==='raven'&&b.anchor?b.anchor.x:b.x+dir*k.burst;
+        if(!g.arena.surface(end,b.y)&&(!b.canRise||b.y>g.arena.mainland(b.x).y-95))return;
+      }
       if(way){
         b.facing=Math.sign(o.x-b.x)||b.facing;
         s.special=specialInterval(b.key);s.cycle=(s.cycle+1)%4;
