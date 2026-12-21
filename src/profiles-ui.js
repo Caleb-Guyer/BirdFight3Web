@@ -123,13 +123,16 @@ export function setupProfiles(store){
   }
   async function renderTools(){
     subpage=false;
+    let copies;
+    try{copies=await store.shelf.list();}
+    catch{status('Backup storage is unavailable. You can still export your current save.');}
     show(title('Save Tools'),paragraph('Back up all profiles, progress, match history and settings. Replay files and backups stay in this browser.'),
       row(button('Back up now',()=>run(async()=>{
         await store.backup('Manual');await renderTools();status('Backup saved in this browser.');
       }),true),button('Export save',()=>run(async()=>download(await store.snapshot()))),
       button('Import save',()=>file.click())),
       paragraph('Export a web save as a JSON file before clearing browser data or moving to another device.'));
-    const copies=await store.shelf.list();
+    if(!copies)return;
     body.append(label('Backups  ·  '+copies.length+' / '+backupLimit),
       paragraph('The newest 12 are kept. The game backs up changed saves at startup and before replacing progress.'));
     for(const copy of copies){
@@ -141,7 +144,8 @@ export function setupProfiles(store){
         'Permanently remove the '+copy.reason.toLowerCase()+' backup from '+when.format(copy.created)+'? Your current game will stay as it is.',
         'Delete backup',async()=>{await store.shelf.remove(copy.id);await renderTools();}));
       del.classList.add('profileDanger');
-      card.append(info,row(button('Restore',()=>confirmReplace('restore',copy.save)),del));
+      card.append(info,row(button('Restore',()=>confirmReplace('restore',copy.save)),
+        button('Download',()=>download(copy.save)),del));
       body.append(card);
     }
   }
@@ -150,8 +154,13 @@ export function setupProfiles(store){
       section=id;subpage=false;tabs(sectionIds,id);
       show(paragraph('Reading saves…'));
       await startup;
-      save=await store.snapshot();
-      if(id==='profileTab')renderProfiles();else await renderTools();
+      if(id==='profileTab'){
+        try{save=await store.snapshot();renderProfiles();}
+        catch(e){
+          show(title('Profiles'),paragraph('Your current save could not be loaded. Open Save Tools to download a previous backup.'));
+          throw e;
+        }
+      }else await renderTools();
       if(startupWarning)status(startupWarning);
     });
   }

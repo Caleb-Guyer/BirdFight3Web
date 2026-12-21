@@ -60,7 +60,7 @@ Each player has separate Bird Coins, unlocks, achievements, developer access, Ac
 
 Open **Save Tools** in the same menu.
 
-- **Back up now** saves every profile and shared settings. Changed saves get a startup backup. Reset, delete, restore and import take a safety copy first. The game keeps the latest 12 copies in this browser. You can restore or delete individual copies.
+- **Back up now** saves every profile and shared settings. Changed saves get a startup backup. Reset, delete, restore and import take a safety copy first. The game keeps the latest 12 copies in this browser. You can restore, download or delete individual copies.
 - **Export save** downloads a Bird Fight 3 Web JSON file. Keep it somewhere safe before clearing site data or moving to another device.
 - **Import save** checks a web export and previews the incoming active profile. Confirming import or restore replaces all profiles and settings. To undo it, restore the backup from just before the change. Replay files, favorites and backup history stay on the device. Desktop save files use a separate format.
 

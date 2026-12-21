@@ -94,7 +94,10 @@ try{
   await reloadWith('Delete profile');
   assert.equal(await page.textContent('#profileName'),'Robin');
   await tools();
-  const send=buffer=>page.setInputFiles('#saveFile',{name:'save.json',mimeType:'application/json',buffer});
+  const send=async buffer=>{
+    const [picker]=await Promise.all([page.waitForEvent('filechooser'),click('Import save')]);
+    await picker.setFiles({name:'save.json',mimeType:'application/json',buffer});
+  };
   await send(Buffer.from('{}'));await page.waitForSelector('#profileAlert:visible');
   assert.match(await page.textContent('#profileAlert'),/unsupported/);
   assert.equal((await stored()).profiles.length,1);
@@ -108,6 +111,8 @@ try{
   }
   assert.equal(await page.locator('.backupCard').count(),12);
   assert.equal(await page.locator('.backupCard').filter({hasText:'Manual'}).count(),12);
+  const [copy]=await Promise.all([page.waitForEvent('download'),button('Download').first().click()]);
+  assert.deepEqual(JSON.parse(await readFile(await copy.path())),await stored());
   await button('Delete').first().click();await click('Delete backup');
   await page.waitForFunction(()=>document.querySelectorAll('.backupCard').length===11);
   await start(true);await page.tap('#openProfiles');await click('Save Tools');await send(buffer);
