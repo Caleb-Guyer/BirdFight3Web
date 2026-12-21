@@ -102,6 +102,7 @@ class World extends S.Summons {
         fresh.pelicanCargoCount=b.cargo;
         if(fresh.isOpiumEchoPair())fresh.opiumResourceMeter=b.resource;
         if(b.key==='goose')fresh.gooseTerritoryMeter=b.resource;
+        if(b.nullRock)fresh.specialMaxCooldown=1080;
         fresh.casts={};
         this.players[b.id]=fresh;
       }
@@ -121,6 +122,11 @@ class World extends S.Summons {
       try{
         const result=fn();
         this.finishImpacts();
+        if(this.shakeIntensity>0){
+          const stage=this.match.arena.stage;
+          stage.shakeIntensity=Math.max(stage.shakeIntensity,this.shakeIntensity);
+          this.shakeIntensity=0;
+        }
         return result;
       }finally{this.running=false;}
     });
@@ -163,6 +169,7 @@ class World extends S.Summons {
   }
   grab(a,target,n){
     const b=a.web,o=target.web;
+    if(target.nullRockInvincibilityTimer)return;
     this.interrupt(target);release(o);
     o.guarding=false;o.stun=o.tumble=o.jump=o.parry=o.shieldStun=o.downed=o.ledge=o.buffer=0;
     o.held=n;o.lock=b.id;b.lock=o.id;

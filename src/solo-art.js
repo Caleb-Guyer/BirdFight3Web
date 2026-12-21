@@ -88,15 +88,15 @@ export function soloHud(c,w,h,m,touch,cam){
   const head=portrait?Math.max(145,y+57):compact?19:34;
   c.save();
   function health(b,left){
-    if(!b.hp)return;
+    if(!b.hp&&!m.smashTie)return;
     const x=left?margin:w-margin-width,color=left?mint:red;
-    const value=Math.max(0,Math.ceil(b.hp-b.percent));
+    const value=m.smashTie?Math.round(b.percent):Math.max(0,Math.ceil(b.hp-b.percent));
     const bar=compact?9:13;
     box(c,x,y-size*1.28,width,size*2.42,'#06132bea');
     box(c,x+6,y+1,width-12,bar,'#364465');
-    box(c,x+6,y+1,(width-12)*value/b.hp,bar,color);
+    box(c,x+6,y+1,(width-12)*(m.smashTie?Math.min(1,value/300):value/b.hp),bar,color);
     text(c,(left?'P1  ':'')+b.title.toUpperCase(),x+7,y-size*.66,size,color,width*.68,'left');
-    text(c,value+' HP',x+width-7,y-size*.66,size,'white',width*.25,'right');
+    text(c,value+(m.smashTie?'%':' HP'),x+width-7,y-size*.66,size,'white',width*.25,'right');
     if(left){
       box(c,x+6,y+bar+3,(width-12)*b.ult/100,4,gold);
       if(b.ult>=100)text(c,'ULT READY',x+width*.69,y+bar*.56,11,ink,width*.55);
@@ -106,7 +106,7 @@ export function soloHud(c,w,h,m,touch,cam){
   const mw=Math.min(w*(portrait?.93:compact?.4:.59),760),mh=size*2.9;
   const cy=head+size*.33;
   box(c,(w-mw)/2,cy-mh/2,mw,mh,'#07132bec');
-  const time=clock(m.time);
+  const time=m.overtime?'Sudden death':clock(m.time);
   let detail=m.escape?Math.min(100,Math.floor(player.x*100/22040))+'%':
     m.targetPoint&&m.total?'Target '+(m.count+1)+' / '+m.total:
     m.waves.length>1?'Wave '+(m.wave+1)+' / '+m.waves.length:

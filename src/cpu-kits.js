@@ -140,7 +140,7 @@ export function chooseSpecial(g,b,o,d=Math.hypot(o.x-b.x,o.y-b.y)){
       return rise?'up':d<185&&!neutral?'neutral':d>105&&d<380&&y<130&&!side?'side':ground&&!b.anchor&&(d>190||placed)?'down':'neutral';
     case 'vulture':
       if(b.skinKey==='NULL_ROCK_VULTURE'||b.reflection&&b.boss){
-        return d<1900?['neutral','side','down',b.followers>=3?'neutral':'up'][b.brain?.cycle||0]:null;
+        return d<1900?['neutral','side','down',(b.henchmen??b.followers)>=3?'neutral':'up'][b.rockCycle??b.brain?.cycle??0]:null;
       }
       if(!(b.followers<7&&(d<430||low)||!b.anchor&&!down&&(d>170||low)||d<320&&!side&&hurt))return null;
       if(rise)return 'up';

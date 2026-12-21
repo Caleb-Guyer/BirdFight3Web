@@ -1,3 +1,4 @@
+import {advanceSwarm} from '../sudden-death.js';
 import {Stage} from './desktop.js';
 import {updateEncounter} from './encounters.js';
 import {StageBird} from './fighter.js';
@@ -163,7 +164,7 @@ export class ArenaStage extends Stage{
     }
     for(const bank of this.frostbiteSnowbanks)if(bank.damageFlash)bank.damageFlash--;
     if(g.solo)this.campaign(g);
-    if(this.enabled&&g.overtime&&this.selectedMap==='DOCK')this.suddenDeath();
+    if(g.overtime)advanceSwarm(g);
   }
   after(g){
     if(g.escape)return;
@@ -205,16 +206,14 @@ export class ArenaStage extends Stage{
     for(const bank of this.allBanks)if(bank.health>0&&!live.includes(bank))bank.health=0;
     for(const b of this.match.birds)if(b.floor?.bank&&!live.some(bank=>bank.top===b.floor))b.floor=null;
   }
-  suddenDeath(){
-    const frame=++this.suddenFrames,t=frame/60,period=Math.max(8,Math.round((t<12?114:90)-1.6*t));
-    if(frame%period)return;
+  suddenDeath(t){
     const min=this.dockWaterY+44,max=Math.max(min+20,this.dockDrownDepthY()-80);
     for(let i=0;i<Math.min(3,1+Math.floor(Math.max(0,t-8)/24));i++){
       const y=min+this.rng.nextDouble()*(max-min),speed=4+Math.min(3.6,t*.08)+this.rng.nextDouble()*1.4;
       this.piranhaHazards.push({x:this.dockWaterX+this.dockWaterW-12,y,vx:-speed,vy:0,age:0,
         biteCooldown:0,breachCooldown:0,retargetCooldown:0,target:null});
     }
-    if(this.piranhaHazards.length>10)this.piranhaHazards.shift();
+    if(this.piranhaHazards.length>10)this.piranhaHazards.splice(0,this.piranhaHazards.length-10);
   }
   campaign(g){
     this.classicModeActive=g.rush||g.run?.mode==='classic';

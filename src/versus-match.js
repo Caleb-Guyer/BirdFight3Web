@@ -1,3 +1,6 @@
+import {awaken} from './null-rock.js';
+import {isRock} from './null-selector.js';
+import {decideMatch} from './sudden-death.js';
 import { positionHeld } from './grabs.js';
 import {Match,fighter,clamp,HZ} from './match.js';
 import {applyBuffs,takeItem,tickBuffs,tickCrows} from './powerups.js';
@@ -54,6 +57,8 @@ export class VersusMatch extends Match{
     b.side=this.teamMode?s.team:i;b.facing=b.x>this.arena.center?-1:1;
     b.stocks=stocks;b.noUlt=!this.rules.ultimates;
     b.hp=this.rules.hp;b.stamina=!!b.hp;b.cpu=s.cpu;
+    b.skinKey=s.skin||null;
+    if(isRock(b.key,b.skinKey))awaken(b);
     b.tag=s.cpu?'C'+(i+1):'P'+(i+1);b.buffs={};
     applyBuffs(this,b);
     return b;
@@ -122,18 +127,19 @@ export class VersusMatch extends Match{
       if(!--b.respawn){
         const next=this.spawn(b.id,b.stocks);
         Object.assign(b,next,{ult:b.ult,y:next.y-590,floor:null,invuln:120,lastHit:null,lock:null});
+        if(b.nullRock&&!this.slots[b.id].name)this.names[b.id]=entrantName(this.run,bout(this.run).ids[b.id]);
         this.emit('spawn',b);
       }
       return;
     }
-    if(b.cpu)mask=this.cpu(b);
+    if(b.cpu&&!b.nest)mask=this.cpu(b);
     this.input(b,this.target(b),mask);
   }
   step(...masks){
     this.events.length=0;this.sounds.clear();
     if(this.winner!==null)return;
     if(this.freeze>0){this.freeze--;return;}
-    this.ticks++;this.time--;
+    this.ticks++;if(!this.overtime)this.time--;
     this.arena.tick(this);this.tickExtras();effects(this);
     for(const b of this.birds)this.control(b,masks[b.id]||0);
     const active=this.birds.filter(b=>!b.respawn);
@@ -145,7 +151,8 @@ export class VersusMatch extends Match{
         positionHeld(captor,b);
       }
       for(const o of active)if(o.id>b.id&&!o.held&&!b.held&&b.floor&&b.floor===o.floor&&!heavy(b)&&!heavy(o)){
-        const push=Math.max(0,63-Math.abs(b.x-o.x))*.5*(Math.sign(b.x-o.x)||-1);
+        const gap=b.nullRock||o.nullRock?40*(b.size+o.size)-17:63;
+        const push=Math.max(0,gap-Math.abs(b.x-o.x))*.5*(Math.sign(b.x-o.x)||-1);
         b.x+=push;o.x-=push;
       }
     }
@@ -160,36 +167,11 @@ export class VersusMatch extends Match{
     }
     for(const hit of strikes)this.hit(...hit);
     this.projectiles();
-    const contenders=this.birds.filter(b=>b.stocks);
     for(const b of active)if(this.arena.outside(b)||b.hp&&b.percent>=b.hp)this.ko(b);
-    const left=contenders.filter(b=>b.stocks);
-    if(new Set(left.map(b=>b.side)).size<=1||this.time<=0)this.finish(left.length?left:contenders);
+    const left=this.birds.filter(b=>b.stocks);
+    if(new Set(left.map(b=>b.side)).size<=1||(!this.overtime&&this.time<=0))this.finish();
   }
-  finish(left){
-    const groups=new Map();
-    for(const b of left){
-      const team=groups.get(b.side)||{birds:[],score:[0,0,0,0]};
-      const p=this.stats[b.id];
-      team.birds.push(b);
-      team.score[0]+=b.stocks;team.score[1]+=(b.hp||0)-b.percent;team.score[2]+=p.damage;team.score[3]-=p.falls;
-      groups.set(b.side,team);
-    }
-    let leaders=[...groups.values()];
-    if(left.some(b=>b.stocks))for(let i=0;i<4&&leaders.length>1;i++){
-      const high=Math.max(...leaders.map(t=>t.score[i]));
-      leaders=leaders.filter(t=>t.score[i]===high);
-    }
-    if(leaders.length===1){
-      const winner=leaders[0].birds.sort((a,b)=>b.stocks-a.stocks||a.percent-b.percent)[0];
-      this.winner=winner.id;this.emit('win',winner);return;
-    }
-    this.overtime=true;this.time=30*HZ;
-    this.shots=[];this.objects=[];this.forts.fill(null);this.items=[];this.crows=[];
-    for(const b of this.birds){
-      const alive=leaders.some(t=>t.birds.includes(b));
-      const next=this.spawn(b.id,alive?1:0);
-      this.birds[b.id]=Object.assign(next,{percent:next.hp?next.hp-1:150,respawn:alive?0:72});
-    }
-    this.emit('call',this.birds[0],'SUDDEN DEATH',0,-300);
+  finish(){
+    decideMatch(this,(i,stocks)=>this.spawn(i,stocks));
   }
 }

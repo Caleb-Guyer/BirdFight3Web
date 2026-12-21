@@ -9,7 +9,7 @@ export function applyBuffs(game,b){
   const power=Math.max(t.Rage?2:m==='Rage Frenzy'?1.6:1,titan?1.4:1,rapid?1.35:1,t.Neon?1.3:1);
   const speed=(t.Neon?2.4:t.Speed?1.7:1)*(m==='Turbo Brawl'?(game.daily?1.12:1.14):1);
   b.speedBoost=speed;
-  b.size=t.Shrink?.65:titan?1.35:1;
+  b.size=b.nullRock?b.rockSize:t.Shrink?.65:titan?1.35:1;
   b.profile={...base,speed:base.speed*speed,rate:base.rate*(rapid?2:1),
     dealt:base.dealt*(t.Shrink?.65:power)*(m==='Turbo Brawl'?(game.daily?1.10:1.12):1)};
 }
@@ -17,7 +17,7 @@ export function takeItem(game,b,kind){
   game.pickup(b,{Neon:11,Thermal:13,Vine:16}[kind]);
   if(kind==='Health')b.percent=Math.max(0,b.percent-40);
   else if(kind==='Shrink'){
-    for(const o of game.birds)if((game.canHit?game.canHit(b,o):b.side!==o.side)&&!o.respawn){o.buffs.Shrink=360;applyBuffs(game,o);}
+    for(const o of game.birds)if((game.canHit?game.canHit(b,o):b.side!==o.side)&&!o.respawn&&!o.nullRock){o.buffs.Shrink=360;applyBuffs(game,o);}
   }else{
     b.buffs[kind]=({Speed:480,Rage:420,Neon:360,Thermal:600,Vine:480,Overcharge:300,Titan:420})[kind];
     if(kind==='Overcharge')b.cooldown={};

@@ -174,6 +174,7 @@ export function finishLaunch(g,o,dealt,extra=0){
     if(speed>=13.5)o.tumble=Math.max(28,o.stun+42);
     if(o.vy>=10)o.meteor=42;
   }
+  if(o.nullRock)o.stun=0;
   o.floor=null;
   return speed;
 }

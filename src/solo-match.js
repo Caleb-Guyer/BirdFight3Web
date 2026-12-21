@@ -1,3 +1,6 @@
+import {awaken} from './null-rock.js';
+import {isRock} from './null-selector.js';
+import {startSwarm,decideMatch} from './sudden-death.js';
 import {clips} from './audio/desktop.js';
 import {presets} from './cpu.js';
 import { normalActive } from './combat.js';
@@ -13,6 +16,8 @@ import { combatSeed, prepareFighter } from './flock.js';
 import { roundSeed } from './daily.js';
 import { dailyFighter, prepareDaily, tickDaily } from './daily-match.js';
 
+const staminaBosses=new Set(['hollow-maestro-boss','seamreaver-boss','bellkeeper-boss','debt-engine-boss',
+  'opium-still-king-boss','heisen-blue-sky-engine-boss','titmouse-old-owl-boss']);
 const abs=Math.abs;
 const distance=(b,p)=>Math.hypot(b.x-p.x,b.y-p.y);
 const held=m=>['carry','hold'].includes(m?.type);
@@ -76,7 +81,7 @@ export function fightPlan(run){
 // Stamina combat shares move execution, AI, collisions, projectiles and input
 // with Versus. IDs stay stable across stocks, captures and successive waves.
 export class SoloMatch extends Match {
-  constructor(run,seed=31){
+  constructor(run,seed=31,skin=null){
     const plan=fightPlan(run),e=encounter(run);
     const flockRun=run.mode==='flock',daily=run.mode==='daily';
     super(run.level,daily?roundSeed(run):flockRun?combatSeed(run):seed,[plan.hero],plan.stage,run.mode==='classic'?e.style:undefined);
@@ -99,6 +104,10 @@ export class SoloMatch extends Match {
     this.friends=plan.allies.map((f,i)=>this.add(f,0,i+1));
     this.keys=this.birds.map(b=>b.key);
     if(this.escape){this.buildCave();return;}
+    if(isRock(user.key,flockRun||daily?user.skinKey:skin)){
+      awaken(user);user.title=user.profile.name;
+      if(!flockRun&&!daily)user.hp=user.bossHealth;
+    }
     if(this.story)this.openPhase();
     else if(this.job){
       this.total=this.job[0];this.feast=100;this.setMarker();
@@ -194,7 +203,7 @@ export class SoloMatch extends Match {
     if(b.rage)damage*=1.35;
     if(b.sizeTime&&b.size>1){damage*=1.18;force*=1.2;}
     if(this.e.finale==='united'&&o.boss&&b.id)force*=.52;
-    if(!this.daily&&this.e.mutator==='rage-frenzy')damage*=1+.38*b.percent/b.hp;
+    if(b.hp&&!this.daily&&this.e.mutator==='rage-frenzy')damage*=1+.38*b.percent/b.hp;
     const before=o.percent;
     super.hit(b,o,damage,force*(o.boss?.75:.91),angle,type,source);
     this.stats[b.id].damage+=Math.max(0,Math.round(o.percent-before));
@@ -550,7 +559,7 @@ export class SoloMatch extends Match {
     this.events.length=0;this.sounds.clear();
     if(this.winner!==null)return;
     if(this.freeze>0){this.freeze--;return;}
-    this.ticks++;this.phaseTime++;this.time--;
+    this.ticks++;this.phaseTime++;if(!this.overtime)this.time--;
     if(this.escape&&this.ticks===1)this.sounds.playCampaignCaveCollapseCue();
     if(this.finalCore&&this.phaseTime===1&&this.phase<4){
       this.sounds.vary(clips.hugewaveClip,.64+this.phase*.07,.72-this.phase*.06,.018);
@@ -606,8 +615,12 @@ export class SoloMatch extends Match {
     if(this.flockRun&&(hero.percent>=hero.hp||this.arena.outside(hero))){
       this.ko(hero);this.finish(false,'Out of stamina');return;
     }
-    if(!this.daily)this.challenge();
-    for(const b of live)if(b.percent>=b.hp||this.arena.outside(b))this.ko(b);
+    if(!this.daily&&!this.smashTie)this.challenge();
+    for(const b of live)if((b.hp&&b.percent>=b.hp)||this.arena.outside(b))this.ko(b);
+    if(this.smashTie){
+      if(new Set(this.birds.filter(living).map(b=>b.side)).size<=1)decideMatch(this);
+      return;
+    }
     if(!living(hero)){
       if(!(this.journey||this.daily)||!this.friends.some(living)){this.finish(false,'Out of stamina');return;}
       this.goal='Your allies are still fighting';
@@ -621,6 +634,18 @@ export class SoloMatch extends Match {
     if(this.story)this.storyTick();
     else if(this.job)this.bonusTick(input);
     else if(this.foes.every(b=>!living(b)))this.finish(true,'Opponent defeated');
-    else if(!this.daily&&this.time<=0)this.finish(false,'Time up');
+    else if(this.time<=0&&!this.overtime){
+      if(this.run.mode!=='classic')startSwarm(this);
+      else if(staminaBosses.has(this.e.style))this.finish(false,'Time up');
+      else{
+        // Only the current wave has entered this Classic round.
+        for(const b of this.birds)if(b.side&&b.wave!==this.wave)b.stocks=0;
+        decideMatch(this,(i,stocks)=>{
+          const b=this.birds[i],fresh=fighter(i,b.key,this.arena,b.side);
+          const {profile,size,cpu,skinKey}=b;
+          return Object.assign(b,fresh,{stocks,profile,size,cpu,skinKey,hp:0});
+        });
+      }
+    }
   }
 }

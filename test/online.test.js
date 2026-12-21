@@ -88,6 +88,27 @@ test('guests can change only their own unlocked bird, skin, team and vote',()=>{
   host.start();pump();assert.equal(host.counting,true);
   guest.toggle();pump();assert.equal(host.phase,'lobby');assert.ok(!host.ready);
 });
+test('a guest can bring the unlocked Null Rock into a synchronized Sudden Death match',()=>{
+  const {clients,host,guest,pump,begin,step}=fixture();
+  const skin='NULL_ROCK_VULTURE';
+  guest.vault.birds.push('vulture');
+  guest.select({key:'vulture'});pump();
+  assert.throws(()=>guest.select({skin}));
+  guest.vault.owned.push(skin);
+  guest.select({skin});pump();
+  assert.equal(host.players[1].skin,skin);
+  assert.ok(!host.vault.owned.includes(skin));
+  begin();
+  for(const client of clients){
+    assert.ok(client.game.birds[1].nullRock);
+    client.game.time=60;
+  }
+  for(let i=0;i<250;i++)step(slot=>i===0&&slot===1?SPECIAL:0);
+  const [a,b]=clients;
+  assert.ok(a.game.overtime&&a.game.arena.stage.suddenFrames>111);
+  assert.equal(stateCheck(a.game),stateCheck(b.game));
+  assert.equal(host.phase,'play');assert.equal(guest.phase,'play');
+});
 test('stage lottery weights repeated votes, filters random choices and honors a direct pick',()=>{
   const {host}=fixture(),r={...presets[0],pool:'variants',excluded:['variant-crown-duel']};
   assert.equal(pickStage([{vote:''}],r,host.vault),'variant-parliament-rooftops');

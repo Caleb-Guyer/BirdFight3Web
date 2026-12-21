@@ -14,7 +14,7 @@ import { Controllers } from './controllers.js';
 import { setupOptions } from './options.js';
 import { activeDialog, menuInput } from './menu-input.js';
 import { Renderer, splash, display } from './graphics.js';
-import { selection, setupPicker, updateMenu, playable } from './selection.js';
+import { selection, quickLook, setupPicker, updateMenu, playable } from './selection.js';
 import { SoloMatch, modeNames } from './solo-match.js';
 import { setupSolo } from './solo-ui.js';
 import { birds } from './catalog.js';
@@ -152,7 +152,7 @@ function start() {
   if(guide.open)guide.close();
   const rules=rulesFor(book.data.versus);
   if(rules.wins>1&&book.data.versus.runs.battle){lab.open('battle');return;}
-  const slots=selection.pair.map((b,i)=>fighterSlot(b.key,i?cpuLevel:0,i,look(book.data,b.key,i)?.key));
+  const slots=selection.pair.map((b,i)=>fighterSlot(b.key,i?cpuLevel:0,i,quickLook(b,i)?.key));
   advanced=false;
   game=new VersusMatch(book.createBattle({mode:'battle',teams:false,stage:selection.stage.key,slots,rules}));
   beginMatch();
@@ -430,7 +430,7 @@ let generation=0;
 async function load(){
   const ticket=++generation;
   const {pair,stage}=selection;
-  const outfits=pair.map((b,i)=>look(book.data,b.key,i));
+  const outfits=pair.map(quickLook);
   const fight=$('fight'),title=fight.querySelector('span');
   fight.disabled=true;title.textContent='Loading…';renderer=null;
   try{
@@ -503,7 +503,7 @@ const solo=setupSolo({
   cancelLaunch(){generation++;},
   async launch(run){
     const id=++generation;
-    const next=new SoloMatch(run,Math.floor(Math.random()*4294967296));
+    const next=new SoloMatch(run,Math.floor(Math.random()*4294967296),look(book.data,run.hero)?.key);
     const outfits=next.birds.map(b=>{
       const key=next.keys[b.id];
       const skin=b.reflection?next.e.enemies[0].skinKey:b.skinKey;
@@ -622,7 +622,7 @@ function pollControllers(now){
   const human=humans(),events=pads.poll(now,human);
   options.live();
   if(options.controller(events))return;
-  for(const {player,edges,nav,presses,changed,lost} of events){
+  for(const {player,edges,nav,freshNav,presses,changed,lost} of events){
     if(lost&&state==='play'&&human[player]){
       taps[player]=0;
       if(!game.online)panel('pause');
@@ -637,6 +637,7 @@ function pollControllers(now){
       if(nav.includes('pause')){togglePause();return;}
       taps[player]|=edges;
     }else if(nav.length){
+      if(freshNav&&localDirection(player,({up:'U',down:'D',left:'L',right:'R'})[nav[0]]))return;
       menuInput(nav[0],state,()=>{
         if(state==='pause')play();
         else if(state==='over')$('menu').click();
@@ -649,5 +650,18 @@ function pollControllers(now){
 applySettings();
 if(pads.supported)requestAnimationFrame(pollControllers);
 setCPU(cpuLevel);
-setupPicker(load,(kind='click')=>sound(kind),vault.wardrobe);
+const quickDirection=setupPicker(load,(kind='click')=>sound(kind),vault.wardrobe);
+function localDirection(player,dir){
+  if(state!=='home'||!dir)return false;
+  const dialog=activeDialog();
+  if(dialog===$('battleLab'))return lab.direction(player,dir);
+  return (!dialog||dialog===$('pick'))&&quickDirection(player,dir);
+}
+window.addEventListener('keydown',event=>{
+  if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.target.closest?.('input,textarea'))return;
+  for(const [player,keys] of settings.keys.entries()){
+    const dir=({0:'L',1:'R',2:'U',6:'D'})[keys.indexOf(physicalKey(event.code))];
+    if(localDirection(player,dir)){event.preventDefault();event.stopImmediatePropagation();break;}
+  }
+},true);
 audioState();resize();load();

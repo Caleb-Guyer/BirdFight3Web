@@ -1,3 +1,4 @@
+import {startSwarm} from './sudden-death.js';
 import {ruleLabel} from './daily.js';
 import {applyBuffs,takeItem,tickBuffs,tickCrows} from './powerups.js';
 
@@ -41,27 +42,9 @@ export function prepareDaily(m){
     m.crows.push({x,y:-52-m.random()*520,vx:x>0?-4:4,vy:.7,life:620});
   }
 }
-function suddenDeath(m){
-  if(!m.overtime){
-    m.overtime=true;m.goal='Sudden death • Survive the swarm';m.announce('Sudden death!');
-  }
-  const frames=1-m.time,seconds=frames/60;
-  const interval=Math.max(8,Math.round((seconds<12?114:90)-seconds*1.6));
-  if(frames!==1&&frames%interval)return;
-  const count=Math.min(10,1+Math.floor(Math.max(0,seconds-8)/20));
-  const live=m.birds.filter(b=>b.stocks);
-  if(!live.length)return;
-  for(let i=0;i<count;i++){
-    const target=live[Math.floor(m.random()*live.length)];
-    const speed=3.8+Math.min(8,seconds*.14)+m.random()*2;
-    for(const dir of [-1,1])m.crows.push({
-      x:target.x-dir*840,y:target.y-42+(m.random()-.5)*90,vx:speed*dir,vy:0,life:460
-    });
-  }
-}
 export function tickDaily(m){
   tickBuffs(m);
-  if(m.time<=0)suddenDeath(m);
+  if(m.time<=0&&!m.overtime)startSwarm(m);
   m.items=m.items.filter(item=>{
     const owner=m.birds.find(b=>b.stocks&&!b.held&&Math.hypot(b.x-item.x,b.y-42-item.y)<70);
     if(owner)takeItem(m,owner,item.kind);

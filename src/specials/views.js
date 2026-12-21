@@ -1,5 +1,6 @@
 import {advanceArt} from '../art/scene.js';
 import {world} from './world.js';
+import {VultureSpecials} from './desktop.js';
 
 
 // Public match fields are plain data so the HUD, CPU and network snapshots
@@ -15,6 +16,7 @@ const reuse={
   shoebill:['shoebillStare','shoebillThrust',null,'shoebillStatue'],
   mockingbird:[null,'mockingbirdSide','mockingbirdUp','mockingbirdLounge'],
   razorbill:['razorbillStorm','razorbillSide',null,'razorbillCounter'],
+  rock:['nullRockNeutral','nullRockSide','nullRockUp','nullRockDown'],
   vulture:['vultureNeutral','vultureSide',null,'vultureDown'],
   opiumbird:['opiumNeutral','opiumSide',null,'opiumDown'],
   heisenbird:['opiumNeutral','opiumSide',null,'opiumDown'],
@@ -65,7 +67,13 @@ export function updateState(a){
   if(b.key==='pelican')b.cargo=a.pelicanCargoCount;
   if(b.key==='opiumbird'||b.key==='heisenbird')b.resource=a.opiumResourceMeter;
   if(b.key==='goose')b.resource=a.gooseTerritoryMeter;
-  const keys=reuse[b.key];
+  const keys=a.isNullRockForm()?a.game.isAI[b.id]?null:reuse.rock:reuse[b.key];
+  if(b.nullRock){
+    b.rockShell=a.nullRockInvincibilityTimer;
+    b.rockCycle=a.nullRockSpecialCycle;
+    b.henchmen=VultureSpecials.ownedNullRockHenchmanCount(a);
+    b.canRise=!a.nullRockUpReuseTimer&&!a.specialCooldown;
+  }
   for(let i=0;i<4;i++){
     const name=keys?.[i];
     const cd=b.key==='pterodactyl'?a.pterodactyl.cooldowns[i]:

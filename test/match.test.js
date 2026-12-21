@@ -78,10 +78,13 @@ test('hitstop freezes the match clock, stock loss respawns and final KO ends pla
   }
   assert.equal(m.winner,0);const ticks=m.ticks;run(m,30);assert.equal(m.ticks,ticks);
 });
-test('a tied clock starts sudden death, otherwise the less damaged fighter wins',()=>{
-  const m=pair();m.time=1;m.step();
+test('tied stocks ignore damage and sudden death has no second time limit',()=>{
+  const m=pair();m.time=1;m.birds[0].percent=86;m.step();
   assert.equal(m.overtime,true);assert.equal(m.birds[1].stocks,1);
-  m.time=1;m.birds[0].percent++;m.step();assert.equal(m.winner,1);
+  assert.equal(m.birds[0].percent,300);
+  for(let i=0;i<160;i++)m.step();
+  assert.equal(m.time,0);assert.equal(m.winner,null);
+  m.birds[0].x=m.arena.bounds[1]+600;m.step();assert.equal(m.winner,1);
 });
 test('seeded matches reproduce results with in-memory inputs on all CPU levels',()=>{
   function trace(mode){

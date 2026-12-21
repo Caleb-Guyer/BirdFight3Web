@@ -1,3 +1,5 @@
+import {shellDamage,voidReturn} from './null-rock.js';
+import {decideMatch,returnToNest} from './sudden-death.js';
 import {SoundCues} from './audio/cues.js';
 import {ringOut} from './art/scene.js';
 import {cpuInput} from './cpu.js';
@@ -105,11 +107,11 @@ export class Match {
     if(this.winner!==null) return;
     if(this.freeze>0) { this.freeze--; return; }
     this.ticks++;
-    this.time--;
+    if(!this.overtime)this.time--;
     this.arena.tick(this);
     effects(this);
     const [a,b]=this.birds;
-    if(this.mode!=='local') p2=this.cpu(b,a);
+    if(this.mode!=='local'&&!b.nest) p2=this.cpu(b,a);
     this.input(a,b,p1);
     this.input(b,a,p2);
     for(const f of this.birds) if (!f.respawn && !f.held) this.motion(f);
@@ -133,22 +135,13 @@ export class Match {
     for(const f of this.birds) {
       if (!f.respawn && this.arena.outside(f)) this.ko(f);
     }
-    if(a.stocks===0 || b.stocks===0 || this.time<=0) {
-      const diff=a.stocks-b.stocks || Math.round(b.percent)-Math.round(a.percent);
-      if(diff && (a.stocks || b.stocks)) {
-        this.winner=diff>0?0:1;
-        this.emit('win',this.birds[this.winner]);
-      } else {
-        this.overtime=true;
-        this.time=30*HZ;
-        this.shots=[]; this.forts=[null,null]; this.objects=[];
-        this.birds=this.keys.map((key,i)=>fighter(i,key,this.arena));
-        for(const f of this.birds) { f.stocks=1; f.percent=150; }
-        this.emit('call',this.birds[0],'SUDDEN DEATH',0,-300);
-      }
+    if(!a.stocks||!b.stocks||(!this.overtime&&this.time<=0)){
+      decideMatch(this,(i,stocks)=>({...fighter(i,this.keys[i],this.arena),stocks}));
     }
   }
   input(b,o,mask) {
+    if(returnToNest(b,mask))return;
+    if(b.nullRock){b.stun=0;if(b.recovering){b.last=mask;return;}}
     const p=b.profile, dir=direction(mask), pressed=mask & ~b.last;
     const down=!!(mask&DOWN), up=!!(mask&UP);
     b.last=mask;b.pressed=pressed;
@@ -263,6 +256,7 @@ export class Match {
     if(m.t>=m.duration)release(b);
   }
   motion(b) {
+    if(b.nest||voidReturn(this,b))return;
     if(b.ledge||b.vine)return;
     const from=b.y,oldX=b.x,wasOn=b.floor;
     integrate(this,b,tickSpecial);
@@ -321,7 +315,7 @@ export class Match {
     if(!source?.bypass&&type!=='throw'&&type!=='pummel'&&block(this,b,o,amount,source?.m?damage:source?.native?0:force,dir))return;
     const adjusted=modifyDamage(this,b,o,amount,source);
     if(adjusted<=0)return;
-    const dealt=source?.native?adjusted:Math.max(1,Math.round(adjusted));
+    const dealt=shellDamage(this,o,source?.native?adjusted:Math.max(1,Math.round(adjusted)));
     o.lastHit={id:b.id,tick:this.ticks};
     o.flash=6;
     if(!source?.summon){
@@ -379,7 +373,9 @@ export class Match {
     this.objects=this.objects.filter(e=>e.id!==b.id);
     this.shots=this.shots.filter(s=>s.id!==b.id);
     b.stocks--; b.respawn=72; b.held=0; b.guarding=false;
-    b.percent=0; b.ult*=.5; release(b);
+    // Retiring fighters keep their Smash percentage for simultaneous KOs.
+    if(b.stocks||b.hp)b.percent=0;
+    b.ult*=.5; release(b);
     this.freeze=8;
   }
 }

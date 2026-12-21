@@ -1,9 +1,10 @@
+import {rockSkin,rockBird,isRock,RockSelector,canSelectRock} from './null-selector.js';
 import { birds, stages } from './catalog.js';
 
 import {rulesFor,eligible,summary} from './battles.js';
 import {lockCard} from './unlock-ui.js';
 import {owns} from './unlocks.js';
-import {look,imageFor} from './rewards.js';
+import {look,imageFor,byKey} from './rewards.js';
 const $=id=>document.getElementById(id);
 const pick=$('pick'), cards=$('cards'), tabs=$('tabs');
 const categories=[...new Set(stages.map(s=>s.category))];
@@ -41,8 +42,13 @@ export const selection={
 const unlocked=item=>owns(selection.profile.vault,item.key);
 export function playable(pair,stage){return pair.every(unlocked)&&unlocked(stage);}
 
+export function quickLook(b,i){
+  return b.skinKey===rockSkin&&canSelectRock(selection.profile.vault,b.key)?
+    byKey.get(rockSkin):look(selection.profile,b.key,i);
+}
+const shown=(b,i)=>isRock(b.key,quickLook(b,i)?.key)?rockBird(b):b;
 export function updateMenu(){
-  const {pair,stage}=selection;
+  const {stage}=selection,pair=selection.pair.map(shown);
   const versus=pair.map(b=>b.name).join(' versus ');
   $('splash').setAttribute('aria-label',versus);
   $('battle').setAttribute('aria-label',versus+' on '+stage.name);
@@ -51,7 +57,7 @@ export function updateMenu(){
     const seat=$('player'+(i+1));
     seat.querySelector('.name span').textContent=b.name;
     seat.style.setProperty('--fit',Math.min(1,9/(b.name.length+.5)));
-    const hero='assets/'+imageFor(look(selection.profile,b.key,i),b.key,'heroes');
+    const hero='assets/'+imageFor(quickLook(b,i),b.key,'heroes');
     if(portraits[i].getAttribute('src')!==hero)portraits[i].src=hero;
   }
   updateGuide(pair);
@@ -71,7 +77,7 @@ export function updateGuide(pair,goal=''){
     const rows=document.querySelector('.skills tbody').rows;
     b.moves.forEach((m,j)=>rows[j].cells[i+1].textContent=m);
   }
-  $('tips').textContent=[...new Set(pair)].map(b=>b.name+' — '+tips[b.key]).join(' ');
+  $('tips').textContent=[...new Set(pair)].map(b=>b.name+' — '+(b.skinKey===rockSkin?'Summon Dark Flock, aim Eye Lasers, rise with henchmen or call down Blood Spears.':tips[b.key])).join(' ');
 }
 
 function button(text,action){
@@ -80,19 +86,22 @@ function button(text,action){
   return btn;
 }
 export function setupPicker(onChange,click,wardrobe){
-  let fighter,slot,draft,category;
+  let fighter,slot,draft,category,random;
+  const secret=new RockSelector();
   const player=i=>i?$('rival').textContent:'P1';
   function mark(){
     if(fighter){
-      const bird=draft[slot];
+      const bird=shown(draft[slot],slot);
       $('fighterTitle').textContent=bird.name;
-      const worn=look(selection.profile,bird.key,slot);
+      const worn=quickLook(bird,slot);
       $('role').textContent=worn?.name||bird.role;
-      $('pickSkin').onclick=()=>wardrobe(bird.key,slot,mark);
+      $('pickSkin').onclick=()=>wardrobe(bird.key,slot,()=>{
+        draft[slot]=birds.find(b=>b.key===bird.key);secret.reset();mark();
+      });
       $('finisher').textContent='★ '+bird.moves[4];
       draft.forEach((b,i)=>{
         const tab=tabs.children[i];
-        tab.textContent=player(i)+'  /  '+b.name;
+        tab.textContent=player(i)+'  /  '+shown(b,i).name;
         tab.setAttribute('aria-pressed',i===slot);
       });
     }else{
@@ -104,7 +113,7 @@ export function setupPicker(onChange,click,wardrobe){
       if(fighter){
         const img=card.querySelector('img');
         if(img){
-          const src='assets/'+imageFor(look(selection.profile,key,slot),key,'icons');
+          const src='assets/'+imageFor(quickLook(draft[slot].key===key?draft[slot]:{key},slot),key,'icons');
           if(img.getAttribute('src')!==src)img.src=src;
         }
         const ids=draft.flatMap((b,i)=>b.key===key?[player(i)]:[]);
@@ -115,7 +124,7 @@ export function setupPicker(onChange,click,wardrobe){
   function commit(stage=selection.stage){
     if(!playable(draft,stage))return;
     const changed=selection.stage!==stage||selection.pair.some((b,i)=>b!==draft[i]);
-    selection.pair=draft;selection.stage=stage;
+    selection.pair=draft;selection.stage=stage;selection.random=random;
     pick.close();click(fighter?'ready':'click');
     if(changed){updateMenu();onChange();}
   }
@@ -126,7 +135,7 @@ export function setupPicker(onChange,click,wardrobe){
     for(const item of [...list,null]){
       const card=button('',()=>{
         const value=item||available[Math.floor(Math.random()*available.length)];
-        if(fighter){draft[slot]=value;mark();click();}
+        if(fighter){secret.progress.delete(slot);random[slot]=!item;draft[slot]=value;mark();click();}
         else commit(value);
       });
       card.dataset.choice=item?.key||'random';
@@ -151,6 +160,7 @@ export function setupPicker(onChange,click,wardrobe){
   }
   function open(index){
     click();
+    secret.reset();random=[...(selection.random||[false,false])];
     fighter=index!==null;slot=index;draft=[...selection.pair];category=selection.stage.category;
     pick.classList.toggle('roster',fighter);
     $('pickTitle').textContent=fighter?'Choose fighters':'Choose stage';
@@ -179,7 +189,7 @@ export function setupPicker(onChange,click,wardrobe){
   $('stage').onclick=()=>open(null);
   $('cancelPick').onclick=()=>pick.close();
   $('done').onclick=()=>commit();
-  pick.onclose=()=>{if(!$('fight').disabled)$('fight').focus({preventScroll:true});};
+  pick.onclose=()=>{secret.reset();if(!$('fight').disabled)$('fight').focus({preventScroll:true});};
   pick.addEventListener('click',e=>{
     if(e.target!==pick)return;
     const r=pick.getBoundingClientRect();
@@ -196,4 +206,14 @@ export function setupPicker(onChange,click,wardrobe){
     buttons[(i+offset+buttons.length)%buttons.length].focus();
   });
   updateMenu();
+  return (i,dir)=>{
+    const pair=pick.open?draft:selection.pair;
+    const b=pair[i],rolled=(pick.open?random:selection.random)?.[i];
+    const enabled=(!pick.open||fighter)&&b&&!rolled&&canSelectRock(selection.profile.vault,b.key)&&
+      quickLook(b,i)?.key!==rockSkin;
+    return secret.direction(i,dir,enabled,()=>{
+      pair[i]=rockBird(b);click('ready');
+      if(pick.open){slot=i;mark();}else{updateMenu();onChange();}
+    });
+  };
 }

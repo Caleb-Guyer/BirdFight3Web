@@ -58,7 +58,7 @@ export class FighterView extends Actor{
     this.specialCooldown=this.source.specialCooldown;
     this.specialMaxCooldown=this.source.specialMaxCooldown;
     this.tumbleTimer=b.tumble;this.jumpSquatTimer=b.jump;
-    this.isFlying=!!(!b.floor&&(b.last&UP)&&(b.flying||b.flight));
+    this.isFlying=!!b.recovering||!!(!b.floor&&(b.last&UP)&&(b.flying||b.flight));
     this.isGroundPounding=!!b.fastFall;
     this.shieldHealth=b.shield;
     this.shieldHoldVisual=Math.max(0,Math.min(1,this.shieldHoldVisual+(b.guarding?.0085:-.05)*delta));
@@ -70,6 +70,18 @@ export class FighterView extends Actor{
     this.dodgeTimer=dodge?m.duration-m.t:0;
     this.dodgeInvulnerabilityTimer=dodge?b.invuln:0;
     this.respawnInvulnerabilityTimer=!dodge&&!b.ledge?b.invuln:0;
+    const nest=b.nest;
+    this.respawnReturnTimer=nest?Math.max(0,38-nest.t):0;
+    this.respawnNestLockTimer=nest?Math.min(24,62-nest.t):0;
+    this.respawnNestPlatform=null;
+    if(nest){
+      const scale=this.sizeMultiplier;
+      this.respawnLandingX=nest.x+3000-40*scale;
+      this.respawnLandingY=nest.y+this.game.origin-80*scale;
+      this.respawnReturnStartX=nest.startX+3000-40*scale;
+      this.respawnReturnStartY=nest.startY+this.game.origin-80*scale;
+      this.respawnNestPlatform={x:nest.x+3000-90*scale,y:nest.y+this.game.origin,w:180*scale,h:28*scale};
+    }
     this.pendingGroundAttackFrames=this.isGroundAttackPending()?m.t+1:0;
     this.attackChargeFrames=this.isChargingAttack()?m.t-5:0;
     if(m?.type==='windup'){

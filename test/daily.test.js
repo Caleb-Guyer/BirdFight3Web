@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {statSync} from 'node:fs';
 import {Journal,SAVE_KEY,encounter} from '../src/progress.js';
 import {SoloMatch} from '../src/solo-match.js';
+import {world} from '../src/specials/world.js';
 import {profiles} from '../src/match.js';
 import {birds} from '../src/catalog.js';
 import {claim,equip,howToGet,byKey,newVault,imageFor} from '../src/rewards.js';
@@ -145,7 +146,10 @@ test('the saved outfit and unlock pools stay fixed when the wardrobe and collect
 test('team wins count after P1 falls, and a time limit brings on the crow swarm',()=>{
   const j=new Journal(memory()),r=j.startDaily('pigeon',date);
   finish(j);finish(j);
-  const m=new SoloMatch(r);m.time=1;m.step();assert.ok(m.overtime&&m.crows.length);
+  const m=new SoloMatch(r);m.time=1;m.step();
+  assert.ok(m.overtime);assert.equal(m.freeze,30);
+  while(m.arena.stage.suddenFrames<111&&m.winner===null)m.step();
+  assert.equal(world(m).crowMinions.filter(c=>!c.owner).length,2);
   m.birds[0].percent=200;m.step();assert.equal(m.winner,null);
   for(const b of m.foes)b.percent=b.hp;
   m.freeze=0;m.step();assert.equal(m.winner,0);

@@ -1,3 +1,4 @@
+import {rockSkin,isRock,RockSelector,canSelectRock} from './null-selector.js';
 import {birds,stages} from './catalog.js';
 import {skins,byKey,look,imageFor} from './rewards.js';
 import {rulesFor,standings,teamName} from './battles.js';
@@ -40,7 +41,7 @@ function card(player,i,room){
     const mark=document.createElement('b');mark.textContent='?';hero.append(mark);
   }
   add('em','P'+(i+1)+(mine?' · You':'')+(i===0?' · Host':''));
-  add('strong',birdName(bird.key));
+  add('strong',isRock(bird.key,bird.skin)?'The Null Rock':birdName(bird.key));
   add('small',stageName(player.vote));
   add('span',(room.teams?teamName(player.team)+' · ':'')+(player.ready?'Ready':'Not ready'),'labSub'+(player.ready?' lit':''));
   return item;
@@ -214,7 +215,19 @@ export function setupOnline(book,lab,api){
     const link=new URL(location.href);link.hash='join='+displayCode(code);
     copy(e.currentTarget,link.href);
   };
+  const secret=new RockSelector();
+  dialog.addEventListener('close',()=>secret.reset());
+  dialog.addEventListener('keydown',e=>{
+    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,textarea')||exit.open)return;
+    const enabled=room?.phase==='lobby'&&!room.counting&&!$('netRoom').hidden&&
+      canSelectRock(book.data.vault,room.form.key)&&room.form.skin!==rockSkin;
+    if(enabled&&/^[nul]$/i.test(e.key))e.preventDefault();
+    if(secret.letter(e.key,enabled,()=>{
+      room.select({skin:rockSkin});api.click();
+    }))e.stopPropagation();
+  },true);
   $('netBird').onchange=e=>{
+    secret.reset();
     const key=e.target.value;
     room.select({key,skin:look(book.data,key)?.key||''});
   };

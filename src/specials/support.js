@@ -48,7 +48,7 @@ export class Actor{
     const p=this.web.profile;
     return {color:feathers[this.type],jumpHeight:p.jump,speed:p.speed,damageDealtMult:p.dealt,damageTakenMult:p.taken,cooldownRate:p.rate,name:p.name};
   }
-  get health(){const b=this.web;return b.respawn||!b.stocks?0:b.hp?Math.max(0,b.hp-b.percent):100;}
+  get health(){const b=this.web;return b.respawn||!b.stocks?0:b.hp?Math.max(0,b.hp-b.percent):b.bossHealth||100;}
   set health(value){const b=this.web;if(b.hp)b.percent=Math.max(0,b.hp-value);}
   get x(){return this.web.x+3000-40*this.sizeMultiplier;}
   set x(x){this.web.x=x-3000+40*this.sizeMultiplier;}
@@ -81,8 +81,8 @@ export class Actor{
   bodyCenterX(){return this.web.x+3000;}
   bodyCenterY(){return this.web.y+this.game.origin-40*this.sizeMultiplier;}
   bodyBottomY(){return this.web.y+this.game.origin;}
-  combatHalfWidth(){return this.bodyWidth()/2;}
-  combatHalfHeight(){return this.bodyHeight()/2;}
+  combatHalfWidth(){return this.isNullRockForm()?58*this.sizeMultiplier:this.bodyWidth()/2;}
+  combatHalfHeight(){return this.isNullRockForm()?60*this.sizeMultiplier:this.bodyHeight()/2;}
   combatRadius(){return this.combatHalfWidth()*.82;}
   combatDistanceTo(o){return Math.hypot(this.bodyCenterX()-o.bodyCenterX(),this.bodyCenterY()-o.bodyCenterY());}
   overlapsAttackArea(x,y,w,h,ax,ay,aw,ah){return Math.abs(ax-x)<=aw+w&&Math.abs(ay-y)<=ah+h;}
@@ -106,7 +106,7 @@ export class Actor{
   selectDirectionalSpecialInput(){return this.way;}
   isDodging(){return this.web.move?.type==='dodge';}
   isUltimateReady(){return this.web.ult>=100&&!this.web.noUlt;}
-  isNullRockForm(){return this.web.skinKey==='NULL_ROCK_VULTURE';}
+  isNullRockForm(){return this.type==='VULTURE'&&this.web.skinKey==='NULL_ROCK_VULTURE';}
   isCombatInvulnerable(){return !!this.web.invuln||this.game.invincible(this);}
   shortName(){return this.web.profile.name;}
   clearAerialAttackState(){this.web.hopMove=null;}
@@ -119,7 +119,10 @@ export class Actor{
   }
   applyTrackedSpecialDamageWithoutImpact(o,damage){return Math.trunc(this.game.damage(this,o,damage,{silent:true}));}
   applyUnshieldedDamageTo(o,damage){return this.game.damage(this,o,damage,{bypass:true});}
-  receiveOwnedMinionDamage(amount,owner){return this.game.damage(owner,this,amount,{summon:'crow'});}
+  receiveOwnedMinionDamage(amount,owner){
+    if(!owner)return this.game.arena.stage.players[this.playerIndex].receiveExternalDamage(amount,null);
+    return this.game.damage(owner,this,amount,{summon:'crow'});
+  }
   receiveExternalDamage(amount,owner,summon){return this.game.damage(owner,this,amount,{summon});}
   gainUltimateFromMinionDamage(dealt){if(dealt>0)this.game.creditChickHit(this,dealt);}
   confirmSpecialHit(dealt){if(dealt>0)this.web.specialConfirm=8;}

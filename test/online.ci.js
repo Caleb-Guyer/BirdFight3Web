@@ -35,8 +35,15 @@ async function connected(p){
 }
 const ready=async p=>{await p.click('#netReady');await p.waitForSelector('#netReady[aria-pressed=true]');};
 const count=async(p,n)=>p.waitForFunction(n=>document.querySelectorAll('.netSlot:not(.empty)').length===n,n);
-async function join(code,link=false,phone=false){
+async function join(code,link=false,phone=false,unlock=false){
   const p=await open(link?'#join='+code:'',phone);
+  if(unlock){
+    assert.equal(await p.evaluate(async()=>{
+      const {Journal}=await import('./src/progress.js');
+      return new Journal(localStorage).enterCode('FEATHERDEV');
+    }),'enabled');
+    await p.reload();await p.waitForSelector('#fight:enabled');
+  }
   if(link)assert.equal(await p.inputValue('#joinCode'),code);
   else{
     await p.click('#openOnline');
@@ -108,17 +115,21 @@ try{
   console.log('Both devices confirmed the same winner and score');
   await shot(host,'result');
   await host.click('#retry');await guest.waitForSelector('#netRoom:visible');
-  const third=await join(code),fourth=await join(code);
+  const third=await join(code),fourth=await join(code,false,false,true);
   await Promise.all(pages.map(p=>count(p,4)));
   await host.click('#netTeams');await third.waitForSelector('#netTeam:visible');
   await third.selectOption('#netBird','pigeon');
   await third.waitForSelector('#netSkin:enabled');await third.selectOption('#netSkin','CITY_PIGEON');
-  await fourth.selectOption('#netBird','turkey');
+  await fourth.selectOption('#netBird','vulture');
+  await fourth.focus('#netBird');
+  for(const key of 'null')await fourth.keyboard.press(key);
+  await host.waitForFunction(()=>document.querySelectorAll('.netSlot strong')[3].textContent==='The Null Rock');
+  assert.equal(await fourth.inputValue('#netSkin'),'NULL_ROCK_VULTURE');
   for(const p of pages)await ready(p);
   await host.waitForSelector('#netStart:enabled');await shot(host,'four');
   await host.click('#netStart');
   await Promise.all(pages.map(p=>p.waitForSelector('#arena:visible',{timeout:22000})));
-  await fourth.keyboard.press('w');await third.keyboard.press('Space');
+  await fourth.keyboard.press('Shift');await third.keyboard.press('Space');
   await host.waitForTimeout(2800);
   for(const [i,p] of pages.entries()){
     assert.ok(await p.isVisible('#arena'));assert.match(await p.textContent('#netBadge'),new RegExp('P'+(i+1)));

@@ -4,7 +4,7 @@ import { useMoveName } from './combat.js';
 import { grabs } from './grab-data.js';
 
 export function grabContact(g,b,o){
-  if(!b.floor||b.move.t!==4||o.held||o.regrab||o.respawn||o.invuln||
+  if(!b.floor||b.move.t!==4||o.held||o.regrab||o.respawn||o.invuln||o.rockShell||
      ['hold','carry'].includes(o.move?.type)||!overlaps(grabBox(b),o))return;
   release(o);o.hopMove=o.ledgeAction=o.edge=null;
   o.held=Math.min(92,38+Math.round(o.percent*.2));

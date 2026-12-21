@@ -1,3 +1,5 @@
+import {shellDamage} from './null-rock.js';
+import {world} from './specials/world.js';
 import {stagePhysics} from './stage-physics.js';
 import {bodyScale} from './hitboxes.js';
 import {encounterLayout} from './stages/encounters.js';
@@ -92,6 +94,8 @@ export class Arena {
     return first;
   }
   outside(b) {
+    // A large fighter can start its scripted nest flight beyond the blast line.
+    if(b.nest)return false;
     const r=b.key?40*bodyScale(b):0,y=b.y+this.origin;
     return b.x-r<this.bounds[0]-300||b.x-r>this.bounds[1]+300||
       y-2*r>3300||y-2*r< -320||this.data.base==='dock'&&y>=2956;
@@ -155,9 +159,10 @@ export class Arena {
     }
   }
   hurt(game,b,dmg,vy) {
-    if(b.shock||b.invuln||b.guarding)return;
+    if(b.shock||b.invuln||b.guarding||b.nullRock&&world(game).players[b.id].nullRockInvincibilityTimer)return;
     if(b.flockGuard)dmg*=b.flockGuard;
-    b.shock=52;b.stun=18;b.percent+=dmg;b.flash=6;b.vy=vy;b.vx+=Math.sign(b.x||1)*4;b.floor=null;
+    dmg=shellDamage(game,b,dmg);
+    b.shock=52;b.stun=b.nullRock?0:18;b.percent+=dmg;b.flash=6;b.vy=vy;b.vx+=Math.sign(b.x||1)*4;b.floor=null;
     b.move=b.hopMove=null;b.jump=b.dash=b.hang=b.downed=b.tumble=b.meteor=0;
     game.emit('hit',b,{dealt:dmg,speed:13,dir:Math.sign(b.x)});
   }

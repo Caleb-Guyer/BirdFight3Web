@@ -149,7 +149,7 @@ function flockLabels(c,alive){
     placed.sort((a,b)=>b.y-a.y);
     c.fillStyle=ink;c.fillRect(b.x-width/2,y-20,width,41);
     label(c,name,b.x,y-6,Math.min(22,260/name.length),color,'center','Barlow',0);
-    c.fillStyle=color;c.fillRect(b.x-width/2+3,y+10,(width-6)*Math.max(0,1-b.percent/b.hp),7);
+    c.fillStyle=color;c.fillRect(b.x-width/2+3,y+10,(width-6)*(b.hp?Math.max(0,1-b.percent/b.hp):1),7);
   }
 }
 function crystal(c,x,y,r,h){
@@ -231,7 +231,7 @@ function battleHud(c,w,h,match,images,touch){
   const {birds,rules}=match;
   const small=touch||w<h,portrait=w<h,n=birds.length,cols=portrait?2:n;
   const seconds=Math.ceil(match.time/60);
-  const clock=match.training?'Training':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+  const clock=match.training?'Training':match.overtime?'∞':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
   const scale=Math.min((w*.96)/(cols*324),h/(small?720:790),1.55);
   const cy=portrait?71:small?24:Math.max(37,h*.062);
   const size=Math.min(portrait?26:small?27:50,h*.071);
@@ -266,6 +266,15 @@ function battleHud(c,w,h,match,images,touch){
     const tag=(match.teamMode?(b.side?'B  ':'A  '):'')+b.tag;
     label(c,tag,128,-19,19,b.id===match.localSlot?gold:white,'right','Barlow',0);
     label(c,b.ult>=100?'ULT!':match.training&&match.lesson?.id!=='FINAL_PRACTICE'?'∞':'× '+b.stocks,122,12,25,gold,'right','Barlow',0);
+    if(b.nullRock&&b.stocks){
+      const barY=small?55:-82;
+      poly(c,'#0b102ae8',[-144,barY,144,barY,139,barY+26,-144,barY+26]);
+      for(const [i,way] of ['neutral','side','up','down'].entries()){
+        const seconds=Math.ceil((b.cooldown[way]||0)/b.profile.rate/60);
+        const status=seconds&&!(i===0&&b.ult>=100&&!b.noUlt)?seconds+'s':'OK';
+        label(c,['N','S','U','D'][i]+' '+status,-105+i*70,barY+13,16,status==='OK'?'#79ffe1':gold,'center','Barlow',0);
+      }
+    }
     if(rules.ultimates){
       c.fillStyle='#344354';c.fillRect(-50,33,172,7);
       c.fillStyle=b.ult>=100?white:gold;c.fillRect(-50,33,172*b.ult/100,7);
@@ -278,7 +287,7 @@ function hud(c,w,h,match,images,touch) {
   const mobile=w<h, small=touch||mobile;
   const scale=Math.min(w/(mobile?950:1500), h/850)*1.05;
   const time=Math.ceil(match.time/60);
-  const clock=Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
+  const clock=match.overtime?'∞':Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
   c.save();c.translate(w*.5,small?Math.max(70,h*.12):h*.061);c.scale(scale,scale);
   poly(c,'#08172cf0',[-86,-38,86,-38,67,36,-67,36]);
   poly(c,gold,[-69,31,69,31,64,38,-64,38]);
@@ -365,7 +374,9 @@ export class Renderer {
     const focusY=ys.length?(Math.min(...ys)+Math.max(...ys))/2:0;
     const cx=game.escape?focusX+301:a.classic?0:focusX,cy=game.escape?0:a.classic?0:focusY;
     const left=Math.min(cx-520,...xs),right=Math.max(cx+520,...xs);
-    const top=Math.min(cy-420,...ys)-200,bottom=Math.max(cy,...ys)+80;
+    const giants=alive.filter(b=>b.nullRock);
+    const top=Math.min(cy-620,...ys.map(y=>y-200),...giants.map(b=>b.y-b.size*178));
+    const bottom=Math.max(cy,...ys,...giants.map(b=>b.y+44*b.size))+80;
     const targetScale=Math.min(w/(right-left+370),h*(small?.72:.8)/(bottom-top+100));
     const lerp=cam.scale?1-Math.exp(-delta*.13):1;
     cam.x+=((left+right)*.5-cam.x)*lerp;

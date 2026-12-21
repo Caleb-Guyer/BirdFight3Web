@@ -14,5 +14,6 @@ export function grabBox(b){
 }
 export function overlaps(box,o){
   const r=40*bodyScale(o);
-  return Math.abs(o.x-box.x)<=box.w+r&&Math.abs(o.y-r-box.y)<=box.h+r;
+  const x=o.nullRock?58*bodyScale(o):r,y=o.nullRock?60*bodyScale(o):r;
+  return Math.abs(o.x-box.x)<=box.w+x&&Math.abs(o.y-r-box.y)<=box.h+y;
 }

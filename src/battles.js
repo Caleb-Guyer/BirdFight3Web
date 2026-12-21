@@ -1,3 +1,4 @@
+import {isRock} from './null-selector.js';
 import {birds,stages} from './catalog.js';
 import {byKey} from './rewards.js';
 
@@ -39,7 +40,7 @@ export function eligible(v,rules){
 }
 export const fighterSlot=(key='',cpu=0,team=0,skin='')=>({key,cpu,team,skin,name:''});
 export const teamName=i=>'Team '+(i?'B':'A');
-export const labelFor=slot=>slot.name||birds.find(b=>b.key===slot.key)?.name||'Random';
+export const labelFor=slot=>slot.name||(isRock(slot.key,slot.skin)?'The Null Rock':birds.find(b=>b.key===slot.key)?.name)||'Random';
 export const randomSeed=()=>Math.floor(Math.random()*4294967296);
 function random(seed){
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);

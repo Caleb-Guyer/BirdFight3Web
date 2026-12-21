@@ -78,7 +78,8 @@ export class Controllers{
       const down=pad?tokens(pad):new Set(),keys=pad?menuKeys(cfg,pad):new Set();
       const presses=[...down].filter(t=>!s.down.has(t));
       const nav=[...keys].filter(k=>!s.keys.has(k));
-      if(nav.length)s.repeat=now+350;
+      const freshNav=nav.length>0;
+      if(freshNav)s.repeat=now+350;
       else if(now>=s.repeat){
         for(const k of keys)if(['up','down','left','right'].includes(k))nav.push(k);
         s.repeat=now+110;
@@ -90,7 +91,7 @@ export class Controllers{
       const mask=padMask(cfg,active);
       const edges=mask&~s.mask;
       this.seats[i]={pad,keys,down,mask,muted:s.muted,repeat:s.repeat};
-      return {player:i,mask,edges,presses,nav,changed,lost:changed&&!!previous.pad};
+      return {player:i,mask,edges,presses,nav,freshNav,changed,lost:changed&&!!previous.pad};
     });
   }
 }

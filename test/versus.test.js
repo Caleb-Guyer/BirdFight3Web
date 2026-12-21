@@ -90,13 +90,16 @@ test('stock, stamina, launch, damage and sudden death affect live play',()=>{
   m.time=1;m.birds[2].percent=50;m.step();
   assert.equal(m.winner,null);assert.equal(m.overtime,true);
   assert.deepEqual(m.birds.map(b=>b.stocks),[1,1,0]);
-  assert.deepEqual(m.birds.map(b=>b.hp-b.percent),[1,1,1]);
+  assert.deepEqual(m.birds.filter(b=>b.stocks).map(b=>b.hp-b.percent),[1,1]);
+  assert.equal(m.freeze,12);
+  while(m.birds[0].invuln)m.step();
   m.hit(m.birds[0],m.birds[1],12,9,-.5,'attack');
   while(m.freeze)m.step();
   m.step();
   assert.equal(m.winner,0);assert.equal(m.stats[0].kos,1);assert.equal(m.stats[1].falls,1);
   const tied=play(config('battle',4));
-  tied.time=1;tied.stats[2].damage=9;tied.step();assert.equal(tied.winner,2);
+  tied.time=1;tied.stats[2].damage=9;tied.step();
+  assert.equal(tied.winner,null);assert.ok(tied.overtime);
 });
 test('items, stage hazards and all five mutators operate independently',()=>{
   const c=config('battle',2,presets[1]);c.stage='main-signal-spire';

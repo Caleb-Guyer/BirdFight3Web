@@ -106,7 +106,31 @@ Earlier web saves retain coins, runs, owned outfits and paid claims. The game cr
 2. Select **Change stage** to browse 21 main arenas, 2 Story arenas, 7 Boss Rush arenas, and 17 Classic layouts. Selecting an unlocked thumbnail applies it. Random uses unlocked stages in the current category and selected ruleset.
 3. Select CPU Easy, Normal or Hard, or cycle to Player 2. Press **Fight!** or Enter. **Controls** lists the selected birds’ moves and tips.
 
-Standard Smash starts with three stocks and a 2:30 clock. Ring out a rival to take a stock. Higher damage increases knockback. At time, the game compares remaining stocks, remaining health or lower damage, damage dealt and falls. Tied leaders enter sudden death.
+Standard Smash starts with three stocks and a 2:30 clock. Ring out a rival to take a stock. Higher damage increases knockback.
+
+### Playing as The Null Rock
+
+Clear Main Adventure Chapter 9 or all 40 missions of The Still Sky to earn Null Rock Vulture. With Vulture unlocked, select Vulture explicitly for the desired slot.
+
+- On the local fighter screen or in Bird Battle, enter **Up, Up, Down, Down, Left, Right** on that player's controller. On a keyboard use Jump twice, Block twice, Left, Right. The defaults are **W W S S A D** for P1 and **↑ ↑ ↓ ↓ ← →** for P2. Remapped keys work too.
+- In the online lobby select Vulture and type **NULL** before readying up.
+- The code changes the chosen slot. You can also equip Null Rock Vulture in the wardrobe to use the form in eligible solo fights.
+
+Neutral special calls seven creatures with **Dark Flock**. Side fires **Eye Lasers**, Up summons **Vulture Henchmen**, and Down calls **Blood Spear Rain**. Each has a separate cooldown for human players. With a full Ultimate meter, neutral special calls a flock of 15. Null Rock resists stun and shrinking and can fly back from below an island. The side and upper blast zones still count.
+
+Null Rock has 1,000 base HP in eligible solo fights. Void Shell stops a hit at 840, 660, 500 and 240 HP, grants temporary protection and summons reinforcements. Crossing 500 HP triggers True Null Rock. Versus Stamina uses the selected starting HP and skips thresholds already reached. Standard Smash uses damage percentage, so HP phases do not trigger there.
+
+### Sudden Death
+
+At time, the most stocks wins. Teams add their surviving stocks. Stamina then compares remaining HP among the leaders, using team totals for team battles. In standard Smash a tie on stocks goes straight to Sudden Death regardless of damage percentage, hits or falls.
+
+Only surviving fighters tied for the lead return on nests. Items and summons clear. Each contender gets **one stock at 300%** in Smash or **one stock with 1 HP** in Stamina. The clock stays off. Crows attack from both sides, joined by giants and ravens after 24 seconds and void ravens after 52 seconds. The Dock adds piranhas. In a simultaneous final knockout, placement uses damage percentage or remaining HP, then damage dealt and fewest falls.
+
+Untimed overtime in fights such as Boss Rush and Daily Challenges keeps the current fighters and health as the swarm arrives. Timed objectives, Flock Run and Classic stamina bosses retain their own timeout conditions.
+
+Version 0.21 updates online play and the replay simulation. All peers should reload the game. Earlier recordings remain in the library and require their original game version for playback.
+
+### Match types
 
 Select **Modes & rules** in Versus or use the **Squad Strike** shortcut.
 

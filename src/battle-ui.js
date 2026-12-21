@@ -1,7 +1,8 @@
+import {rockSkin,RockSelector,canSelectRock} from './null-selector.js';
 import {birds,stages} from './catalog.js';
 import {byKey,look,imageFor,skins} from './rewards.js';
 import {lockCard} from './unlock-ui.js';
-import {selection} from './selection.js';
+import {selection,quickLook} from './selection.js';
 import {modes,formats,presets,rulesFor,summary,timeLabel,cleanName,teamName,labelFor,entrantName,fighterSlot,
   eligible,checkpointed,standings,bout,championName,roundName} from './battles.js';
 
@@ -57,7 +58,13 @@ export function setupBattles(book,api){
   const lab=$('battleLab'),body=$('labBody'),prefs=book.data.versus;
   const vault=()=>book.data.vault;
   const unlocked=()=>birds.filter(b=>vault().birds.includes(b.key)).map(b=>b.key);
-  const drafts={};
+  const drafts={},secret=new RockSelector();
+  function direction(i,dir){
+    const slot=view==='setup'&&config?.mode==='battle'&&config.slots[i];
+    return secret.direction(i,dir,slot&&slot.skin!==rockSkin&&canSelectRock(vault(),slot.key),()=>{
+      slot.skin=rockSkin;api.click();setup();
+    });
+  }
   let page='battle',view='setup',config,returnTo='battle';
   const back=fn=>btn('‹ Back',fn);
   function error(message){
@@ -80,7 +87,7 @@ export function setupBattles(book,api){
   }
   function fresh(mode){
     const squad=mode==='squad',battle=mode==='battle',pool=unlocked();
-    const slots=battle?selection.pair.map((b,i)=>fighterSlot(b.key,i?api.cpu():0,i,look(book.data,b.key,i)?.key)):
+    const slots=battle?selection.pair.map((b,i)=>fighterSlot(b.key,i?api.cpu():0,i,quickLook(b,i)?.key)):
       squad?[0,1].flatMap(team=>[0,1,2].map(i=>fighterSlot(pool[team*5+i],team?5:0,team))):
         range(0,7).map(i=>fighterSlot('',i<2?0:5));
     return {mode,slots,teams:false,stage:battle?selection.stage.key:'',format:'elimination',preset:battle?prefs.selected:1};
@@ -174,7 +181,9 @@ export function setupBattles(book,api){
     wrap.dataset.side=squad?team:config.teams?s.team:i%4;
     const ss=skins.filter(k=>k.bird===s.key&&vault().owned.includes(k.key));
     const outfit=field('Skin '+(i+1),[['','Original'],...ss.map(k=>[k.key,k.name])],s.skin,key=>{
-      s.skin=key;tile.firstChild.replaceWith(face(s));
+      secret.progress.delete(i);s.skin=key;tile.firstChild.replaceWith(face(s));
+      tile.querySelector('span').textContent=labelFor({...s,name:''});
+      tile.setAttribute('aria-label','Change fighter '+(i+1)+', '+labelFor(s));
     });
     outfit.querySelector('select').disabled=!ss.length;
     if(bracket){
@@ -201,7 +210,7 @@ export function setupBattles(book,api){
   }
   function setup(){
     if(config.online){lab.close();return;}
-    page=config.mode;view='setup';
+    secret.reset();page=config.mode;view='setup';
     const {mode,slots,format,preset}=config,squad=mode==='squad',bracket=mode==='bracket';
     const r={...rulesFor(prefs,preset)};if(mode!=='battle')r.wins=1;
     const header=title(modes[mode],modeHelp[mode],btn('Match rules ›',()=>{returnTo=page;rulesHub();}));
@@ -436,5 +445,5 @@ export function setupBattles(book,api){
     $('battleTabs').hidden=true;
     rulesHub();
   }
-  return {open,board,refresh,network,setup(){config=drafts.battle??=fresh('battle');setup();}};
+  return {open,board,refresh,network,direction,setup(){config=drafts.battle??=fresh('battle');setup();}};
 }
