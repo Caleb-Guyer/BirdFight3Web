@@ -10,7 +10,7 @@
   background:linear-gradient(140deg,#07111d,#101b2a,#05070b);
   font:700 calc(1.5 * var(--u))/1.1 Barlow,Arial,sans-serif;
 }
-#front h2{font:inherit;margin:0;text-transform:uppercase}
+#front h2{font:inherit;color:white;transform:none;letter-spacing:0;text-shadow:none;margin:0;text-transform:uppercase}
 #front button{font:inherit;text-transform:uppercase}
 #pressStart{position:absolute;inset:0;width:100%;height:100%;padding:0;background:#f7f6f2;outline:none;transform:none}
 #pressStart svg{position:absolute;stroke:none}
@@ -38,7 +38,7 @@
 .welcome{width:min(94vw,calc(126 * 1dvh),1180px);background:#0a1421;border-radius:1em;overflow:hidden;box-shadow:0 1em 4em #0009}
 .welcomeTop{background:linear-gradient(115deg,#0d47a1,#061527);padding:1.3em 2em}
 .welcomeTop strong,.hubSub h2{color:#80e7ff;letter-spacing:.1em}
-#front .welcome h2{font-size:2.45em;margin:.15em 0}
+#front .welcome h2{font-size:2.45em;margin:.15em 0 .25em}
 .welcome p{margin:0;max-width:44em;color:#d3e6fe;line-height:1.28}
 .welcome ol{display:grid;grid-template-columns:1fr 1fr;gap:.55em;margin:1.1em 1.5em;padding:0}
 .welcome li{display:flex;gap:.9em;align-items:center;padding:.5em .9em;border-radius:.5em;background:#102236;border:1px solid #2a777f;text-transform:uppercase}
@@ -129,7 +129,7 @@
 
 .hubSub{height:100%;padding:2.5dvh 4vw 5dvh;display:flex;flex-direction:column;gap:1.2em}
 .hubSub>div:first-child{display:flex;justify-content:space-between;align-items:center}
-#front .hubSub h2{font:900 italic 2.6em Barlow,sans-serif;letter-spacing:0}
+#front .hubSub h2{color:#80e7ff;font:900 italic 2.6em Barlow,sans-serif;letter-spacing:0}
 .hubModes{display:grid;min-height:0;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:.7em;flex:1}
 .hubModes button{
   background:linear-gradient(110deg,#124c99,#132749);border-radius:.6em;overflow:hidden;

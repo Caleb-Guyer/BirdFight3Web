@@ -14,11 +14,11 @@
 #clawSelect[open]{display:grid;grid-template-rows:8% 1fr 15% 8%;gap:var(--space)}
 .clawTop,.clawFoot,.docks{display:flex;gap:var(--space);align-items:center}
 .clawTop{justify-content:space-between}
-#clawTitle{margin:0;font:900 italic 2.05em/1 Barlow,sans-serif;text-transform:uppercase}
+#clawTitle{margin:0;outline:none;transform:none;font:900 italic 2.05em/1 Barlow,sans-serif;text-transform:uppercase}
 .clawTop span,.clawFoot small{color:#addfff}
 .clawTop button,.clawFoot button{font:inherit;text-transform:uppercase;background:#2d4465;border-radius:.45em;padding:.64em 1.16em;min-height:2.4em}
 .clawTop button:hover,.clawFoot button:hover{filter:brightness(1.25)}
-.clawFoot span{margin-right:auto}
+.clawFoot>span{margin-right:auto}
 .clawFoot small{display:block;margin-top:.25em}
 #clawAdvance{font-size:1.25em;background:linear-gradient(#ffe575,#f9b636);color:#131a2a}
 #clawSelect button:disabled{filter:grayscale(.8);opacity:.55;cursor:default}
@@ -104,7 +104,7 @@
   .docks strong{font-size:1.07em}
   .docks i{top:19%;left:50%;width:28px}
   .clawFoot{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;text-align:center}
-  .clawFoot span{grid-column:1/-1;margin:0}
+  .clawFoot>span{grid-column:1/-1;margin:0}
   .clawFoot small{display:none}
   #clawAdvance{font-size:1em}
   #clawSave[hidden]+button{grid-column:1/-1}

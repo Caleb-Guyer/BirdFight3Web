@@ -57,7 +57,7 @@ const icons={
   vault:'<rect x="12" y="8" width="76" height="84" rx="9" fill="none"/><path d="M15 53H85M30 67H68V76H30Z"/><circle cx="36" cy="32" r="10"/><path d="M58 40Q56 22 75 20Q74 36 58 40Z"/>',
   network:'<path fill="none" d="M50 14L12 76H88ZM50 14V56L12 76M50 56L88 76"/><circle cx="50" cy="14" r="9"/><circle cx="12" cy="76" r="9"/><circle cx="88" cy="76" r="9"/>',
   shop:'<path d="M16 44H84V90H16ZM10 34L23 8H77L90 34Z"/>',
-  settings:'<use href="#gear" width="100" height="100" fill="none"/>',
+  settings:'<use href="#gear" stroke-width="2" width="100" height="100" fill="none"/>',
   profiles:'<circle cx="50" cy="28" r="19"/><path d="M12 88Q12 56 50 56T88 88Z"/>',
   exit:'<path d="M45 14H15V86H45M42 50H92L69 27M92 50L69 73" fill="none"/>'
 };
@@ -137,11 +137,13 @@ export function setupFront(book,storage,api){
     root.dataset.page=page;root.hidden=false;home.hidden=true;
     root.innerHTML=page==='title'?title:page==='invite'?invitation:page==='hub'?hub():page==='exit'?exitPrompt:submenu(page);
     if(page==='title'){
-      find('#titleProfile').textContent='PROFILE  '+storage.active.name.toUpperCase()+'   •   '+balanceText(book.data)+' BIRD COINS';
+      const name=storage.active.name.toUpperCase();
+      find('#titleProfile').textContent=(name.startsWith('PROFILE ')?name:'PROFILE  '+name)+'   •   '+balanceText(book.data)+' BIRD COINS';
       find('#pressStart').focus({preventScroll:true});
     }else{
       hints();
-      focus(target||({invite:'academy',hub:'fight',exit:'back'})[page]||menus[page][0][0]);
+      const first=target||({invite:'academy',hub:'fight',exit:'back'})[page]||menus[page][0][0];
+      highlight(first);focus(first);
     }
     api.audio();
   }
@@ -190,7 +192,7 @@ export function setupFront(book,storage,api){
     const button=e.target.closest('button');
     if(button)choose(button.dataset.route);
   };
-  root.onfocusin=e=>highlight(e.target.dataset.route);
+  root.addEventListener('focusin',e=>highlight(e.target.dataset.route));
   root.onpointerover=e=>{
     const button=e.target.closest('[data-route]');
     if(page==='hub'&&button&&e.pointerType==='mouse')highlight(button.dataset.route);

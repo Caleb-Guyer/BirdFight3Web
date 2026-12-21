@@ -59,6 +59,9 @@ try{
   await page.waitForSelector('#practice[open]');
   assert.equal(await page.locator('.lessonCard').count(),8);
   await click('#exitPractice');await shot('hub');
+  assert.equal(await page.locator('#hubPreview img').count(),3);
+  assert.equal(await page.textContent('.hubInfo strong'),'Fight');
+  await page.focus(route('fight'));await key('ArrowDown');assert.equal(await page.textContent('.hubInfo strong'),'Story — The Still Sky');
   await page.reload();await page.waitForSelector('#pressStart');
   await pads([0],[]);await pads([],[]);
   await page.waitForSelector('.hubGrid');assert.equal(await page.locator('.welcome').count(),0);
@@ -86,7 +89,7 @@ try{
   await pads([],null);assert.equal(await hands.count(),0);
   await click(card('falcon'));await page.waitForSelector('#unlockInfo[open]');await key('Escape');
   for(const [i,name] of ['pigeon','pigeon','eagle','penguin'].entries()){
-    await click(dock(i));await click(card(name));
+    await click(dock(i));await page.click(card(name),{position:{x:16,y:28}});
   }
   assert.equal(await page.locator('.clawToken.shared').count(),2);
   await click('#clawAdvance');await shot('stages');await fits();

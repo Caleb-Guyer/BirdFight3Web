@@ -10,6 +10,7 @@ import {physicalKey,keyName} from './settings.js';
 const $=id=>document.getElementById(id);
 const arrows={0:'left',1:'right',2:'up',6:'down'};
 const random={key:'',name:'Random'};
+const hint='Drag a token or tap a player and card.';
 const player=i=>'P'+(i+1);
 // JavaFX draws the claw on a 48px canvas with its hotspot at (24,4).
 const claw=`<svg viewBox="0 0 48 48" aria-hidden="true">
@@ -74,10 +75,13 @@ export function setupClaws(book,settings,pads,sound){
       }
     }
     focusSlot(i);status();draw();
-    if(card)sound('ready');
+    if(card){$('clawHint').textContent=hint;sound('ready');}
   }
   function tap(i,card){
-    if(card.locked){showCard(card.item.key);return;}
+    if(card.locked){
+      if(!board.busy)showCard(card.item.key);
+      return;
+    }
     if(board.place(i,card))pick(i,card);
   }
   function grab(i,kind){
@@ -97,7 +101,7 @@ export function setupClaws(book,settings,pads,sound){
     if(result){
       const {slot,card}=result;
       pick(slot,board.picks[slot]);
-      if(card?.locked&&!blocked())showCard(card.item.key);
+      if(card?.locked)$('clawHint').textContent=card.item.name+' is locked. Tap its card for details.';
     }else{status();draw();}
   }
   function reset(){
@@ -181,7 +185,7 @@ export function setupClaws(book,settings,pads,sound){
       </div>
       <div class="docks"></div>
       <div class="clawFoot">
-        <span>Drag a token or tap a player and card.
+        <span><span id="clawHint" aria-live="polite">${hint}</span>
           <small>${document.body.classList.contains('usingPad')?'Stick to move · Hold A to grab · Start to continue':'Hold Attack to grab · Special to continue'}</small>
         </span>
         <button id="clawSave">${quick?'Apply':'Back to setup'}</button>
@@ -195,8 +199,8 @@ export function setupClaws(book,settings,pads,sound){
       b.innerHTML=(item.key?`<img alt="" draggable="false" src="assets/${cardArt(item.key)}">`:'<b>?</b>')+'<span></span>';
       b.lastChild.textContent=item.name;
       b.onpointerenter=b.onfocus=()=>inspect(item);
-      b.onclick=()=>tap(active,board.cards[j]);
       if(item.key&&!owns(book.data.vault,item.key))lockCard(b,item.key);
+      b.onclick=()=>tap(active,board.cards[j]);
       if(arena&&!item.key&&!pool.length){b.disabled=true;b.title='No unlocked stages in this random pool';}
       dialog.querySelector('.clawGrid').append(b);return b;
     });
@@ -287,8 +291,9 @@ export function setupClaws(book,settings,pads,sound){
     e.preventDefault();
     const p=point(e);
     Object.assign(board.hands[i],board.token(i));
+    const previous=active;
     grab(i,'pointer');
-    drags.set(e.pointerId,{i,p,moved:false});
+    drags.set(e.pointerId,{i,p,moved:false,previous});
     dialog.setPointerCapture(e.pointerId);
   }
   dialog.onpointermove=e=>{
@@ -304,6 +309,8 @@ export function setupClaws(book,settings,pads,sound){
     drags.delete(e.pointerId);
     Object.assign(board.hands[drag.i],point(e));
     release(drag.i,!drag.moved||e.type!=='pointerup');
+    const card=board.picks[drag.i];
+    if(card&&!drag.moved&&e.type==='pointerup')tap(drag.previous,card);
   }
   dialog.onpointerup=dialog.onpointercancel=dialog.onlostpointercapture=endDrag;
   dialog.oncancel=e=>{e.preventDefault();back();};
