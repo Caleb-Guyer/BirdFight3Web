@@ -33,7 +33,7 @@ export class Archive{
     this.refresh();
   }
   refresh(){return this.change({});}
-  save(result){return this.change({result});}
+  save(result,recordHistory=true){return this.change({result,recordHistory});}
   favorite(id,value){return this.change({id,value});}
   remove(id){return this.change({id,remove:true});}
   change(action){
@@ -41,8 +41,10 @@ export class Archive{
       const {result,id,value,remove}=action;
       if(result){
         const {row,tape}=result;
-        history.unshift(row);
-        store?.('history').put(row,row.id);
+        if(action.recordHistory){
+          history.unshift(row);
+          store?.('history').put(row,row.id);
+        }
         if(tape){
           const replay={...row,favorite:false,revision:tape.revision};
           replays.unshift(replay);

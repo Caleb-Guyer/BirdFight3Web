@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="src/options.css">
   <link rel="stylesheet" href="src/flock.css">
   <link rel="stylesheet" href="src/daily.css">
+  <link rel="stylesheet" href="src/profiles.css">
 </head>
 <body>
 <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -47,7 +48,13 @@
 <main id="game">
   <div id="home">
     <header>
-      <h1><svg><use href="#feather"/></svg>Bird Fight <em>3</em></h1>
+      <div id="brand">
+        <h1><svg><use href="#feather"/></svg>Bird Fight <em>3</em></h1>
+        <button id="openProfiles" aria-haspopup="dialog" aria-label="Profiles and Save Tools">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2z"/></svg>
+          <span id="profileName">Profile 1</span><svg aria-hidden="true"><use href="#next"/></svg>
+        </button>
+      </div>
       <nav id="modes" aria-label="Game modes">
         <button data-mode="versus" aria-pressed="true">Versus</button>
         <button data-mode="story" aria-pressed="false">Story</button>
@@ -162,6 +169,15 @@
   <dialog id="flockPrompt" aria-labelledby="flockQuestion" aria-describedby="flockNotice">
     <h2 id="flockQuestion"></h2><p id="flockNotice"></p>
     <div class="actions"><button class="smallBtn" id="keepFlock" autofocus>Cancel</button><button class="smallBtn" id="confirmFlock"></button></div>
+  </dialog>
+  <dialog id="profiles" class="workshop" aria-label="Profiles and Save Tools">
+    <div class="labHead">
+      <nav><button class="labBtn" id="profileTab">Profiles</button><button class="labBtn" id="saveTab">Save Tools</button></nav>
+      <button class="tool" id="exitProfiles" aria-label="Close profiles"><svg><use href="#x"/></svg></button>
+    </div>
+    <div id="profileBody" class="workBody"></div>
+    <p id="profileAlert" role="status" hidden></p>
+    <input id="saveFile" type="file" accept=".json,application/json" hidden>
   </dialog>
   <dialog id="practice" class="workshop" aria-label="Training Mode">
     <div class="labHead">

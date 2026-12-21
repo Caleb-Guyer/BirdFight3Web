@@ -2,6 +2,8 @@ import {EffectPlayer} from './audio/player.js';
 import {fighterImages} from './art/images.js';
 import { setupTraining } from './training-ui.js';
 import { setupHistory } from './history-ui.js';
+import { ProfileStore } from './profiles.js';
+import { setupProfiles } from './profiles-ui.js';
 import { VersusMatch } from './versus-match.js';
 import { setupBattles } from './battle-ui.js';
 import { setupOnline } from './online-ui.js';
@@ -21,8 +23,9 @@ import { setupVault } from './vault.js';
 import { byKey,look,imageFor } from './rewards.js';
 
 const $ = id=>document.getElementById(id);
-let storage;
-try{storage=window.localStorage;}catch{}
+let disk;
+try{disk=window.localStorage;}catch{}
+const storage=new ProfileStore(disk);
 const book=new Journal(storage);
 selection.profile=book.data;
 const levels={easy:3,normal:5,hard:7,local:0};
@@ -145,7 +148,7 @@ function frame(now) {
   frameHandle=requestAnimationFrame(frame);
 }
 function start() {
-  if(state!=='home'||!renderer||$('settings').open||$('practice').open||$('records').open||$('net').open||$('pick').open||$('battleLab').open||!playable(selection.pair,selection.stage))return;
+  if(state!=='home'||!renderer||$('profiles').open||$('settings').open||$('practice').open||$('records').open||$('net').open||$('pick').open||$('battleLab').open||!playable(selection.pair,selection.stage))return;
   if(guide.open)guide.close();
   const rules=rulesFor(book.data.versus);
   if(rules.wins>1&&book.data.versus.runs.battle){lab.open('battle');return;}
@@ -364,7 +367,7 @@ document.addEventListener('fullscreenchange',()=>{
 });
 
 window.addEventListener('keydown',event=>{
-  if($('flockPrompt').open||$('dailyPreview').open)return;
+  if($('profiles').open||$('flockPrompt').open||$('dailyPreview').open)return;
   if($('settings').open||$('practice').open||$('records').open||$('studio').open||$('net').open||$('confirmExit').open||$('battleLab').open||guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
   if(code==='F11'&&document.fullscreenEnabled){
@@ -479,7 +482,8 @@ const training=setupTraining(book,storage,{
     renderer=new Renderer($('arena'),images);beginMatch();
   }
 });
-const historyUI=setupHistory({load:matchImages,message,effects,results:()=>state==='over'});
+const historyUI=setupHistory({load:matchImages,message,effects,profiles:storage,results:()=>state==='over'});
+setupProfiles(storage);
 const solo=setupSolo({
   effects,
   error:message,

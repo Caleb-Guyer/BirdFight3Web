@@ -78,9 +78,9 @@ export function dailyPlan(r){
 export function dailyEncounter(r){return dailyPlan(r).rounds[r.index];}
 export function resolveDaily(d,r,m){
   const bucket=d.daily,won=m.winner===0;
-  const result=bucket.days[r.day]??={best:0,bestBird:null,bonusBird:null};
   r.elapsed+=m.ticks;
   if(won){
+    const result=bucket.days[r.day]??={best:0,bestBird:null,bonusBird:null};
     r.index++;
     if(r.index>result.best){result.best=r.index;result.bestBird=r.hero;}
     if(r.index===dailyRounds){

@@ -6,8 +6,8 @@ import {$,element,button,image,note,tabs} from './workshop.js';
 
 const sections=['recent','savedReplays','favorites'];
 const titles=['Match history','Saved replays','Favorites'];
-const descriptions=['Your last 20 completed matches. Replays are recorded for Versus and online fights.',
-  'The latest 30 recordings plus favorites. Star a match to keep it.',
+const descriptions=['This profile’s last 20 matches. Versus and online fights include replays.',
+  'All profiles share the latest 30 recordings plus favorites. Star a match to keep it.',
   'Starred replays stay here until you remove the star or delete them.'];
 const date=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
 
@@ -34,6 +34,11 @@ function scoreboard(row){
 
 export function setupHistory(hooks){
   const library=new Archive(),dialog=$('records'),body=$('recordBody');
+  const {profiles}=hooks;
+  profiles.readHistory=async()=>{
+    if(!await library.refresh())throw Error('Match history is unavailable. Reload to try again.');
+    return library.history;
+  };
   let section='recent',selected,confirming,ticket=0;
   function error(text){
     if(dialog.open)note('archiveAlert',text);else hooks.message(text);
@@ -53,7 +58,8 @@ export function setupHistory(hooks){
   function render(keep=false){
     const pos=keep?body.scrollTop:0;
     const index=sections.indexOf(section);
-    const list=index===0?library.history:library.replays.filter(r=>index!==2||r.favorite);
+    const recent=profiles.managed?profiles.active.history:library.history;
+    const list=index===0?recent:library.replays.filter(r=>index!==2||r.favorite);
     const tapes=new Map(library.replays.map(r=>[r.id,r]));
     note('archiveAlert',library.local?'Changes are only saved in this tab. Browser storage is unavailable.':'');
     tabs(sections,section);
@@ -127,7 +133,9 @@ export function setupHistory(hooks){
       if(result.tape){
         $('watch').dataset.id=result.row.id;$('watch').hidden=false;
       }else if(!game.solo)error('Match recorded in history. Replay exceeded 20 minutes.');
-      library.save(result).then(saved=>{if(!saved)error('Library changes are saved only in this tab.');});
+      if(profiles.managed)try{profiles.recordMatch(result.row);}
+      catch{error('Could not update match history. Check storage and reload.');}
+      library.save(result,!profiles.managed).then(saved=>{if(!saved)error('Library changes are saved only in this tab.');});
     }
   };
 }

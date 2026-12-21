@@ -52,7 +52,19 @@ The game keeps one daily checkpoint, each date’s highest round cleared and bir
 
 Unlocked birds, stages, skins, coins and campaign progress save automatically in this browser on this device. Return to the same mode and fighter or mission and choose **Continue**. Story keeps unlocked missions, recruits, difficulty, the current page and mission checkpoints. Adventure and Episodes remember each route's cleared fights, lead, and current dialogue line. A win is saved before the victory dialogue. You can replay any cleared battle while keeping the next one open. Classic and Boss Rush keep independent runs for each bird. Leaving during combat restarts from the last checkpoint or round. Restarting a run keeps completed missions and personal records.
 
-Saves use local storage under `birdfight3-web.campaigns.v1`. Clearing site data removes them. Private browsing can discard them when you close the window. A warning appears if saving fails or another tab has changed the save. There is no account, cloud sync or desktop save import.
+## Profiles and Save Tools
+
+Choose the name under **Bird Fight 3** to open **Profiles**. The game treats your existing browser save as **Profile 1**. Create a profile to start fresh, switch players or rename a profile. Creating or switching reloads the game. Reset clears one profile’s progress and keeps its name. Deleting the active profile switches to the first remaining player. The last profile cannot be deleted.
+
+Each player has separate Bird Coins, unlocks, achievements, developer access, Academy badges, campaigns, daily progress, Versus settings and the last 20 match results. All players share game settings, keyboard and controller bindings, replay files and favorites.
+
+Open **Save Tools** in the same menu.
+
+- **Back up now** saves every profile and shared settings. Changed saves get a startup backup. Reset, delete, restore and import take a safety copy first. The game keeps the latest 12 copies in this browser. You can restore or delete individual copies.
+- **Export save** downloads a Bird Fight 3 Web JSON file. Keep it somewhere safe before clearing site data or moving to another device.
+- **Import save** checks a web export and previews the incoming active profile. Confirming import or restore replaces all profiles and settings. To undo it, restore the backup from just before the change. Replay files, favorites and backup history stay on the device. Desktop save files use a separate format.
+
+Saves are local to this browser. Private browsing may discard them. Use one tab at a time and reload if a different tab changed your save. The original single-player storage keys remain in use until the first profile edit, restore or import. That change copies the complete save into `birdfight3-web.profiles.v1` in one write. Backup history and replay files use IndexedDB. Clearing site data removes all local copies.
 
 ## Shop, skins and achievements
 
@@ -161,7 +173,7 @@ Drag the timeline to seek. Red markers indicate knockouts. Clip export starts wi
 
 ## Settings and controllers
 
-Open the gear on the main menu or choose **Settings** while paused. Changes save automatically in this browser. Keyboard and controller preferences are stored separately from campaign progress, coins and replays.
+Open the gear on the main menu or choose **Settings** while paused. Changes save automatically in this browser. Keyboard and controller preferences apply to every profile.
 
 - **Gameplay** switches between Power-Up Chaos and Competitive. Turning either mode off returns to Standard Smash. The existing Modes & rules menu handles custom presets.
 - **Controls** lets you select P1–P4 and remap all nine actions. Pick a binding, then press a key or move a controller input. Esc cancels. An occupied keyboard key swaps with the previous binding, including across players. Escape, system shortcuts and training function keys stay available. Reset Controls restores all four players after confirmation.

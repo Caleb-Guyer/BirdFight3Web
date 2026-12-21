@@ -1,0 +1,47 @@
+#brand{display:grid;justify-items:center;gap:.15em}
+#brand h1{font-size:min(2.6vw,4.4dvh,48px)}
+#openProfiles{max-width:14vw;gap:.44em;border-radius:2em;background:#203253;color:#e0efff;border:1px solid #486490;padding:.24em .84em;font-size:clamp(11px,min(1.04vw,1.8dvh),18px);line-height:1.15}
+#openProfiles:hover{background:#305080;border-color:var(--gold)}
+#openProfiles svg{flex:none;color:var(--gold);width:1em;height:1em}
+#openProfiles svg:last-child{width:.88em;transform:rotate(90deg)}
+#profileName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#profiles{width:min(95vw,1020px)}
+#profiles[aria-busy=true] button{pointer-events:none}
+#profiles button:disabled{opacity:.48;cursor:default}
+#profiles .labTitle{margin-bottom:.6em;flex-wrap:wrap}
+#profiles h2,#profiles h3{overflow-wrap:anywhere}
+#profiles .labRow{gap:.7em}
+#profileAlert{background:#253c60;text-align:center;color:var(--gold);padding:.7em;margin:0;overflow-wrap:anywhere}
+.profileCard,.backupCard{display:flex;align-items:center;flex-wrap:wrap;gap:1em;padding:1.1em;border:2px solid #455d86;border-radius:1em;margin-top:.85em;background:linear-gradient(118deg,#223960,#142744);box-shadow:0 .24em #07132a}
+.profileCard.current{border-color:var(--gold);background:linear-gradient(115deg,#2c4770,#162a4e 65%)}
+.profileCard.current .labSub,.profileCard strong{color:var(--gold)}
+.profileArt{flex:none;width:5.4em;aspect-ratio:1;border-radius:50%;background:linear-gradient(#10254629,#101e50bf),url(../assets/thumbs/main-battlefield.png) center/cover;box-shadow:0 0 0 2px #8aadd7,0 4px 0 2px #0a142b;overflow:hidden}
+.profileArt img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 4px #031332)}
+.profileInfo,.backupCard>div:first-child{flex:1 1 16em;min-width:0;overflow-wrap:anywhere}
+.profileCard h3{font:italic 900 1.55em/1.1 Barlow,sans-serif;margin:.22em 0 .35em;letter-spacing:0;text-transform:none}
+.profileCard .labRow,.backupCard .labRow{font-size:.88em}
+.profileCard small,.backupCard small{display:block;margin-top:.42em;color:#b4ccec}
+.backupCard{padding:.78em 1em}
+.backupCard b{display:block;margin-top:.3em}
+#profiles .profileDanger{color:#ffb7ae;border-color:#825062;background:#432439}
+#profiles .profilePrompt{max-width:32em;margin:1em auto 2em}
+.profilePrompt input{width:100%;margin-bottom:1em;border:2px solid #6a8db6;background:var(--ink);padding:.7em;border-radius:.5em;font:inherit;font-size:max(16px,1em);color:white;user-select:text;-webkit-user-select:text}
+.profilePrompt input:focus{outline:2px solid var(--gold)}
+@media(orientation:portrait){
+  #brand h1{font-size:min(5.1vw,3.25dvh,38px)}
+  #openProfiles{max-width:30vw;font-size:clamp(10px,min(3vw,1.9dvh),16px);padding:.32em .52em}
+}
+@media(orientation:landscape) and (max-height:560px){
+  #brand h1{font-size:5dvh}
+  #openProfiles{font-size:min(1.42vw,3.15dvh);padding:.26em .6em}
+}
+@media(max-width:640px){
+  #profiles .workBody{padding:1em}
+  #profiles .labBtn{padding:.8em .67em;font-size:.9em}
+  #profiles .labRow{gap:.55em}
+  .profileCard,.backupCard{padding:.85em;gap:.85em}
+  .profileArt{width:4em}
+  .profileInfo{flex-basis:9em}
+  .profileCard>.labRow,.backupCard>.labRow{width:100%;font-size:1em}
+  .profileCard .labBtn,.backupCard .labBtn{flex:1}
+}

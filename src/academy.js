@@ -68,7 +68,7 @@ export const lessons=[
   id,title,player,dummy,stage,preset,goals:goals.split(' '),hint,index
 }));
 
-const saveKey='birdfight3-web.academy.v1';
+export const saveKey='birdfight3-web.academy.v1';
 export class Badges{
   constructor(storage){
     this.storage=storage;this.done=new Set();
