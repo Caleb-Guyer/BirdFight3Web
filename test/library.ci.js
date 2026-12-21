@@ -47,7 +47,10 @@ try{
     assert.equal(await count('.pediaTile'),n);
   }
   await click('[data-entry=main-beacon-crown]');
-  assert.equal(await count('.mapLine'),3);assert.equal(await count('.pediaArt'),0);
+  // Three inherited layouts plus Rooster’s independently earned Classic layout.
+  assert.equal(await count('.mapLine'),4);assert.equal(await count('.pediaArt'),0);
+  assert.match(await page.textContent('.mapLine:last-child'),/Dawnwatch Bastion.*Rooster/);
+  assert.match(await page.textContent('.mapLine'),/Unlock Beacon Crown/);
   await page.keyboard.press('Escape');await tab('tips');assert.equal(await count('.fieldNote'),10);await back();
   for(const [target,exit] of [['shop','exitVault'],['awards','exitVault'],['recent','exitHistory'],['savedReplays','exitHistory']]){
     await tab(target);await click('#'+exit);await page.waitForSelector('#vaultHub[open]');
@@ -83,8 +86,7 @@ try{
   }
   await shot('book');
   await page.fill('.pediaList input','Void Raven');assert.equal(await count('.pediaTile'),1);
-  await page.keyboard.press('Escape'); // Native search may clear the query first.
-  if(await page.isVisible('.pediaList'))await back();
+  await back();
   const saved=()=>page.evaluate(()=>localStorage.getItem('birdfight3-web.campaigns.v1'));
   const before=await saved();
   for(const id of ['movies','endings']){

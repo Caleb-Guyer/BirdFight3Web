@@ -70,9 +70,9 @@
 #vaultHub .fieldNote h3{color:#7decdf;font-size:1.38em;margin-bottom:.25em}
 .fieldNote p{font-size:.95em}
 .pediaTabs{gap:.35em;flex-wrap:wrap}
-.pediaTabs button{font:italic 900 1em Barlow,sans-serif;color:#d0def0;text-transform:uppercase;flex:1;
+.pediaTabs button{transition:transform .12s;font:italic 900 1em Barlow,sans-serif;color:#d0def0;text-transform:uppercase;flex:1;
   padding:.62em .4em;border-radius:.5em;background:#0c1932;border:1px solid var(--line)}
-#vaultHub .pediaTabs [aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:#ffd94d;filter:none}
+#vaultHub .pediaTabs button[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:#ffd94d;filter:none}
 .pediaSpread{display:flex;gap:1em;flex:1;min-height:0}
 .pediaList{display:flex;flex-direction:column;gap:.65em;flex:1;min-width:0}
 .pediaGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(7.6em,100%),1fr));gap:.58em;align-content:start}
