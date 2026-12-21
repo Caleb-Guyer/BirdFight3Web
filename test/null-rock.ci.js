@@ -83,7 +83,9 @@ try{
     snap(game,'sudden-death');
     for(let i=0;i<400;i++)game.step();
     game.arena.stage.suddenFrames=3119;game.step();
-    for(let i=0;i<130;i++)game.step();
+    const visible=()=>world(game).crowMinions.filter(c=>Math.abs(c.x-3000)<700&&c.y>1590&&c.y<2370);
+    for(let i=0;i<550&&visible().length<5;i++)game.step();
+    if(visible().length<5)throw Error('Swarm did not reach the stage');
     snap(game,'sudden-swarm');
     return frames;
   });

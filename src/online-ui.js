@@ -223,7 +223,9 @@ export function setupOnline(book,lab,api){
       canSelectRock(book.data.vault,room.form.key)&&room.form.skin!==rockSkin;
     if(enabled&&/^[nul]$/i.test(e.key))e.preventDefault();
     if(secret.letter(e.key,enabled,()=>{
-      room.select({skin:rockSkin});api.click();
+      room.select({skin:rockSkin});
+      if(!room.host)view(); // Show the pending skin while the host confirms the choice.
+      api.click();
     }))e.stopPropagation();
   },true);
   $('netBird').onchange=e=>{

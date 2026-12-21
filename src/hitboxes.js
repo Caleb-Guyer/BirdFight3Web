@@ -5,8 +5,13 @@ export function bodyScale(b){
 }
 export function normalBox(b,m=b.move){
   const s=bodyScale(b),p=m.data;
-  return {x:b.x+p.x*b.facing*s,y:b.y+(p.y-40)*s,
+  const box={x:b.x+p.x*b.facing*s,y:b.y+(p.y-40)*s,
     w:p.width*s*(1+.16*m.charge),h:p.height*s*(1+.12*m.charge)};
+  if(b.nullRock){
+    box.x+=b.facing*58*s*.88;box.y-=60*s*.08;
+    box.w*=.86;box.h*=.88;
+  }
+  return box;
 }
 export function grabBox(b){
   const s=bodyScale(b);

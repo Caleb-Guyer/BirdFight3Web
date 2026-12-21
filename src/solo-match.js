@@ -577,7 +577,7 @@ export class SoloMatch extends Match {
       const o=this.target(b);
       let mask=input;
       if(b.id){
-        mask=o===this.ghost?0:this.cpu(b,o);
+        mask=b.nest||o===this.ghost?0:this.cpu(b,o);
         if(b.side&&this.job&&this.job[2]==='defend'&&abs(b.x-this.arena.center)>154&&distance(b,hero)>125)
           mask=b.x>this.arena.center?LEFT:RIGHT;
       }

@@ -247,7 +247,8 @@ function battleHud(c,w,h,match,images,touch){
     const team=hot[b.side],row=Math.floor(b.id/cols);
     const dx=(w*.96-cols*302*scale)/(cols-1);
     const x=w*.02+151*scale+(b.id%cols)*(302*scale+dx);
-    const y=small?cy+size*1.38+(52+row*110)*scale:h-68*scale;
+    const rowGap=portrait&&birds.slice(0,cols).some(f=>f.nullRock)?144:110;
+    const y=small?cy+size*1.38+(52+row*rowGap)*scale:h-68*scale;
     c.save();c.translate(x,y);c.scale(scale,scale);
     if(!b.stocks)c.globalAlpha=.6;
     poly(c,'#07152bf2',[-142,-44,151,-44,139,46,-151,46]);

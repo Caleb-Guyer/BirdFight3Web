@@ -196,12 +196,13 @@ function offense(g,b,o,q,d,dx,dy,ideal){
   if(!s.special&&!(b.last&SPECIAL)){
     let chance=clamp((.25+.75*q.skill)*(.88+.08*k.pressure+.08*k.zoning+.10*k.setup)+
       (active(o)&&k.counter>.30?k.counter*.12:0),.04,.98);
-    if(ready(b))chance=Math.max(chance,.94);
+    if(b.nullRock)chance=Math.max(.10+.48*q.skill,ready(b)?.72:0);
+    else if(ready(b))chance=Math.max(chance,.94);
     if(g.random()<chance){
       const way=chooseSpecial(g,b,o);
       // Check the landing area of an outward rush. Projectile and stationary
       // specials can still be used from the lip without leaving the platform.
-      const rush=way==='side'&&!['phoenix','rooster','mockingbird','penguin'].includes(b.key);
+      const rush=way==='side'&&!b.nullRock&&!['phoenix','rooster','mockingbird','penguin'].includes(b.key);
       if(rush&&g.arena.island&&!s.pursuit){
         const dir=Math.sign(o.x-b.x)||b.facing;
         const end=b.key==='raven'&&b.anchor?b.anchor.x:b.x+dir*k.burst;

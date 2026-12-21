@@ -7,6 +7,8 @@ import {CrowMinion} from '../src/specials/desktop.js';
 import {advanceSwarm} from '../src/sudden-death.js';
 import {Recording,Playback} from '../src/replay.js';
 import {stateCheck} from '../src/lockstep.js';
+import {normalBox} from '../src/hitboxes.js';
+import {chooseSpecial} from '../src/cpu-kits.js';
 import {VersusMatch} from '../src/versus-match.js';
 import {world} from '../src/specials/world.js';
 import {fighterSlot,presets} from '../src/battles.js';
@@ -63,6 +65,23 @@ test('Vulture transforms only with the Null Rock skin and all five moves use the
   assert.deepEqual(cpu.birds[0].cooldown,{neutral:620,side:620,up:620,down:620});
 });
 
+test('boss attack reach follows facing and CPU specials respect the shared timer',()=>{
+  const g=play({},'vulture',NR,undefined,8),[b,o]=g.birds;
+  const m={data:{x:0,y:0,width:120,height:100},charge:0};
+  for(const facing of [-1,1]){
+    b.facing=facing;
+    const box=normalBox(b,m);
+    assert.equal(box.x,b.x+facing*58*b.size*.88);
+    assert.equal(box.y,b.y-40*b.size-60*b.size*.08);
+    assert.equal(box.w,120*b.size*.86);assert.equal(box.h,100*b.size*.88);
+  }
+  assert.equal(chooseSpecial(g,b,o),'neutral');
+  g.special(b,o,'neutral');
+  assert.equal(chooseSpecial(g,b,o),null);
+  b.cooldown={};assert.equal(chooseSpecial(g,b,o),'side');
+  b.rockCycle=3;b.henchmen=3;assert.equal(chooseSpecial(g,b,o),'neutral');
+});
+
 test('Void Shell gates incoming HP damage, summons reinforcements and ascends at 500 HP',()=>{
   const g=solo('classic'),[b,o]=g.birds,w=world(g),actor=w.players[0],power=b.profile.dealt;
   assert.equal(b.hp,1000);
@@ -86,7 +105,7 @@ test('Void Shell gates incoming HP damage, summons reinforcements and ascends at
 
 test('Null Rock resists shrink and returns from the void, while side ring-outs still count',()=>{
   const g=play(),[b]=g.birds;
-  g.take(b,'Shrink');assert.equal(b.size,3.6);
+  g.take(g.birds[1],'Shrink');assert.equal(b.size,3.6);assert.ok(!b.buffs.Shrink);
   b.floor=null;b.y=g.arena.main.y+300;g.step();
   assert.ok(b.recovering);assert.equal(b.rockShell,72);
   for(let i=0;i<48;i++)g.step();

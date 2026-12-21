@@ -124,6 +124,7 @@ try{
   await fourth.focus('#netBird');
   for(const key of 'null')await fourth.keyboard.press(key);
   await host.waitForFunction(()=>document.querySelectorAll('.netSlot strong')[3].textContent==='The Null Rock');
+  await fourth.waitForFunction(()=>document.querySelectorAll('.netSlot strong')[3].textContent==='The Null Rock');
   assert.equal(await fourth.inputValue('#netSkin'),'NULL_ROCK_VULTURE');
   for(const p of pages)await ready(p);
   await host.waitForSelector('#netStart:enabled');await shot(host,'four');
