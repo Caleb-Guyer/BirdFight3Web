@@ -89,6 +89,7 @@ try{
   await click('#restartDaily');await page.selectOption('#dailyBird','pigeon');await click('#begin');
   await shot('briefing');await selfPlay();
   for(let round=0;round<5;round++){
+    console.log('Playing daily round',round+1);
     const title=await fight();assert.equal(title,round===4?'Daily cleared!':'Round cleared!');
     const d=await disk();assert.equal(d.daily.days['2026-12-23'].best,round+1);
     if(round===1){
@@ -126,6 +127,12 @@ try{
   await shot('phone-loss');assert.deepEqual(errors,[]);
   console.log('Verified daily phone layout, touch, retry persistence and three-life elimination');
 }catch(error){
-  if(page){await page.screenshot({path:'settings-captures/daily-error.png'});console.log(errors,(await disk())?.daily);}
+  console.error(error,errors);
+  if(page){
+    try{
+      await page.screenshot({path:'settings-captures/daily-error.png'});
+      console.log((await disk())?.daily);
+    }catch(captureError){console.error('Daily diagnostic capture failed',captureError);}
+  }
   throw error;
 }finally{await browser.close();}

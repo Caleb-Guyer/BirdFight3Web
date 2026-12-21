@@ -2,7 +2,7 @@
 
 Bird Fight 3 is by Caleb-Guyer. This web edition adapts the [desktop source at 26bbc03](https://github.com/Caleb-Guyer/BirdFight3/tree/26bbc033b8767460fc8e57ee2d82eae0b021a43e) under its [MIT license](LICENSE).
 
-The 23 fighters use the default vector bodies, exported offscreen through the original JavaFX drawing methods. Each sheet has eight frames per row for idle, running, rising, attack, hit, falling, dash, recovery and shield. Battlefield uses the original island and platform routines. The remaining stage art and thumbnails are offscreen renders of the desktop levels. Fighter tuning, move names and platform geometry were exported from the same version.
+The 23 fighters use the desktop animation, vector drawing and move effect routines translated from JavaFX to Canvas. The original offscreen sprite exports remain in the repository. Battlefield uses the original island and platform routines. The remaining stage art and thumbnails are offscreen renders of the desktop levels. Fighter tuning, move names and platform geometry were exported from the same version.
 
 Main Adventure, Tempest Run and the Pigeon, Bat and Pelican episodes use Bird Fight 3’s desktop chapter scripts, rosters, arena modifiers and rewards. Web dialogue scenes combine the game’s stage art with character portraits. The web unlock guide follows the desktop game’s progression rules, including the Bat unlock from completing the Pelican Episode.
 

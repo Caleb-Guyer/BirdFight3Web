@@ -8,6 +8,7 @@ import {skins} from '../src/reward-catalog.js';
 import {specialCheck} from '../src/specials/world.js';
 import {sceneFor,drawFighters} from '../src/art/scene.js';
 import {fighterImages} from '../src/art/images.js';
+import {Canvas,Color,ColorAdjust} from '../src/art/canvas.js';
 
 function duel(key,other='eagle'){
   const game=new Match('local',7283,[key,other]);
@@ -92,6 +93,20 @@ test('every costume draws its attack, including optional sheets and photo frames
     if(s.key==='STOCK_PHOTO_TURKEY')assert.equal(frame[1],art.turkeyAttack);
     assert.equal(sceneFor(g).players[0].appliedSkinKey,s.key);
   }
+});
+
+test('shadow copies shade solid paints without leaking their effect onto other fighters',()=>{
+  const ctx={save(){},restore(){}},g=new Canvas(ctx);
+  const shade=new ColorAdjust(),paint=Color.rgb(255,230,215,.64);
+  shade.setSaturation(-1);shade.setBrightness(-.62);shade.setContrast(.72);
+  g.save();g.setEffect(shade);
+  g.setFill(paint);g.setStroke(paint);
+  const gray=Math.round(255*((.213+.715*230/255+.072*215/255)*.38*1.72-.36));
+  assert.equal(ctx.fillStyle,'rgba('+[gray,gray,gray,.64]+')');
+  assert.equal(ctx.strokeStyle,ctx.fillStyle);
+  assert.ok(!('filter' in ctx));
+  g.restore();g.setFill(paint);
+  assert.equal(ctx.fillStyle,paint.toString());
 });
 
 test('hitstop and repeated paints freeze the pose, particles and visual clock',()=>{

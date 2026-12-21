@@ -28,7 +28,7 @@ export async function inspectAnimation(page){
     const frame=sheet(1,1),attacks=sheet(6,4),ultimates=sheet(6,4);
     function sample(key,variant,outfit=null){
       const g=new Match('local',466,[key,'eagle']),[b,o]=g.birds;
-      const ult=variant==='ultimate',scale=ult?.42:1.15;
+      const ult=variant==='ultimate',scale=ult?.42:.79;
       b.x=-55;o.x=ult?55:600;
       if(outfit)b.skinKey=outfit.key;
       if(variant.endsWith('_AIR')){b.floor=null;b.y=-800;}
@@ -38,7 +38,7 @@ export async function inspectAnimation(page){
       for(let i=0;i<tick;i++)g.step(ult&&i<26?SPECIAL:0);
       frame.clearRect(0,0,240,220);
       frame.save();
-      frame.translate(120,110+40*scale);frame.scale(scale,scale);frame.translate(-b.x,-b.y);
+      frame.translate(ult?120:95,110+40*scale);frame.scale(scale,scale);frame.translate(-b.x,-b.y);
       drawFighters(frame,g,[b],{art,outfits:[outfit]});
       frame.restore();
       const rgba=frame.getImageData(0,0,240,220).data;

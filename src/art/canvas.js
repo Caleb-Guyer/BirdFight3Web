@@ -51,9 +51,20 @@ for(const [name,value] of Object.entries({
 export class Glow{constructor(level){this.level=level;}}
 export class DropShadow{constructor(radius,color){this.radius=radius;this.color=color;}}
 export class ColorAdjust{
+  saturation=0;
+  brightness=0;
+  contrast=0;
   setSaturation(s){this.saturation=s;}
   setBrightness(b){this.brightness=b;}
   setContrast(c){this.contrast=c;}
+  // Mockingbird summons can draw hundreds of paths per frame. Apply the
+  // CSS color matrix to the solid paints instead of allocating a filtered
+  // canvas layer for each path. Preserve the original coverage and alpha.
+  paint(c){
+    const y=.213*c.r+.715*c.g+.072*c.b;
+    const channel=v=>(v+this.saturation*(v-y))*(1+this.brightness)*(1+this.contrast)-.5*this.contrast;
+    return new Color(channel(c.r),channel(c.g),channel(c.b),c.a);
+  }
 }
 export const Font={font:(family,weight,size)=>({size:size??weight,family})};
 
@@ -64,8 +75,8 @@ export class Canvas{
     this.font={size:14};this.stack=[];this.glow=0;
     this.setLineCap('SQUARE');this.setLineJoin('MITER');
   }
-  save(){this.ctx.save();this.stack.push(this.font,this.glow);}
-  restore(){this.ctx.restore();this.glow=this.stack.pop();this.font=this.stack.pop();}
+  save(){this.ctx.save();this.stack.push(this.font,this.glow,this.adjust);}
+  restore(){this.ctx.restore();this.adjust=this.stack.pop();this.glow=this.stack.pop();this.font=this.stack.pop();}
   translate(x,y){this.ctx.translate(x,y);}
   rotate(degrees){this.ctx.rotate(degrees*rad);}
   scale(x,y){this.ctx.scale(x,y);}
@@ -74,10 +85,11 @@ export class Canvas{
   setLineJoin(join){this.ctx.lineJoin=join.toLowerCase();}
   setLineDashes(...dashes){this.ctx.setLineDash(dashes);}
   setGlobalAlpha(a){this.ctx.globalAlpha=unit(a);}
-  setStroke(c){this.ctx.strokeStyle=c.toString();}
-  setFill(c){this.ctx.fillStyle=c.toString();}
+  setStroke(c){this.ctx.strokeStyle=(this.adjust?this.adjust.paint(c):c).toString();}
+  setFill(c){this.ctx.fillStyle=(this.adjust?this.adjust.paint(c):c).toString();}
   setEffect(fx){
     const c=this.ctx;
+    this.adjust=fx instanceof ColorAdjust?fx:null;
     this.glow=0;
     if(fx instanceof Glow&&this.light){
       this.glow=fx.level;
@@ -87,9 +99,6 @@ export class Canvas{
     }else{
       c.shadowBlur=0;c.shadowColor='transparent';
     }
-    if(fx instanceof ColorAdjust){
-      c.filter='saturate('+(1+fx.saturation)+') brightness('+(1+fx.brightness)+') contrast('+(1+fx.contrast)+')';
-    }else if(c.filter!=='none')c.filter='none';
   }
   setFont(f){this.font=f;this.ctx.font='bold '+f.size+'px '+(f.family==='Consolas'?'monospace':'Barlow, sans-serif');}
   getFont(){return this.font;}
