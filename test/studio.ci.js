@@ -17,7 +17,7 @@ async function start(phone=false){
   page.setDefaultTimeout(15000);
   page.on('pageerror',e=>{console.error(e.stack);errors.push(e.message);});
   page.on('response',res=>{if(res.status()>=400)errors.push(res.url());});
-  await page.goto('http://127.0.0.1:8080/BirdFight3Web/');
+  await page.goto('http://127.0.0.1:8080/BirdFight3Web/?menu=versus');
   await ready();
 }
 async function ready(){

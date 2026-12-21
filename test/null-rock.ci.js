@@ -12,7 +12,7 @@ const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 page.setDefaultTimeout(12000);
 try{
-  await page.goto('http://127.0.0.1:8080/BirdFight3Web/');
+  await page.goto('http://127.0.0.1:8080/BirdFight3Web/?menu=versus');
   await page.waitForSelector('#fight:enabled');
   assert.equal(await page.evaluate(async()=>{
     const {Journal}=await import('./src/progress.js');

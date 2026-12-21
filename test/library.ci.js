@@ -27,7 +27,7 @@ async function open(phone=false){
       const el=Reflect.construct(type,args);window.audioElements.push(el);return el;
     }});
   });
-  await page.goto('http://127.0.0.1:8080/BirdFight3Web/');await ready();
+  await page.goto('http://127.0.0.1:8080/BirdFight3Web/?menu=versus');await ready();
 }
 async function shot(name){
   await page.evaluate(()=>Promise.all([...document.querySelectorAll('#vaultHub img')].map(img=>img.decode())));

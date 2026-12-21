@@ -4,6 +4,15 @@
 
 A browser port of [Bird Fight 3](https://github.com/Caleb-Guyer/BirdFight3) for solo, local and online matches. Unlock **23 fighters** and **47 stage layouts**.
 
+## Title and central hub
+
+Press a key, tap the title screen or press a controller button. Each profile gets one invitation to the eight Academy lessons. Both **Start Academy** and **Not now** save the decision. **Games & More → Academy** opens the lessons again.
+
+- **Fight** opens Bird Battle, Flock Strike (Squad Strike), Roost Bracket, Wild Rules and [Quick Versus](https://caleb-guyer.github.io/BirdFight3Web/?menu=versus). The direct link skips the title without answering the Academy invitation.
+- **Story** opens The Still Sky. **Games & More** includes Legacy Stories, Classic, challenges, Boss Rush, Training, Flock Run and Daily Challenge.
+- **Vault** holds the collection and match history. **Network Play** opens the lobby browser. The arrow on the right opens Shop, Settings, Profiles and Exit. Exit returns to the title.
+- Use arrows or WASD and Enter, a controller, or tap a tile. Escape or controller Back goes up a level. The Bird Fight 3 logo returns from a campaign or Quick Versus to the central hub.
+
 ## Fighters and stages
 
 New players start with Pigeon, Eagle, Hummingbird, Turkey, Penguin, Shoebill, Charles and Razorbill. The six starting arenas are Big Forest, Pigeon's Rooftops, Sky Cliffs, Vibrant Jungle, Command Bridge and Parliament Towers. Select a locked portrait or stage thumbnail to see every way to earn it.
@@ -117,6 +126,21 @@ The Still Sky also grants Null Rock Vulture on completion. Noir Pigeon remains a
 Earlier web saves retain coins, runs, owned outfits and paid claims. The game credits unlocks earned through prior clears and claims, including cards that previously paid coins. Existing Classic, Boss Rush and challenge runs can finish with their saved fighters. New runs require an unlocked fighter. Any unfinished Bat Episode is saved until Bat is available. The five Adventure and Episode achievements once used substitute Story goals. Unclaimed progress for those goals now comes from the corresponding routes. Paid claims stay claimed and cannot pay twice. The Still Sky keeps its own progress and achievement. A purchase, claim or equipment change is saved before it appears. If a newer save exists in another tab, reload to prevent overwriting that progress.
 
 ## Versus
+
+For **Fight → Bird Battle**, choose two to four fighters and set controls, CPU levels, teams and rules. Open **Character select** to move independent claws. Each token starts at its dock with the current setup. Drag it to a card or tap a player and then a card. Multiple tokens can share a fighter. Dropping a fighter outside a valid card sends the token home and clears that choice. Any claw can move a free token, including a CPU’s.
+
+| Player | Move up, left, down, right | Hold and release | Continue |
+| --- | --- | --- | --- |
+| P1 | W A S D | Space | Shift |
+| P2 | ↑ ← ↓ → | Enter | / |
+| P3 | T F G H | Y | U |
+| P4 | I J K L | O | P |
+
+These follow the current Jump, Left, Block, Right, Attack and Special bindings. On a gamepad use the stick or D-pad, hold Confirm to pick up a token, release to drop it and press Start to advance. **Stage select** gives everyone a claw on the same board. The last valid choice sets the shared stage. Random uses the unlocked stages in your ruleset. Select **Fight!** to launch or **Back to setup** to review the lineup and change skins.
+
+### Quick Versus
+
+Both quick pickers also offer **Claws** for simultaneous selection.
 
 1. Click or tap either portrait. Switch between the two player tabs to change both fighters and select **Done**. Mirror matches and random picks are supported. Escape or the close button cancels the draft.
 2. Select **Change stage** to browse 21 main arenas, 2 Story arenas, 7 Boss Rush arenas, and 17 Classic layouts. Selecting an unlocked thumbnail applies it. Random uses unlocked stages in the current category and selected ruleset.

@@ -9,7 +9,7 @@ await mkdir('settings-captures',{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const errors=[];
 let page;
-const url='http://127.0.0.1:8080/BirdFight3Web/';
+const url='http://127.0.0.1:8080/BirdFight3Web/?menu=versus';
 const button=name=>page.locator('#profiles button').filter({hasText:new RegExp('^'+name+'$','i')});
 const click=name=>button(name).click();
 const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('birdfight3-web.profiles.v1')));

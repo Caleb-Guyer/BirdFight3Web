@@ -23,7 +23,7 @@ async function open(mobile=false){
   page.on('pageerror',e=>{console.error(e.stack);errors.push(e.message);});
   page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
   await fixed('2026-12-24T05:55:00Z');
-  await page.goto('http://127.0.0.1:8080/BirdFight3Web/');await ready();
+  await page.goto('http://127.0.0.1:8080/BirdFight3Web/?menu=versus');await ready();
 }
 async function reload(){
   await page.reload();await ready();await click(mode);

@@ -7,7 +7,7 @@ assert.equal(process.env.GITHUB_ACTIONS,'true');
 assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
 assert.equal(process.platform,'linux');
 await mkdir('online-captures',{recursive:true});
-const url='http://127.0.0.1:8080/BirdFight3Web/';
+const url='http://127.0.0.1:8080/BirdFight3Web/?menu=versus';
 const browsers=[],pages=[],errors=[];
 async function open(fragment='',phone=false){
   const browser=await chromium.launch({channel:'chrome',headless:true});

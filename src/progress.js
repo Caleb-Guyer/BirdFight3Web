@@ -65,6 +65,7 @@ export function storySceneId(part,index){
 const storyIds=new Set(['opening','epilogue','credits',...Object.keys(scenes)]);
 function verify(d){
   if(d?.version!==1||!bounded(d.coins,1e10)||!levels.includes(d.story.level))return false;
+  if(d.guidedTutorialPromptResolved!==undefined&&typeof d.guidedTutorialPromptResolved!=='boolean')return false;
   if(!validVault(d.vault)||!validBattles(d.versus,d.vault)||!validRoutes('adventure',d.adventure,d.vault)||
     !validRoutes('episodes',d.episodes,d.vault)||!validDeveloper(d))return false;
   const s=d.story;
@@ -153,6 +154,10 @@ export class Journal{
   save(){
     reconcile(this.data);
     this.persist(this.data);this.notify();
+  }
+  resolveAcademyPrompt(){
+    this.data.guidedTutorialPromptResolved=true;
+    this.save();
   }
   enterCode(value){
     if(!isDeveloperCode(value))return 'unknown';

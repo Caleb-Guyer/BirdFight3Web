@@ -31,7 +31,7 @@ async function open(phone=false){
       const a=Reflect.construct(type,args);window.players.push(a);return a;
     }});
   });
-  await page.goto('http://127.0.0.1:8080/BirdFight3Web/');await ready();
+  await page.goto('http://127.0.0.1:8080/BirdFight3Web/?menu=versus');await ready();
 }
 async function shot(name){
   await page.screenshot({path:'studio-captures/cinema-'+name+'.png'});

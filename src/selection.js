@@ -1,7 +1,7 @@
 import {rockSkin,rockBird,isRock,RockSelector,canSelectRock} from './null-selector.js';
 import { birds, stages } from './catalog.js';
 
-import {rulesFor,eligible,summary} from './battles.js';
+import {rulesFor,eligible,summary,fighterSlot} from './battles.js';
 import {lockCard} from './unlock-ui.js';
 import {owns} from './unlocks.js';
 import {look,imageFor,byKey} from './rewards.js';
@@ -85,7 +85,7 @@ function button(text,action){
   btn.textContent=text;btn.onclick=action;
   return btn;
 }
-export function setupPicker(onChange,click,wardrobe){
+export function setupPicker(onChange,click,wardrobe,claws){
   let fighter,slot,draft,category,random;
   const secret=new RockSelector();
   const player=i=>i?$('rival').textContent:'P1';
@@ -184,6 +184,20 @@ export function setupPicker(onChange,click,wardrobe){
     current.focus({preventScroll:true});
     current.scrollIntoView({block:'nearest'});
   }
+  $('openClaws').onclick=()=>{
+    const {profile}=selection,rules=rulesFor(profile.versus);
+    const slots=draft.map((b,i)=>fighterSlot(b.key,0,i,quickLook(b,i)?.key));
+    claws.open({slots,stage:selection.stage.key},rules,(lineup,stage)=>{
+      const pool=birds.filter(unlocked),maps=eligible(profile.vault,rules);
+      const choose=list=>list[Math.floor(Math.random()*list.length)];
+      draft=lineup.map(s=>{
+        const b=s.key?birds.find(b=>b.key===s.key):choose(pool);
+        return isRock(s.key,s.skin)?rockBird(b):b;
+      });
+      random=lineup.map(s=>!s.key);
+      commit(stage?stages.find(m=>m.key===stage):choose(maps));
+    },{quick:true,stage:!fighter,active:slot});
+  };
   $('player1').onclick=()=>open(0);
   $('player2').onclick=()=>open(1);
   $('stage').onclick=()=>open(null);

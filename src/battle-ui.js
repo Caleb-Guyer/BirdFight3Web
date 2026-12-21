@@ -101,6 +101,9 @@ export function setupBattles(book,api){
   }
   function open(mode){
     delete drafts.battle;
+    if(mode==='rules'){
+      page='battle';config=drafts.battle=fresh('battle');
+    }
     show(mode);
   }
   function applyPreset(i){
@@ -237,6 +240,14 @@ export function setupBattles(book,api){
     const hint=squad?descriptions[format]:bracket?'Set the seed order, names and fighters. CPU duels can be watched or simulated.':
       'Choose any mix of local players and CPUs. Touch controls the first human bird.';
     const actions=line(start);
+    if(mode==='battle'){
+      const choose=btn('Character select ›',()=>api.claws(config,r,(lineup,stage,fight)=>{
+        config.slots=lineup;config.stage=stage;
+        setup();
+        if(fight)launch(r);
+      }),'labBtn','chooseLineup');
+      actions.prepend(choose);
+    }
     if(prefs.runs[mode])actions.prepend(btn('Keep saved run',()=>board(prefs.runs[mode])));
     const footer=box('labFoot',note(hint),actions);
     render(header,settings(),note(details(r)),groups,footer);
