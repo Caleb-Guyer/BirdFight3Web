@@ -142,7 +142,7 @@ function frame(now) {
     if(game.online){
       const current=game;
       online.afterStep(game);
-      if(game!==current)return;
+      if(game!==current||state!=='play')return;
     }
     if(game.winner!==null)break;
   }
@@ -206,7 +206,11 @@ function panel(next) {
   const over=next==='over';
   $('telemetry').hidden=$('mission').hidden=true;
   if(over&&game.flockRun){
-    solo.resolve(game);leaveMatch();solo.present();return;
+    solo.resolve(game);
+    const finish=()=>{leaveMatch();solo.present();};
+    if(renderer.quiet)finish();
+    else victory=showVictory(game,renderer,book,0,finish);
+    return;
   }
   $('overlay').classList.toggle('trainingMenu',!!game.training);
   $('resume').disabled=false;

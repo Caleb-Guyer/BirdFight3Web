@@ -122,7 +122,10 @@ export class SoloMatch extends Match {
     if(this.rush||this.e.bossFight)for(const b of this.foes)if(b.boss)b.ult=24;
     if(this.e.mutator==='overcharge-brawl')for(const b of this.birds)b.ult=65;
     if(this.journey||flockRun)prepareBattle(this);
-    if(this.story&&run.level==='easy')this.supply('heal',user.x+320);
+    if(this.story&&run.level==='easy'){
+      this.supply('heal',user.x+320);
+      this.addToKillFeed('EASY ASSIST: An extra phase-health pickup is active.');
+    }
   }
   add(f,side,order,wave=0){
     const id=this.birds.length,e=this.e,t=this.tuning,user=id===0;

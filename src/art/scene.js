@@ -54,7 +54,10 @@ class FightScene extends Scene{
     const secondary=Color.web(projected?'#FFF5F5':finisher?'#FFF176':damage>=24?'#FF8A65':'#E3F2FD');
     const scale=projected?clamp(1.12+speed/62,1.25,2):clamp(.78+damage/34+speed/52,.82,finisher?2.25:1.75);
     const life=projected?34:finisher?42:damage>=26?34:damage>=14?28:30;
-    this.combatImpactEffects.push({x:x+3000,y:y+this.origin,dirX:dx/length,dirY:dy/length,damage,accent,secondary,scale,finisher,maxLife:life,life});
+    // Desktop ticks new forecasts once before hitstop. At life=maxLife
+    // the renderer's fade-in is transparent for the entire freeze.
+    this.combatImpactEffects.push({x:x+3000,y:y+this.origin,dirX:dx/length,dirY:dy/length,damage,accent,secondary,
+      scale,finisher,maxLife:life,life:projected?life-1:life});
     if(this.combatImpactEffects.length>96)this.combatImpactEffects.shift();
     if(owner&&!finisher&&owner.web.lastSpecialTick&&owner.web.cast&&
       (owner.web.move?.skill||this.simTick-owner.web.lastSpecialTick<60)&&!['attack','pummel'].includes(detail.type)){
@@ -70,7 +73,8 @@ class FightScene extends Scene{
       const angle=base+(random()-.5)*(projected?1.35:finisher?1.75:1.25);
       if(projected){
         const speed=5+random()*12,color=(i%2?accent:Color.WHITE).deriveColor(0,1,1,.92);
-        this.particles.push({x:x+3000,y:y+this.origin,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,color,life:60});
+        const vx=Math.cos(angle)*speed,vy=Math.sin(angle)*speed;
+        this.particles.push({x:x+3000+vx,y:y+this.origin+vy,vx,vy:vy+.4,color,life:59});
         continue;
       }
       const power=3.2+random()*(4+Math.min(13,damage*.22));

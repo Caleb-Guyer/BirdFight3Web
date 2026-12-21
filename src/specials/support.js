@@ -108,7 +108,7 @@ export class Actor{
   isUltimateReady(){return this.web.ult>=100&&!this.web.noUlt;}
   isNullRockForm(){return this.type==='VULTURE'&&this.web.skinKey==='NULL_ROCK_VULTURE';}
   isCombatInvulnerable(){return !!this.web.invuln||this.game.invincible(this);}
-  shortName(){return this.web.profile.name;}
+  shortName(){return this.game.match.feedName?.(this.web)??this.web.profile.name;}
   clearAerialAttackState(){this.web.hopMove=null;}
   canDamageTarget(o){return this.game.canDamage(this,o);}
   applyDamageTo(o,damage){return this.game.damage(this,o,damage);}

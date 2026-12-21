@@ -49,7 +49,10 @@ function drawTitle(c,s,center){
   c.shadowColor='#000e';c.shadowBlur=20;
   c.fillStyle='#fff';c.font='900 78px "Arial Black", Barlow, sans-serif';
   c.fillText(s.title,0,48,880);
-  c.fillStyle=s.accent.interpolate(Color.WHITE,.12).toString();
+  // Keep dark bird colors readable against the translucent slash.
+  const light=.21*s.accent.r+.72*s.accent.g+.07*s.accent.b;
+  const tint=Math.max(.12,(.7-light)/Math.max(.01,1-light));
+  c.fillStyle=s.accent.interpolate(Color.WHITE,tint).toString();
   c.font='900 138px "Arial Black", Barlow, sans-serif';
   c.fillText(s.name,0,184,890);
   c.shadowBlur=0;
@@ -71,11 +74,11 @@ export function drawResults(renderer,s,pose,top,ms,phase){
   const scale=Math.min(w/1920,top/652),x=(w-1920*scale)/2;
   const textScale=portrait?Math.min(w/995,top/1060):scale;
   c.save();c.globalAlpha=phase.slash;
-  c.translate((portrait?0:x)+(-180-360*(1-phase.slide))*textScale,portrait?top*.1:248*scale);
+  c.translate((portrait?0:x)+(-180-360*(1-phase.slide))*textScale,portrait?top*.15:248*scale);
   c.scale(textScale,textScale);art.drawSlash(g,s.accent);c.restore();
   c.save();c.globalAlpha=phase.pose;
   const side=(portrait?Math.min(w*1.06,top*.87):760*scale)*(.82+.18*phase.zoom);
-  c.translate((portrait?w*.5:x+1390*scale)+260*(1-phase.zoom)*textScale,portrait?top*.76:548*scale);
+  c.translate((portrait?w*.5:x+1390*scale)+260*(1-phase.zoom)*textScale,portrait?top*.74:486*scale);
   c.shadowColor='#000b';c.shadowBlur=42*scale;
   c.drawImage(pose,-side/2,-side/2,side,side);c.restore();
   c.save();c.globalAlpha=phase.title;
@@ -96,7 +99,8 @@ function populate(summary,reward,book){
     return row;
   }));
   $('matchReward').textContent=reward.coins;
-  $('matchBalance').textContent='Balance  '+reward.balance+'  ·  '+reward.pending+' ready to claim';
+  const pending=reward.pending===0?'No rewards waiting':reward.pending+(reward.pending===1?' reward ready':' rewards ready');
+  $('matchBalance').textContent='Balance  '+reward.balance+'  ·  '+pending;
   $('matchGoal').textContent=reward.goal?'Next goal  '+reward.goal.title:'All challenges complete';
   $('goalValue').textContent=reward.goal?.text||'';
   $('goalMeter').hidden=!reward.goal;
@@ -105,12 +109,14 @@ function populate(summary,reward,book){
     $('outcome').textContent==='Match over'?'':$('outcome').textContent,$('stats').textContent].filter(Boolean).join('  ·  ');
 }
 
-export function showVictory(game,renderer,book,coins,startMusic){
+export function showVictory(game,renderer,book,coins,onReveal){
   const s=matchSummary(game),overlay=$('overlay'),panel=$('resultsBoard'),dock=overlay.querySelector('.modal');
   const skip=$('skipResults'),pose=document.createElement('canvas');
-  pose.width=pose.height=760;
-  drawVictoryPose(pose.getContext('2d'),s.hero,s.accent,renderer.images);
-  populate(s,rewardSummary(book.data,coins),book);
+  if(!game.flockRun){
+    pose.width=pose.height=760;
+    drawVictoryPose(pose.getContext('2d'),s.hero,s.accent,renderer.images);
+    populate(s,rewardSummary(book.data,coins),book);
+  }
   const limit=new FrameLimit(),delay=game.online?1500:1000*100/60;
   let handle,ready=false,started=false,last=performance.now(),origin=last;
   if(renderer.quiet)origin-=delay+1840;
@@ -128,7 +134,9 @@ export function showVictory(game,renderer,book,coins,startMusic){
     }
     if(!started){
       started=true;
-      startMusic(s.music);
+      // Flock Run goes directly from the field to the next encounter or medal.
+      if(game.flockRun){onReveal();return;}
+      onReveal(s.music);
       panel.hidden=false;
     }
     const phase=intro(ms);
@@ -145,7 +153,7 @@ export function showVictory(game,renderer,book,coins,startMusic){
   }
   function frame(now){
     if(!document.querySelector('dialog[open]'))draw(now);
-    if(!ready||display.ambient&&!renderer.quiet)handle=requestAnimationFrame(frame);
+    if(!(game.flockRun&&started)&&(!ready||display.ambient&&!renderer.quiet))handle=requestAnimationFrame(frame);
   }
   function advance(){
     if(ready)return false;

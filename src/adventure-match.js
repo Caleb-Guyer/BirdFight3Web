@@ -42,6 +42,10 @@ export function useItem(m,b,kind){
     case 'overcharge':b.ult=100;break;
     default:b.ult=Math.min(100,b.ult+35);
   }
+  const pickup={heal:'grabbed HEALTH! +32 HP',speed:'got SPEED BOOST!',neon:'grabbed NEON BOOST! HYPERSPEED!',
+    'vine-grapple':'grabbed VINE GRAPPLE! One summoned swing!',thermal:'rides a THERMAL! SOARING!',
+    rage:'is ENRAGED!',titan:'entered TITAN FORM!',shrink:'SHRANK!',overcharge:'got OVERCHARGE!'};
+  m.addToKillFeed(m.feedName(b)+' '+(pickup[kind]||'grabbed ULTIMATE! +35%'));
   m.emit('spawn',b);
 }
 

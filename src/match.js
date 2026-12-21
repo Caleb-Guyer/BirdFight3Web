@@ -100,6 +100,9 @@ export class Match {
     this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;
     return this.seed/4294967296;
   }
+  feedName(b){
+    return this.names?.[b.id]||b.title||b.profile.name;
+  }
   addToKillFeed(message){
     if(!message?.trim())return;
     this.killFeed.unshift(message);
@@ -107,13 +110,13 @@ export class Match {
   }
   emit(kind,b,detail='',x=b.x,y=b.y-44) {
     if(kind==='jump')this.sounds.playSwingSfx();
-    if(kind==='break')this.addToKillFeed(b.profile.name+"'S SHIELD BROKE!");
-    if(kind==='slam')this.addToKillFeed(b.profile.name+' SLAMMED THE GROUND!');
+    if(kind==='break')this.addToKillFeed(this.feedName(b)+"'S SHIELD BROKE!");
+    if(kind==='slam')this.addToKillFeed(this.feedName(b)+' SLAMMED THE GROUND!');
     this.events.push({kind,id:b.id,x,y,detail,facing:b.facing});
   }
   tauntMessage(b){
-    const action=taunts[b.taunt-1].toUpperCase();
-    this.addToKillFeed(b.profile.name+' '+action+' EVERYONE!');
+    const action=taunts[(b.taunt||1)-1].toUpperCase();
+    this.addToKillFeed(this.feedName(b)+' '+action+' EVERYONE!');
     this.emit('call',b,action);
   }
   cpu(b,o) {return cpuInput(this,b,o);}
@@ -178,7 +181,7 @@ export class Match {
     if(!b.bufferTime) b.buffer=0;
     if(pressed&CYCLE){
       b.taunt=((b.taunt||0)%3)+1;
-      this.tauntMessage(b);
+      this.emit('call',b,taunts[b.taunt-1].toUpperCase());
     }
     if(pressed&actions){b.buffer=pressed&actions;b.bufferTime=8;b.bufferMask=mask;}
     if(b.vine)return;
@@ -201,7 +204,7 @@ export class Match {
     dashTap(this,b,dir,pressed);
     if((pressed&TAUNT)&&b.floor&&!b.jump&&!b.guarding){
       b.vx=0;start(b,'taunt',44,{variant:b.taunt||1});this.record(b,8);this.emit('swing',b);
-      if(b.taunt)this.tauntMessage(b);
+      this.tauntMessage(b);
       return;
     }
     if(b.jump){
@@ -347,8 +350,8 @@ export class Match {
     if(type==='throw'||!source?.native&&dealt>=5){
       const verb=source?.throw?.verb||(dealt>=35?'BRUTALIZED':dealt>=25?'SMASHED':'hit');
       const amount=type==='throw'?Math.round(dealt):Math.trunc(dealt);
-      this.addToKillFeed(b.profile.name+' '+verb+' '+o.profile.name+'! -'+amount+' HP');
-      if(o.hp&&o.percent>=o.hp)this.addToKillFeed('ELIMINATED '+o.profile.name+'!');
+      this.addToKillFeed(this.feedName(b)+' '+verb+' '+this.feedName(o)+'! -'+amount+' HP');
+      if(o.hp&&o.percent>=o.hp)this.addToKillFeed('ELIMINATED '+this.feedName(o)+'!');
     }
     if(!source?.native){
       if(type==='throw'){

@@ -233,9 +233,15 @@ function powers(c,game,t){
 export function matchFeed(c,w,h,game,small){
   const portrait=w<h,compact=small||w<690||h<520;
   const size=Math.max(10,Math.min(21,w/72,h/46)),line=Math.ceil(size*1.2);
-  const x=Math.round(Math.max(8,w*.02)),width=Math.min(w*(portrait?.43:.26),size*20);
+  const beside=game.training&&portrait;
+  const x=Math.round(beside?w*.58:Math.max(8,w*.02)),width=Math.min(w*(beside?.34:portrait?.43:.26),size*20);
   let y=portrait?game.solo?Math.max(190,h*.117+103):112+Math.ceil(game.birds.length/2)*Math.min(105,w*.18):
     compact?small?Math.min(157,74+h*.16):86:Math.max(62,h*.09);
+  if(game.training&&!beside){
+    // Leave the live telemetry and practice controls unobscured.
+    const hud=c.canvas.ownerDocument?.getElementById('telemetry');
+    if(hud&&!hud.hidden)y=Math.max(y,hud.getBoundingClientRect().bottom+6);
+  }
   const limit=h*(compact?.71:.75);
   c.save();
   c.textAlign='left';c.textBaseline='middle';

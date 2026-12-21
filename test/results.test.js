@@ -62,7 +62,7 @@ test('red finisher uses the launch vector and hitstop without deducting a stock'
   const burst=scene.combatImpactEffects.find(i=>i.finisher);
   assert.equal(e.detail.zone,'RIGHT');assert.ok(e.detail.frames>0);
   assert.equal(g.freeze,14);assert.equal(o.stocks,3);assert.equal(g.winner,null);
-  assert.equal(burst.maxLife,34);assert.equal(String(burst.accent),'rgba(255,23,68,1)');
+  assert.equal(burst.life,33);assert.equal(burst.maxLife,34);assert.equal(String(burst.accent),'rgba(255,23,68,1)');
   assert.equal(burst.damage,32+.28*Math.hypot(o.vx,o.vy));
   const tick=g.ticks;
   for(let i=0;i<14;i++)g.step();

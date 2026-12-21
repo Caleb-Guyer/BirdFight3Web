@@ -73,6 +73,7 @@ export function voidReturn(g,b){
     actor.nullRockVoidRecoveryTimer=42;
     actor.nullRockInvincibilityTimer=Math.max(72,actor.nullRockInvincibilityTimer);
     actor.carrionSwarmTimer=Math.max(70,actor.carrionSwarmTimer);
+    g.addToKillFeed(b.profile.name+' refuses the void and flies back to the stage!');
     g.emit('call',b,'VOID RECOVERY');
   }
   const target=spawnPoint(g.arena,b.size);

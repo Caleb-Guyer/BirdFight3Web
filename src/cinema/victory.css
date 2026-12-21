@@ -6,8 +6,9 @@
   gap:1.1vw;padding:1.35vh 1.3vw;background:linear-gradient(#0b111ff5,#040811fa);border:2px solid #ffffff43;
   border-radius:min(1vw,18px);color:#d7e3ff;text-align:left;font:700 clamp(11px,min(1.17vw,1.98vh),23px)/1.18 Consolas,monospace}
 #resultsBoard .standings{align-self:center;min-width:0}
-#resultsBoard header{display:flex;align-items:center;gap:1vw;margin-bottom:.5em}
-#placingTitle{margin:0;white-space:nowrap;color:white;font:700 1.42em/1 Consolas,monospace;text-transform:uppercase;letter-spacing:0}
+#resultsBoard header{display:flex;align-items:center;justify-content:flex-start;gap:1vw;margin-bottom:.5em;
+  padding:0;box-shadow:none;background:none;position:static}
+#placingTitle{margin:0;white-space:nowrap;color:white;font:700 1.42em/1 Consolas,monospace;text-transform:uppercase;letter-spacing:0;transform:none;text-shadow:none}
 #placingMode,#resultsInfo{color:#b8c7e8;font-size:.89em}
 #resultsBoard table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:left;font:inherit}
 #resultsBoard th{color:#92a8cc;font-size:.86em;text-transform:uppercase}
@@ -38,10 +39,10 @@
 .victory .modal .primary{font-size:clamp(18px,min(2.34vw,4.5vh),45px);padding:.25em 1em}
 @media (max-aspect-ratio:1/1){
   #resultsBoard{inset:49% 3% 14%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;
-    gap:1vh;border-radius:12px;padding:1.5vh 3vw;font-size:clamp(10px,min(2.83vw,1.68vh),21px)}
+    gap:1vh;border-radius:12px;padding:1.5vh 3vw;font-size:clamp(10px,min(3.12vw,1.77vh),21px)}
   #resultsBoard header{gap:2vw}
   #resultsBoard aside{display:grid;grid-template-columns:1fr 1fr;align-content:center;align-items:center;
-    column-gap:1em;font-size:.97em;padding:.5em .75em}
+    column-gap:1em;row-gap:.57em;font-size:1em;padding:.5em .75em}
   #matchReward{font-size:1.21em}
   #matchBalance,#goalMeter{grid-column:span 2}
   .victory .modal{flex-wrap:wrap;gap:1vh 2vw;align-content:center;padding-bottom:env(safe-area-inset-bottom)}

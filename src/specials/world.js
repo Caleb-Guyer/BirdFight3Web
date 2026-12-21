@@ -98,7 +98,7 @@ class World extends S.Summons {
       if(a?.web!==b||a.type!==b.key.toUpperCase()||a.life!==b.cooldown){
         if(a)this.clear(a);
         const fresh=new S.Bird(this,b);
-        fresh.name=b.profile.name;
+        fresh.name=this.match.feedName(b);
         fresh.life=b.cooldown;
         fresh.pelicanCargoCount=b.cargo;
         if(fresh.isOpiumEchoPair())fresh.opiumResourceMeter=b.resource;

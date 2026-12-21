@@ -67,7 +67,7 @@ export function shieldScale(b){
 export function block(g,b,o,damage,force,dir){
   if(o.parry){
     g.sounds.playShieldImpactSfx(damage,true);
-    g.addToKillFeed(o.profile.name+' PARRIED '+(b?.profile.name||'the hit')+'!');
+    g.addToKillFeed(g.feedName(o)+' PARRIED '+(b?g.feedName(b):'the hit')+'!');
     g.emit('parry',o);meter(o,12);
     if(b&&Math.abs(o.x-b.x)<175){release(b);b.stun=3;b.vx=-dir*4;}
     o.parry=0;g.freeze=Math.max(g.freeze,4);return true;

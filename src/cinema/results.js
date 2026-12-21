@@ -47,7 +47,8 @@ export function rewardSummary(data,coins){
   const v=data.vault,pending=unclaimed(v).length;
   const remaining=awards.filter(a=>!earned(v,a));
   const fraction=a=>v.counts[a.id]/a.goal;
-  const next=remaining.sort((a,b)=>fraction(b)-fraction(a))[0];
+  const left=a=>a.goal-v.counts[a.id];
+  const next=remaining.sort((a,b)=>fraction(b)-fraction(a)||left(a)-left(b)||a.id-b.id)[0];
   const divisor=next?.id===4?60:next?.id===5?10:1;
   return {
     coins:coins>0?'+'+coins.toLocaleString()+' Bird Coins':'No coin payout',

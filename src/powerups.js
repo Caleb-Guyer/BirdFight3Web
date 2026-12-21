@@ -30,7 +30,7 @@ export function takeItem(game,b,kind){
     if(kind==='Thermal'){b.vy=-27;b.floor=null;b.canRise=b.double=true;}
     applyBuffs(game,b);
   }
-  game.addToKillFeed(b.profile.name+' '+pickupText[kind]);
+  game.addToKillFeed(game.feedName(b)+' '+pickupText[kind]);
   game.emit('spawn',b);game.emit('call',b,b.tag+' • '+kind.toUpperCase());
 }
 export function tickBuffs(game){
@@ -41,6 +41,7 @@ export function tickBuffs(game){
 export function tickCrows(game){
   const a=game.arena;
   if(game.mutator==='Crow Surge'&&game.ticks%361===0){
+    game.addToKillFeed('MUTATOR: Crow surge wave!');
     const n=2+Math.floor(game.random()*2);
     for(let i=0;i<n;i++)for(const dir of [-1,1]){
       game.crows.push({x:a.center-dir*1050,y:-52-i*108,vx:dir*(4.5+game.random()*2),vy:game.random()-.5,life:460});

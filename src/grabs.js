@@ -11,7 +11,7 @@ export function grabContact(g,b,o){
   o.guarding=false;o.stun=o.tumble=o.jump=o.parry=o.shieldStun=o.downed=o.ledge=o.buffer=0;
   o.lock=b.id;b.lock=o.id;
   start(b,'hold',o.held,{lock:8});
-  g.addToKillFeed(b.profile.name+' grabbed '+o.profile.name+'!');
+  g.addToKillFeed(g.feedName(b)+' grabbed '+g.feedName(o)+'!');
   g.emit('grab',b);
 }
 export function positionHeld(b,o){
@@ -28,7 +28,7 @@ export function interrupt(g,b){
   other.lock=b.lock=null;
 }
 function escape(g,b,o){
-  g.addToKillFeed(o.profile.name+' escaped '+b.profile.name+"'s grab!");
+  g.addToKillFeed(g.feedName(o)+' escaped '+g.feedName(b)+"'s grab!");
   o.held=0;o.invuln=12;o.regrab=30;o.vy=-7;o.vx=b.facing*3;
   b.lock=o.lock=null;
   b.cooldown.grab=14;release(b,12);

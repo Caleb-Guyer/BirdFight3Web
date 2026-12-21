@@ -14,13 +14,15 @@ export function blastZone(arena,x,y,r){
 export function predictKo(arena,b){
   let {x,y,vx,vy}=b;
   if(Math.hypot(vx,vy)<19)return null;
+  const ground=arena.island===false&&arena.key!=='variant-rooftop-relay'?2400-arena.origin:Infinity;
   const r=40*bodyScale(b),horizon=Math.min(90,Math.max(12,Math.ceil(b.stun)+8));
   for(let frames=1;frames<=horizon;frames++){
     const bottom=y;
     x+=vx;y+=vy;
     const zone=blastZone(arena,x,y,r);
     if(zone)return {zone,frames};
-    if(vy>=0&&arena.floors.some(p=>x+r>p.left&&x-r<p.right&&bottom<=p.y+2&&y>=p.y))return null;
+    if(vy>=0&&((bottom<=ground+2&&y>=ground)||
+       arena.floors.some(p=>x+r>p.left&&x-r<p.right&&bottom<=p.y+2&&y>=p.y)))return null;
     vy+=.75;vx*=.98;
   }
   return null;
@@ -39,7 +41,7 @@ export function projectLaunch(game,b,speed,scaled,extra){
 export function stockLoss(game,b,attacker){
   if(game.training&&b.id)return;
   const left=b.stocks-1,stock=left<=0?'OUT OF STOCKS!':left===1?'1 stock left.':left+' stocks left.';
-  const arena=game.arena,name=b.profile.name;
+  const arena=game.arena,name=game.feedName(b);
   if(!arena.outside(b)){
     game.addToKillFeed(name+' ran out of stamina! '+stock);
     return;
@@ -48,5 +50,5 @@ export function stockLoss(game,b,attacker){
   const where=zone==='LEFT'?'off the left side':zone==='RIGHT'?'off the right side':zone==='TOP'?'off the top':
     arena.data.base==='dock'?'in the harbor':arena.island?'into the lower blast zone':'off the bottom';
   const credited=attacker&&attacker!==b&&game.ticks-b.lastHit.tick<=480;
-  game.addToKillFeed((credited?attacker.profile.name+" KO'd "+name:name+' blasted out')+' '+where+'! '+stock);
+  game.addToKillFeed((credited?game.feedName(attacker)+" KO'd "+name:name+' blasted out')+' '+where+'! '+stock);
 }

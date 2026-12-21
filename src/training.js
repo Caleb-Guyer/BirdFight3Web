@@ -56,6 +56,17 @@ export class TrainingMatch extends VersusMatch{
     this.combo=this.comboDamage=this.block=this.steps=0;
   }
   command(key){
+    const feedback=this.applyCommand(key);
+    const message={
+      F4:this.lesson?'DUMMY PRESET LOCKED DURING ACADEMY':'DUMMY PRESET: '+this.behavior.toUpperCase(),
+      F5:'TRAINING RESET',F6:'HEALTH + ULTIMATE REFILLED',
+      F7:'COMBAT BOXES: '+(this.boxes?'ON':'OFF'),F8:'SLOW MOTION: '+(this.slow?'ON':'OFF'),
+      F9:this.frozen?'TRAINING FROZEN':'TRAINING UNFROZEN',F10:this.frozen?'':'FREEZE TRAINING FIRST (F9)'
+    }[key];
+    if(message)this.addToKillFeed(message);
+    return feedback;
+  }
+  applyCommand(key){
     switch(key){
       case 'F4':
         if(this.lesson)return 'The lesson sets the dummy behavior.';

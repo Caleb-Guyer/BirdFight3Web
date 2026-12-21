@@ -10,6 +10,10 @@ export async function checkBoard(page,shot){
   for(const [name,width,height] of [['results',1440,900],['results-phone',390,844],['results-landscape',844,390]]){
     await page.setViewportSize({width,height});
     await page.waitForTimeout(130);await shot(name);
+    assert.ok(await page.evaluate(()=>{
+      const bottom=id=>document.querySelector(id).getBoundingClientRect().bottom;
+      return bottom('#placingTitle')<=document.querySelector('#resultsBoard thead').getBoundingClientRect().top;
+    }),'Results heading overlaps table on '+name);
     for(const selector of ['#resultsBoard','#matchReward','#goalMeter','#menu','#resume','#watch']){
       const box=await page.locator(selector).boundingBox();
       assert.ok(box&&box.x>=0&&box.x+box.width<=width+1&&box.y>=0&&box.y+box.height<=height+1,selector+' '+name);
@@ -34,21 +38,24 @@ export async function inspectFinish(page){
     game.step();
     game.hit(b,a,17,6,-.2,'attack');
     game.breakShield(a);
-    game.addToKillFeed('Eagle PARRIED Penguin!');
+    a.parry=3;game.hit(b,a,17,6,-.2,'attack');
     game.hit(a,b,26,9,-.3,'attack');game.projectiles();
     r.draw(game,1,0);
     const feed=canvas.toDataURL();
     game.events.length=0;
-    Object.assign(b,{x:game.arena.bounds[1]+55,y:-280,percent:200,invuln:0});
+    Object.assign(b,{x:420,y:-245,percent:200,invuln:0});
     Object.assign(a,{x:b.x-166,y:b.y,floor:null});
-    game.hit(a,b,42,14,-.2,'attack');game.projectiles();
+    game.hit(a,b,42,31,-.2,'attack');game.projectiles();
     const prediction=game.events.find(e=>e.kind==='projected');
-    if(!prediction||game.freeze!==14||!sceneFor(game).combatImpactEffects.some(i=>i.finisher))throw Error('Missing KO forecast');
+    if(!prediction||game.freeze!==14||!sceneFor(game).combatImpactEffects.some(i=>i.finisher&&i.life<i.maxLife))throw Error('Missing KO forecast');
     r.reset();
     for(const e of game.events)r.effect(e);
     if(r.shake<20||!r.flash)throw Error('Missing shake or flash');
-    r.draw(game,12,0);r.draw(game,1,0);
-    return {feed,'predicted-ko':canvas.toDataURL()};
+    r.draw(game,11,0);r.draw(game,1,0);
+    const freeze=canvas.toDataURL();
+    for(let i=0;i<18;i++)game.step();
+    r.draw(game,6,0);r.draw(game,1,0);
+    return {feed,'ko-freeze':freeze,'predicted-ko':canvas.toDataURL()};
   });
   for(const [name,url] of Object.entries(screens)){
     const data=Buffer.from(url.split(',')[1],'base64');
