@@ -1,3 +1,4 @@
+import {showVictory} from './cinema/victory.js';
 import {setupLibrary} from './library.js';
 import {EffectPlayer} from './audio/player.js';
 import {fighterImages} from './art/images.js';
@@ -43,6 +44,7 @@ let held=new Set(), touches=new Map(), taps=[0,0,0,0], messageTimer;
 const guide=$('guide');
 const music=new Audio();
 music.loop=true;
+let victory,resultSong=null;
 let sceneSong=null,previewTimer,librarySong,sceneLoop=true,libraryLoop=true;
 const sample=new Audio();
 const effects=new EffectPlayer();
@@ -59,9 +61,9 @@ function sound(kind){
   }
 }
 function audioState(restart=false) {
-  const result=state==='over'&&game.solo;
+  const result=state==='over'&&resultSong;
   music.loop=librarySong!==undefined?libraryLoop:state==='solo'?sceneLoop:!result;
-  const song=librarySong!==undefined?librarySong:result?(game.winner===0?'music-victory.mp3':'music-defeat.wav'):state==='play'?(game.solo?game.plan.song||game.arena.data.song:game.arena.data.song):
+  const song=librarySong!==undefined?librarySong:result?resultSong:state==='play'||state==='over'?(game.solo?game.plan.song||game.arena.data.song:game.arena.data.song):
     state==='solo'?sceneSong:null;
   const {muted}=settings;
   music.volume=sample.volume=.27*settings.music/100;
@@ -159,7 +161,11 @@ function start() {
   game=new VersusMatch(book.createBattle({mode:'battle',teams:false,stage:selection.stage.key,slots,rules}));
   beginMatch();
 }
+function clearVictory(){
+  victory?.stop();victory=null;resultSong=null;
+}
 function beginMatch(){
+  clearVictory();
   if($('studio').open)$('studio').close();
   historyUI.start(game);
   $('telemetry').hidden=$('mission').hidden=$('trainingOptions').hidden=true;
@@ -259,9 +265,14 @@ function panel(next) {
   $('earnings').textContent=(delta?'+'+delta.toLocaleString()+' Bird Coins':'')+
     (book.status==='saved'?'':'  •  Progress is only saved in this tab');
   $('retry').hidden=over||game.solo&&['rush','trial','cup','daily'].includes(solo.mode);
-  $('resume').focus({preventScroll:true});
+  if(over){
+    victory=showVictory(game,renderer,book,delta,song=>{
+      resultSong=song;audioState(true);
+    });
+  }else $('resume').focus({preventScroll:true});
 }
 function back(board=false){
+  clearVictory();
   effects.stop();
   if($('studio').open)$('studio').close();
   if(game.training){
@@ -292,7 +303,7 @@ function togglePause() {
 }
 function resize() {
   if(state==='home')splash($('burst'));
-  else if(state!=='solo' && renderer && game) {renderer.resize();renderer.draw(game,0,countdown);}
+  else if(state!=='solo' && renderer && game) {renderer.resize();if(victory)victory.resize();else renderer.draw(game,0,countdown);}
 }
 let frameHandle=0;
 $('prev').onclick=()=>select(-1);
@@ -374,6 +385,9 @@ window.addEventListener('keydown',event=>{
   const code=event.code;
   if(code==='F11'&&document.fullscreenEnabled){
     event.preventDefault();if(!event.repeat)fullscreen();return;
+  }
+  if(state==='over'&&['Enter','Space'].includes(code)&&(event.repeat||victory?.advance())){
+    event.preventDefault();return;
   }
   if(state==='solo'){solo.keys(event);return;}
   if(state==='home'){
@@ -468,6 +482,7 @@ async function versusImages(keys,outfits){
   return images;
 }
 function leaveMatch(){
+  clearVictory();
   $('battle').hidden=true;$('overlay').hidden=true;$('home').hidden=false;
   state='solo';renderer=null;game=null;clearInput();audioState();
 }
@@ -650,6 +665,7 @@ function pollControllers(now){
       if(nav.includes('pause')){togglePause();return;}
       taps[player]|=edges;
     }else if(nav.length){
+      if(state==='over'&&nav[0]==='ok'&&!activeDialog()&&victory?.advance())return;
       if(freshNav&&localDirection(player,({up:'U',down:'D',left:'L',right:'R'})[nav[0]]))return;
       menuInput(nav[0],state,()=>{
         if(state==='pause')play();

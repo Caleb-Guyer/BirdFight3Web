@@ -1,3 +1,4 @@
+import {stockLoss} from './finishers.js';
 import {shellDamage,voidReturn} from './null-rock.js';
 import {decideMatch,returnToNest} from './sudden-death.js';
 import {SoundCues} from './audio/cues.js';
@@ -74,6 +75,8 @@ export class Match {
     this.birds=this.keys.map((key,i)=>fighter(i,key,this.arena));
     this.shots=[];
     this.events=[];
+    this.killFeed=[];
+    this.projectedHitstop=true;
     this.sounds=new SoundCues();
     this.time=LIMIT;
     this.ticks=0;
@@ -97,9 +100,21 @@ export class Match {
     this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;
     return this.seed/4294967296;
   }
+  addToKillFeed(message){
+    if(!message?.trim())return;
+    this.killFeed.unshift(message);
+    if(this.killFeed.length>6)this.killFeed.pop();
+  }
   emit(kind,b,detail='',x=b.x,y=b.y-44) {
     if(kind==='jump')this.sounds.playSwingSfx();
+    if(kind==='break')this.addToKillFeed(b.profile.name+"'S SHIELD BROKE!");
+    if(kind==='slam')this.addToKillFeed(b.profile.name+' SLAMMED THE GROUND!');
     this.events.push({kind,id:b.id,x,y,detail,facing:b.facing});
+  }
+  tauntMessage(b){
+    const action=taunts[b.taunt-1].toUpperCase();
+    this.addToKillFeed(b.profile.name+' '+action+' EVERYONE!');
+    this.emit('call',b,action);
   }
   cpu(b,o) {return cpuInput(this,b,o);}
   step(p1=0,p2=0) {
@@ -163,13 +178,13 @@ export class Match {
     if(!b.bufferTime) b.buffer=0;
     if(pressed&CYCLE){
       b.taunt=((b.taunt||0)%3)+1;
-      this.emit('call',b,taunts[b.taunt-1].toUpperCase());
+      this.tauntMessage(b);
     }
     if(pressed&actions){b.buffer=pressed&actions;b.bufferTime=8;b.bufferMask=mask;}
     if(b.vine)return;
     if(b.buffs?.Vine&&!b.floor&&!b.stun&&!b.held&&!b.move&&(pressed&SPECIAL)
         &&this.arena.stage.players[b.id]?.grapple())return;
-    if(b.held){mash(b,o,pressed);return;}
+    if(b.held){mash(this,b,o,pressed);return;}
     if(b.ledge){ledgeTick(this,b,mask,dir);return;}
     if(b.downed){wake(this,b,pressed,dir);return;}
     if(hanging(this,b,pressed))return;
@@ -186,7 +201,7 @@ export class Match {
     dashTap(this,b,dir,pressed);
     if((pressed&TAUNT)&&b.floor&&!b.jump&&!b.guarding){
       b.vx=0;start(b,'taunt',44,{variant:b.taunt||1});this.record(b,8);this.emit('swing',b);
-      if(b.taunt)this.emit('call',b,taunts[b.taunt-1].toUpperCase());
+      if(b.taunt)this.tauntMessage(b);
       return;
     }
     if(b.jump){
@@ -329,6 +344,12 @@ export class Match {
     }
     const speed=source?.native?0:launch(this,b,o,dealt,force,angle,type,source,dir);
     o.percent+=dealt;
+    if(type==='throw'||!source?.native&&dealt>=5){
+      const verb=source?.throw?.verb||(dealt>=35?'BRUTALIZED':dealt>=25?'SMASHED':'hit');
+      const amount=type==='throw'?Math.round(dealt):Math.trunc(dealt);
+      this.addToKillFeed(b.profile.name+' '+verb+' '+o.profile.name+'! -'+amount+' HP');
+      if(o.hp&&o.percent>=o.hp)this.addToKillFeed('ELIMINATED '+o.profile.name+'!');
+    }
     if(!source?.native){
       if(type==='throw'){
         if(dealt>=4)this.sounds.playHitSound(dealt);
@@ -366,6 +387,8 @@ export class Match {
         if(this.birds.every(o=>o.side===by.side||set.has(o.id)))this.record(by,2);
       }
     }
+    stockLoss(this,b,by);
+    b.projectedKo=null;
     b.lastHit=null;b.geyser=false;
     ringOut(this,b);
     this.emit('ko',b);
@@ -376,6 +399,6 @@ export class Match {
     // Retiring fighters keep their Smash percentage for simultaneous KOs.
     if(b.stocks||b.hp)b.percent=0;
     b.ult*=.5; release(b);
-    this.freeze=8;
+    this.freeze=this.projectedHitstop?Math.max(8,this.freeze):8;
   }
 }

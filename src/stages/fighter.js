@@ -13,6 +13,7 @@ import {Vine} from './objects.js';
 // Stage code works in absolute desktop coordinates. Actor maps positions
 // and velocities onto the same fighter used for attacks and movement.
 export class StageBird extends Actor{
+  get name(){return this.web.profile.name;}
   get health(){
     const b=this.web,m=this.game.match;
     if(b.side&&m.solo&&(b.wave!==m.wave||m.finalCore&&m.phase<4&&m.phase!==2))return 0;

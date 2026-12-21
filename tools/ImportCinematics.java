@@ -34,10 +34,17 @@ public class ImportCinematics extends ImportSpecials {
             """);
         try(var fm=compiler.getStandardFileManager(null,null,java.nio.charset.StandardCharsets.UTF_8)){
             var files=Arrays.stream(sources).map(s->dir.resolve(s+".java")).toList();
-            var task=(JavacTask)compiler.getTask(null,fm,null,List.of("-proc:none"),null,fm.getJavaFileObjectsFromPaths(files));
+            var parts=new ArrayList<JavaFileObject>();
+            fm.getJavaFileObjectsFromPaths(files).forEach(parts::add);
+            parts.add(unit("VictoryArt","class VictoryArt { static final int WIDTH=1920, HEIGHT=1080;\n"+
+                "void drawSlash(GraphicsContext g,Color accent){\n"+slice(dir,"BirdGame3",81387,81403)+"}\n"+
+                slice(dir,"BirdGame3",81427,81466)+slice(dir,"BirdGame3",81496,81561)+
+                slice(dir,"BirdGame3",81672,81708)+slice(dir,"BirdGame3",82263,82350)+"}"));
+            var task=(JavacTask)compiler.getTask(null,fm,null,List.of("-proc:none"),null,parts);
             for(var unit:task.parse())for(Tree t:unit.getTypeDecls())if(t instanceof ClassTree c)
                 types.put(c.getSimpleName().toString(),c);
             for(String type:sources)out.append(new ImportCinematics().emit(type));
+            out.append(new ImportCinematics().emit("VictoryArt"));
         }
         if(narrators.size()!=15)throw new IllegalArgumentException("Unexpected Classic sequences");
         Files.writeString(dest.resolve("desktop.js"),out);
@@ -99,7 +106,7 @@ public class ImportCinematics extends ImportSpecials {
             }else if(t instanceof MethodTree m){
                 String n=m.getName().toString();
                 if(n.startsWith("drawTrailer")||n.equals("drawWrappedText")&&type.equals("StoryCutscenePlayer"))continue;
-                if(n.startsWith("draw")||n.equals("render")||n.matches(helpers)){
+                if(n.startsWith("draw")||n.startsWith("cinematicVictory")||n.equals("render")||n.matches(helpers)){
                     methods.add(m);funcs.add(n);
                 }
             }

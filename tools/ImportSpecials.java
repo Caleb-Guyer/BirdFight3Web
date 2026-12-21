@@ -44,7 +44,7 @@ public class ImportSpecials {
     static String name(Tree t){return t.toString().split("<")[0].replaceAll("^.*\\.","");}
     static boolean omit(String n){
         return exclude.contains(n)||n.startsWith("draw")&&!n.equals("drawScale")||
-            n.matches("addToKillFeed|triggerFlash|recordMoveKo|recordSpecialImpact|recordLeanFrame|damageClassicPenguinIcework");
+            n.matches("triggerFlash|recordMoveKo|recordSpecialImpact|recordLeanFrame|damageClassicPenguinIcework");
     }
     static boolean adapter(String n){return external.contains(n)||n.matches("select\\w+SpecialVariant");}
     static boolean take(String n){
@@ -246,6 +246,10 @@ public class ImportSpecials {
         // Match.ko owns the fall sound for each fighter, including stamina
         // KOs from Shadow Court and Harvest Tribunal on this same tick.
         if(method.equals("playZombieFallSfx"))return "";
+        if(method.equals("addToKillFeed")){
+            String world=selector instanceof MemberSelectTree s?x(s.getExpression()):"this";
+            return world+".match.addToKillFeed("+join(args)+")";
+        }
         if(method.matches("play\\w*Sfx|playHitSound|emitCombatImpact(WithoutHitstop)?")){
             String world=selector instanceof MemberSelectTree s?x(s.getExpression()):"this";
             // Visual impacts are already handled by the web combat adapter.
@@ -314,6 +318,7 @@ public class ImportSpecials {
                 if(s.getExpression().toString().endsWith(".type")&&s.getExpression() instanceof MemberSelectTree z)
                     yield x(z.getExpression())+".stats."+s.getIdentifier();
                 var a=x(s.getExpression()); var b=s.getIdentifier().toString();
+                if(b.equals("name")&&a.equals("copiedType"))yield "profileFor("+a+").name";
                 if(b.equals("color")&&a.endsWith("Type"))yield "feathers["+a+"]";
                 if(a.endsWith(".copiedType"))yield "profileFor("+a+")."+(b.equals("jumpHeight")?"jump":b);
                 if(a.equals("Color"))yield "Color."+b;

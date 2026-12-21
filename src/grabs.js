@@ -11,6 +11,7 @@ export function grabContact(g,b,o){
   o.guarding=false;o.stun=o.tumble=o.jump=o.parry=o.shieldStun=o.downed=o.ledge=o.buffer=0;
   o.lock=b.id;b.lock=o.id;
   start(b,'hold',o.held,{lock:8});
+  g.addToKillFeed(b.profile.name+' grabbed '+o.profile.name+'!');
   g.emit('grab',b);
 }
 export function positionHeld(b,o){
@@ -26,24 +27,25 @@ export function interrupt(g,b){
   if(['hold','carry'].includes(other.move?.type))release(other,8);
   other.lock=b.lock=null;
 }
-function escape(b,o){
+function escape(g,b,o){
+  g.addToKillFeed(o.profile.name+' escaped '+b.profile.name+"'s grab!");
   o.held=0;o.invuln=12;o.regrab=30;o.vy=-7;o.vx=b.facing*3;
   b.lock=o.lock=null;
   b.cooldown.grab=14;release(b,12);
 }
-export function mash(b,o,pressed){
+export function mash(g,b,o,pressed){
   b.buffer=0;
   const edges=pressed&(LEFT|RIGHT|UP|DOWN|ATTACK|SPECIAL|GRAB);
   const carry=o.move?.type==='carry';
   b.held-=carry?1+(edges?4:0):edges?(edges&(edges-1)?8:4):0;
   if(b.held<=0||!carry&&o.move?.type!=='hold'){
-    if(carry||o.move?.type==='hold')escape(o,b);
+    if(carry||o.move?.type==='hold')escape(g,o,b);
     else {b.held=0;b.lock=null;b.regrab=12;}
   }
 }
 export function hold(g,b,o,m,mask,pressed,dir){
   b.buffer=0;b.vx*=.45;
-  if(!o.held||!b.floor){escape(b,o);return;}
+  if(!o.held||!b.floor){escape(g,b,o);return;}
   if(m.lock)m.lock--;
   o.held--;
   const kit=grabs[b.key];
@@ -55,10 +57,10 @@ export function hold(g,b,o,m,mask,pressed,dir){
   }
   const way=mask&UP?'up':mask&DOWN?'down':dir?dir===b.facing?'forward':'back':null;
   if(!m.lock&&way){
-    const [damage,x,y,stun,name]=kit[way];
+    const [damage,x,y,stun,name,verb]=kit[way];
     o.held=0;b.lock=o.lock=null;
     b.cooldown.grab=22;b.cooldown.attack=Math.max(8,b.cooldown.attack||0);
-    g.hit(b,o,damage,1,0,'throw',{use:useMoveName(g,b,name),throw:{x,y,stun}});
+    g.hit(b,o,damage,1,0,'throw',{use:useMoveName(g,b,name),throw:{x,y,stun,verb}});
     release(b,8);
-  }else if(o.held<=0)escape(b,o);
+  }else if(o.held<=0)escape(g,b,o);
 }

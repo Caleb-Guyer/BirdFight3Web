@@ -1,3 +1,4 @@
+import {inspectFinish,checkBoard} from './victory.ci.js';
 import {inspectAnimation} from './animation.ci.js';
 // Interactive checks are restricted to GitHub's isolated Linux runners.
 import assert from 'node:assert/strict';
@@ -105,6 +106,7 @@ try{
   await page.waitForSelector('#overlay:visible',{timeout:45000});
   await page.keyboard.up('a');
   assert.equal(await page.textContent('#result'),'Penguin wins!');
+  await checkBoard(page,shot);
   await page.click('#watch');await page.waitForSelector('#studio:visible');
   await key('Space');await key('Home');await key('.');
   assert.equal(await value(),1);
@@ -175,6 +177,7 @@ try{
   assert.match(await page.textContent('[data-lesson=PIGEON_DRILL]'),/Skill/);
   await start();
   await inspectAnimation(page);
+  await inspectFinish(page);
   assert.deepEqual(errors,[]);
 } catch(error){
   if(page)await page.screenshot({path:'studio-captures/error.png'});

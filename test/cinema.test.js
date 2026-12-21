@@ -1,3 +1,5 @@
+import {drawVictoryPose,drawResults,intro} from '../src/cinema/victory.js';
+import {feathers} from '../src/art/palette.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
@@ -138,4 +140,24 @@ test('manual reading, auto timing, saved checkpoints and Vault replay keep separ
     assert.equal(replay.script.length,pages(run).length);replay.next();replay.finish();
   }
   assert.deepEqual(j.data,before);
+});
+
+test('cinematic victory paints every base fighter, all skins and both screen orientations',()=>{
+  for(const type of creditsRoster){
+    const key=type.toLowerCase(),accent=feathers[type],{ctx,frame}=canvas();
+    const s={name:type,title:'PLAYER 1 WINS',detail:'',accent};
+    for(const skinKey of [null,...skins.filter(s=>s.bird===key).map(s=>s.key)]){
+      frame({draw:()=>drawVictoryPose(ctx,{key,skinKey,id:0},accent,{})});
+    }
+    for(const [w,h] of [[1440,900],[390,844]]){
+      frame({draw:()=>drawResults({c:ctx,w,h},s,{},h*.58,2000,intro(2000))});
+    }
+  }
+});
+test('desktop slash, title, pose, standings and buttons reveal in sequence',()=>{
+  assert.equal(intro(0).slash,0);
+  assert.equal(intro(260).slide,1);assert.equal(intro(260).pose,0);
+  assert.equal(intro(620).zoom,1);assert.equal(intro(620).pan,1);
+  assert.equal(intro(1140).panel,0);assert.equal(intro(1460).rise,1);
+  assert.equal(intro(1580).buttons,0);assert.ok(Object.values(intro(1840)).every(n=>n===1));
 });

@@ -13,6 +13,11 @@ export function applyBuffs(game,b){
   b.profile={...base,speed:base.speed*speed,rate:base.rate*(rapid?2:1),
     dealt:base.dealt*(t.Shrink?.65:power)*(m==='Turbo Brawl'?(game.daily?1.10:1.12):1)};
 }
+const pickupText={
+  Health:'grabbed HEALTH! +40 HP',Speed:'got SPEED BOOST!',Rage:'is ENRAGED!',Shrink:'SHRANK + WEAKENED enemies!',
+  Neon:'grabbed NEON BOOST! HYPERSPEED!',Thermal:'rides a THERMAL! SOARING!',Vine:'grabbed VINE GRAPPLE! One summoned swing!',
+  Overcharge:'got OVERCHARGE! Special reset + rapid attacks!',Titan:'entered TITAN FORM! (attack + defense)'
+};
 export function takeItem(game,b,kind){
   game.pickup(b,{Neon:11,Thermal:13,Vine:16}[kind]);
   if(kind==='Health')b.percent=Math.max(0,b.percent-40);
@@ -25,6 +30,7 @@ export function takeItem(game,b,kind){
     if(kind==='Thermal'){b.vy=-27;b.floor=null;b.canRise=b.double=true;}
     applyBuffs(game,b);
   }
+  game.addToKillFeed(b.profile.name+' '+pickupText[kind]);
   game.emit('spawn',b);game.emit('call',b,b.tag+' • '+kind.toUpperCase());
 }
 export function tickBuffs(game){

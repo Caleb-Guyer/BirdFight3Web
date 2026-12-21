@@ -140,7 +140,7 @@ public class ImportStages extends ImportVisuals {
     @Override String call(MethodInvocationTree c){
         var sel=c.getMethodSelect();var args=c.getArguments();
         String m=sel instanceof MemberSelectTree s?s.getIdentifier().toString():sel.toString();
-        if(m.equals("addToKillFeed"))return "";
+        if(m.equals("addToKillFeed"))return "this.match.addToKillFeed("+join(args)+")";
         if(m.equals("playManagedSfxVaried"))
             return "this.match.sounds.vary(clips."+args.getFirst()+", "+join(args.subList(1,args.size()))+")";
         if(m.equals("playCherrybombSfx"))return "this.match.sounds.playCherrybombSfx()";

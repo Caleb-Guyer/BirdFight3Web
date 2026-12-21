@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="src/profiles.css">
   <link rel="stylesheet" href="src/library.css">
   <link rel="stylesheet" href="src/cinema/player.css">
+  <link rel="stylesheet" href="src/cinema/victory.css">
 </head>
 <body>
 <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -152,6 +153,23 @@
       <div class="moves"><button data-key="256">Grab</button><button data-key="16">Skill</button><button data-key="8">Hit</button></div>
     </div>
     <div class="veil" id="overlay" hidden>
+      <button type="button" id="skipResults" hidden>Skip intro <span aria-hidden="true">▸</span></button>
+      <section id="resultsBoard" hidden aria-labelledby="placingTitle">
+        <div class="standings">
+          <header><h2 id="placingTitle"></h2><span id="placingMode"></span></header>
+          <table>
+            <thead><tr><th>Place</th><th>Player</th><th>Fighter</th><th>KOs</th><th>Falls</th></tr></thead>
+            <tbody id="placingRows"></tbody>
+          </table>
+          <p id="resultsInfo"></p>
+        </div>
+        <aside>
+          <div>Match reward</div><strong id="matchReward"></strong>
+          <div id="matchBalance"></div>
+          <strong id="matchGoal"></strong><div id="goalValue"></div>
+          <progress id="goalMeter" aria-labelledby="matchGoal" max="1"></progress>
+        </aside>
+      </section>
       <div class="modal">
         <p id="outcome"></p><h2 id="result" aria-live="polite">Paused</h2>
         <p id="stats"></p>

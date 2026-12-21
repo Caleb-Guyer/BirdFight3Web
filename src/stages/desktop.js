@@ -284,6 +284,7 @@ export class Stage {
     this.shakeIntensity = Math.max(this.shakeIntensity, 5.5);
     this.match.sounds.vary(clips.vaseBreakingClip, 0.52, 0.72, 0.025);
     this.match.sounds.vary(clips.swingClip, 0.42, 0.66, 0.025);
+    this.match.addToKillFeed(puller.name + " opened cell block " + (lever === 0 ? "A" : "B") + "!");
     if (this.particleEffectsEnabled) {
       for (let i = 0; i < this.scaledParticleBurstCount(18); i++) {
         this.particles.push(new Particle(Stage.PRISON_CELL_X[lever] + (this.nextParticleRandom() - 0.5) * 54.0, Stage.PRISON_MAIN_Y - 68.0 + (this.nextParticleRandom() - 0.5) * 42.0, direction * (1.5 + this.nextParticleRandom() * 4.0), -1.0 - this.nextParticleRandom() * 3.8, Color.web(i % 3 === 0 ? "#FFCA28" : "#90A4AE", 0.82)));
@@ -321,6 +322,7 @@ export class Stage {
       target.applyStun(10);
       this.shakeIntensity = Math.max(this.shakeIntensity, 5.0);
       this.match.sounds.vary(clips.butterClip, 0.38, 0.86, 0.04);
+      this.match.addToKillFeed("PRISON BREAK struck " + target.name + "! -" + Math.trunc(Math.round(dealt)) + " HP");
       if (this.particleEffectsEnabled) {
         for (let p = 0; p < this.scaledParticleBurstCount(10); p++) {
           this.particles.push(new Particle(target.bodyCenterX(), target.bodyCenterY(), rush.direction * (2.0 + this.nextParticleRandom() * 5.0), -2.0 + (this.nextParticleRandom() - 0.5) * 5.0, Color.web(p % 2 === 0 ? "#FFB300" : "#ECEFF1", 0.84)));
@@ -388,6 +390,7 @@ export class Stage {
         bird.vy = Math.min(bird.vy, (-15.0 - falloff * 7.0) * launchStrength);
         bird.applyStun(8 + falloff * 8.0);
         this.recordAshfallGeyserSurvivalAchievement(bird);
+        this.match.addToKillFeed("ASHFALL GEYSER launched " + bird.name + "! -" + Math.trunc(Math.round(dealtDamage)) + " HP");
       }
     }
   }
@@ -457,6 +460,7 @@ export class Stage {
     this.dockShipBomb.fired = false;
     this.dockShipBomb.cannonFlashFrames = 0;
     this.dockLeverCooldown = Stage.DOCK_LEVER_COOLDOWN_FRAMES;
+    this.match.addToKillFeed(puller.name + " sighted " + target.name + " for bombardment!");
     for (let i = 0; i < this.scaledParticleBurstCount(18); i++) {
       this.particles.push(new Particle(this.dockLeverX + (this.nextParticleRandom() - 0.5) * 18, this.dockLeverY - 10 + (this.nextParticleRandom() - 0.5) * 12, (this.nextParticleRandom() - 0.5) * 2.8, -2.2 - this.nextParticleRandom() * 2.8, Color.web("#FFCA28", 0.9)));
     }
@@ -477,6 +481,7 @@ export class Stage {
     this.dockShipBomb.cannonFlashFrames = Stage.DOCK_BOMB_CANNON_FLASH_FRAMES;
     this.shakeIntensity = Math.max(this.shakeIntensity, 9);
     this.match.sounds.playCherrybombSfx();
+    this.match.addToKillFeed("The pirate ship opens fire!");
     for (let i = 0; i < this.scaledParticleBurstCount(22); i++) {
       this.particles.push(new Particle(startX + (this.nextParticleRandom() - 0.5) * 20, startY + (this.nextParticleRandom() - 0.5) * 16, -3.0 - this.nextParticleRandom() * 7.2, -3.2 + (this.nextParticleRandom() - 0.5) * 4.0, Color.web(i % 3 === 0 ? "#FFF59D" : "#FFB74D", 0.92)));
     }
@@ -569,6 +574,7 @@ export class Stage {
       other.vx += dir * (12 + falloff * 18);
       other.vy -= 9 + falloff * 14;
       other.applyStun(18 + falloff * 12);
+      this.match.addToKillFeed("PIRATE BOMB blasted " + other.name + "! -" + Math.trunc(Math.round(dealtDamage)) + " HP");
     }
     let particleCount = this.scaledParticleBurstCount(72);
     for (let i = 0; i < particleCount; i++) {
@@ -630,6 +636,7 @@ export class Stage {
         let verticallyOnTop = birdBottom >= platTop - 8 && birdBottom <= platTop + 28;
         if (!b.onVine && horizontallyOver && verticallyOnTop && b.vy >= 0 && birdTop < platTop + 14) {
           b.attachToVine(vine);
+          this.match.addToKillFeed(b.name + " grabbed a vine!");
         }
         if (b.onVine && b.attachedVine === vine) {
           occupied = true;
@@ -657,6 +664,9 @@ export class Stage {
           let autoLaunch = this.shouldAutoLaunchFromVine(vine);
           if (manualLaunch || autoLaunch) {
             b.launchFromVine(autoLaunch);
+            if (!autoLaunch) {
+              this.match.addToKillFeed(b.name + " swung off the vine!");
+            }
             occupied = false;
           }
         }
@@ -8890,6 +8900,7 @@ export class Stage {
         this.shakeIntensity = Math.max(this.shakeIntensity, 7.0);
         this.flashAlpha = Math.max(this.flashAlpha, 0.08);
         this.match.sounds.vary(clips.bonkClip, 0.4, 1.42, 0.035);
+        this.match.addToKillFeed("LIVE WIRE shocked " + bird.name + "! -" + Math.trunc(Math.round(dealt)) + " DMG");
         if (this.particleEffectsEnabled) {
           for (let spark = 0; spark < this.scaledParticleBurstCount(16); spark++) {
             let angle = this.nextParticleRandom() * Math.PI * 2.0;
@@ -9310,9 +9321,11 @@ export class Stage {
           if (node.isSpeed) {
             b.speedBoostTimer = 300;
             b.speedMultiplier = 1.2;
+            this.match.addToKillFeed(b.name + " sipped SPEED NECTAR! +20% speed");
           } else {
             b.hoverRegenTimer = 300;
             b.hoverRegenMultiplier = 1.5;
+            this.match.addToKillFeed(b.name + " sipped HOVER NECTAR! Better hover regen");
           }
           let particleCount = this.scaledParticleBurstCount(30);
           for (let i = 0; i < particleCount; i++) {
@@ -9436,6 +9449,7 @@ export class Stage {
         if (Math.hypot(targetX - p.x, targetY - p.y) < (breaching ? 78 : 62)) {
           let dealtDamage = target.receiveExternalDamage(breaching ? 10 : 7);
           if (dealtDamage > 0) {
+            this.match.addToKillFeed("PIRANHA ripped " + target.name + "! -" + Math.trunc(Math.round(dealtDamage)) + " HP");
             target.vx += Math.sign(p.vx === 0 ? (targetX >= p.x ? 1 : -1) : p.vx) * (breaching ? 11.5 : 8.5);
             target.vy -= breaching ? 10.0 : 7.5;
             for (let i = 0; i < this.scaledParticleBurstCount(16); i++) {
@@ -9472,6 +9486,7 @@ export class Stage {
               } else {
                 b.vy = Math.min(b.vy, Stage.WIND_FORCE);
               }
+              this.match.addToKillFeed("WIND GUST lifts " + b.name + "!");
               let particleCount = this.scaledParticleBurstCount(40);
               for (let j = 0; j < particleCount; j++) {
                 let angle = -Math.PI / 2 + (this.nextParticleRandom() - 0.5) * 0.8;

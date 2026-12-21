@@ -291,6 +291,14 @@ The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield af
 
 Hold Special to charge Eagle’s eggs or rush and Penguin’s slide. Up + Special can save a fall. Try Iceberg next to a Snow Fort. When the gold meter fills, Special activates Sky Sovereign or Absolute Zero Fortress.
 
+## Match feed and victory sequence
+
+The six newest match messages appear at the edge of the arena. Older entries dim as attacks, parries, throws, items, stage hazards and stock losses come in. On a small screen, the feed shows as many entries as fit above the touch controls.
+
+A red impact and brief freeze signal a possible knockout. The forecast follows the fighter's launch until a blast line, landing or the end of the prediction window. You can still recover. Only an actual stock loss adds a knockout marker to a replay.
+
+The camera follows the winner before revealing their equipped look, placements, KOs, falls, Bird Coins and next achievement. Press Enter, Space, controller confirm or **Skip intro** to go straight to the controls. Reduced motion skips the intro automatically. Replay Studio stays on the recorded final frame. Existing web replays keep their original hitstop timing, and both players in an online lobby need the current build.
+
 ## Sound effects
 
 The game uses all 22 desktop WAVs for combat, menus, stage events and campaign scenes. Each of the 23 birds uses the original normal attack mix, directional special and Ultimate cues. The game changes pitch and volume with charge and hit strength and layers the release, contact and launch sounds. Some birds share a starting sound.

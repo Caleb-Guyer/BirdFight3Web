@@ -14,6 +14,7 @@ export class FilmCanvas extends Canvas{
   getGraphicsContext2D(){return this;}
   getWidth(){return 1920;}
   getHeight(){return 1080;}
+  clearRect(...args){this.ctx.clearRect(...args);}
   rect(...args){this.ctx.rect(...args);}
   clip(){this.ctx.clip();}
   strokeRect(...args){this.ctx.strokeRect(...args);}

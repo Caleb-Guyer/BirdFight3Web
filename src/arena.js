@@ -1,3 +1,4 @@
+import {blastZone} from './finishers.js';
 import {shellDamage} from './null-rock.js';
 import {world} from './specials/world.js';
 import {stagePhysics} from './stage-physics.js';
@@ -97,8 +98,7 @@ export class Arena {
     // A large fighter can start its scripted nest flight beyond the blast line.
     if(b.nest)return false;
     const r=b.key?40*bodyScale(b):0,y=b.y+this.origin;
-    return b.x-r<this.bounds[0]-300||b.x-r>this.bounds[1]+300||
-      y-2*r>3300||y-2*r< -320||this.data.base==='dock'&&y>=2956;
+    return !!blastZone(this,b.x,b.y,r)||this.data.base==='dock'&&y>=2956;
   }
   recovery(b) {
     // Prefer a reachable shelf over flying into the underside of the wide center deck.

@@ -71,7 +71,8 @@ test('all arenas complete a CPU match without invalid physics',()=>{
   const masks=[LEFT,RIGHT,UP,DOWN,GRAB,SPECIAL,ATTACK,LEFT|SPECIAL,UP|SPECIAL,RIGHT|ATTACK,DOWN|SPECIAL,0];
   for(const [i,s] of stages.entries()){
     const m=new Match('normal',i+100,[birds[i%23].key,birds[(i+7)%23].key],s.key);
-    for(let t=0;t<12600&&m.winner===null;t++){
+    // Allow for projected-KO hitstop and long Sudden Death swarms.
+    for(let t=0;t<18000&&m.winner===null;t++){
       m.step(masks[(Math.floor(t/11)*7+i)%masks.length]);
       if(t%30===0) for(const f of m.birds)assert.ok(Number.isFinite(f.x+f.y+f.vx+f.vy+f.percent+f.ult),s.name);
     }

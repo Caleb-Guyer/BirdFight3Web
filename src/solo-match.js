@@ -208,7 +208,7 @@ export class SoloMatch extends Match {
     super.hit(b,o,damage,force*(o.boss?.75:.91),angle,type,source);
     this.stats[b.id].damage+=Math.max(0,Math.round(o.percent-before));
   }
-  announce(text){this.emit('call',this.birds[0],text);}
+  announce(text){this.addToKillFeed(text);this.emit('call',this.birds[0],text);}
   finish(won,reason){
     this.winner=won?0:1;this.reason=reason;
     if(won)this.emit('win',this.birds[0]);

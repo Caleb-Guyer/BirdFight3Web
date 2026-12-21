@@ -44,14 +44,16 @@ class FightScene extends Scene{
   }
   impact(e){
     const {id,x,y,detail}=e,b=this.match.birds[id];
-    const finisher=e.kind==='ko',damage=finisher?42+.45*Math.hypot(b.vx,b.vy):detail.dealt;
+    const projected=e.kind==='projected',finisher=e.kind==='ko'||projected;
+    const {vx,vy}=projected?detail:b,speed=Math.hypot(vx,vy);
+    const damage=projected?32+speed*.28:finisher?42+.45*speed:detail.dealt;
     if(!(damage>0))return;
-    const speed=Math.hypot(b.vx,b.vy),dx=speed?b.vx:detail?.dir||-b.facing,dy=speed?b.vy:-.2;
+    const dx=speed?vx:detail?.dir||-b.facing,dy=speed?vy:-.2;
     const length=Math.hypot(dx,dy),owner=this.players[b.lastHit?.id];
-    const accent=feathers[owner?.type||this.players[id].type];
-    const secondary=Color.web(finisher?'#FFF176':damage>=24?'#FF8A65':'#E3F2FD');
-    const scale=clamp(.78+damage/34+speed/52,.82,finisher?2.25:1.75);
-    const life=finisher?42:damage>=26?34:damage>=14?28:30;
+    const accent=projected?Color.web('#FF1744'):feathers[owner?.type||this.players[id].type];
+    const secondary=Color.web(projected?'#FFF5F5':finisher?'#FFF176':damage>=24?'#FF8A65':'#E3F2FD');
+    const scale=projected?clamp(1.12+speed/62,1.25,2):clamp(.78+damage/34+speed/52,.82,finisher?2.25:1.75);
+    const life=projected?34:finisher?42:damage>=26?34:damage>=14?28:30;
     this.combatImpactEffects.push({x:x+3000,y:y+this.origin,dirX:dx/length,dirY:dy/length,damage,accent,secondary,scale,finisher,maxLife:life,life});
     if(this.combatImpactEffects.length>96)this.combatImpactEffects.shift();
     if(owner&&!finisher&&owner.web.lastSpecialTick&&owner.web.cast&&
@@ -62,10 +64,15 @@ class FightScene extends Scene{
     }
     let seed=(this.simTick+id*109+this.combatImpactEffects.length*997)>>>0;
     const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-    const count=this.world.scaledParticleBurstCount(Math.round((finisher?34:12)+Math.min(42,damage*1.15)));
+    const count=this.world.scaledParticleBurstCount(projected?26:Math.round((finisher?34:12)+Math.min(42,damage*1.15)));
     const base=Math.atan2(dy,dx);
     for(let i=0;i<count;i++){
-      const angle=base+(random()-.5)*(finisher?1.75:1.25);
+      const angle=base+(random()-.5)*(projected?1.35:finisher?1.75:1.25);
+      if(projected){
+        const speed=5+random()*12,color=(i%2?accent:Color.WHITE).deriveColor(0,1,1,.92);
+        this.particles.push({x:x+3000,y:y+this.origin,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,color,life:60});
+        continue;
+      }
       const power=3.2+random()*(4+Math.min(13,damage*.22));
       const color=(random()<.56?secondary:accent).deriveColor(0,1,1,finisher?.95:.82);
       this.particles.push({x:x+3000+(random()-.5)*18,y:y+this.origin+(random()-.5)*18,
@@ -112,7 +119,7 @@ class FightScene extends Scene{
       if(--p.life>0&&p.y<3200&&p.y> -400&&p.x> -400&&p.x<6400)this.particles[n++]=p;
     }
     this.particles.length=n;
-    for(const e of this.match.events)if(e.kind==='hit')this.impact(e);
+    for(const e of this.match.events)if(e.kind==='hit'||e.kind==='projected')this.impact(e);
     const cap=world.activeParticleSoftCap();
     if(this.particles.length>cap)this.particles.splice(0,this.particles.length-cap);
   }
@@ -127,6 +134,24 @@ export function sceneFor(game){
 // Called once per advancing tick, independent of paint cadence, including
 // during a replay seek. The match never reads presentation state.
 export function advanceArt(world){sceneFor(world.match).advance(world);}
+
+// End-of-round slow motion works on the render scene alone. Take a
+// private copy of particles that normally belong to the simulation.
+export function finishArt(game,delta){
+  const scene=scenes.get(game);
+  if(!scene?.world)return;
+  if(scene.particles===scene.world.particles)scene.particles=scene.particles.map(p=>({...p}));
+  for(const a of scene.players){
+    a.updateAnimationState(delta);a.updateDisplayPose(delta);
+  }
+  for(const list of [scene.particles,scene.cosmetics,scene.launchTrailEffects,scene.combatImpactEffects,scene.blastZoneKoEffects]){
+    for(let i=list.length-1;i>=0;i--){
+      const p=list[i];
+      if((p.life-=delta)<=0)list.splice(i,1);
+      else if(p.vx!=null){p.x+=p.vx*delta;p.y+=p.vy*delta;p.vy+=.4*delta;}
+    }
+  }
+}
 
 // Stock loss happens just after the movement and projectile pass.
 export function ringOut(game,b){

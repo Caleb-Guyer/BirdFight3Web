@@ -1,3 +1,4 @@
+import {projectLaunch} from './finishers.js';
 import {world} from './specials/world.js';
 import {influenceMask,presets} from './cpu.js';
 import {attackDrift} from './movement.js';
@@ -176,5 +177,6 @@ export function finishLaunch(g,o,dealt,extra=0){
   }
   if(o.nullRock)o.stun=0;
   o.floor=null;
+  projectLaunch(g,o,speed,scaled,extra);
   return speed;
 }

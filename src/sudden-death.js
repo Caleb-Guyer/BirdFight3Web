@@ -92,6 +92,11 @@ export function startSwarm(g,smash=false){
   stage.suddenFrames=0;
   stage.shakeIntensity=Math.max(stage.shakeIntensity,smash?20:40);
   g.freeze=Math.max(g.freeze,smash?12:30);
+  if(smash){
+    const stamina=!!g.rules?.hp;
+    g.addToKillFeed(stamina?'TIME! Stocks and stamina tied.':'TIME! Stocks tied.');
+    g.addToKillFeed('SUDDEN DEATH! 1 stock '+(stamina?'and 1 HP':'at 300%')+'. The crows are coming.');
+  }else g.addToKillFeed('SUDDEN DEATH! A MURDER OF CROWS DESCENDS!');
   g.sounds.playHugewaveSfx();
   g.emit('call',g.birds.find(b=>b.stocks)||g.birds[0],'SUDDEN DEATH',0,-300);
   if(g.solo)g.goal=smash?'Sudden death • 1 stock at 300%':'Sudden death • Survive the swarm';

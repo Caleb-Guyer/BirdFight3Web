@@ -1302,6 +1302,7 @@ export class Bird extends Actor {
     this.mockingbirdUncaptureTimer = 0;
     this.resetMockingbirdNeutralReuseLocks();
     this.loungeDamageFlash = Math.max(this.loungeDamageFlash, 10);
+    this.game.match.addToKillFeed(this.shortName() + " captured " + source.stats.name + "'s neutral!");
     for (let i = 0; i < this.scaledParticleCount(34); i++) {
       let angle = this.game.nextParticleRandom() * Math.PI * 2;
       let speed = 1.8 + this.game.nextParticleRandom() * 5.6;
@@ -1320,6 +1321,7 @@ export class Bird extends Actor {
     this.mockingbirdUncaptureTimer = 0;
     if (fromLounge) {
       this.loungeDamageFlash = Math.max(this.loungeDamageFlash, 14);
+      this.game.match.addToKillFeed(this.shortName() + " let the mimic fade.");
       let base = clearedType === null ? Color.WHITE : feathers[clearedType];
       for (let i = 0; i < this.scaledParticleCount(26); i++) {
         let angle = this.game.nextParticleRandom() * Math.PI * 2;
@@ -1481,6 +1483,7 @@ export class Bird extends Actor {
     }
     if (kills > 0) {
       let source = this.shortName();
+      this.game.match.addToKillFeed(source + " swatted " + kills + " crow" + (kills > 1 ? "s" : "") + "!");
       if (!this.game.usesSmashCombatRules()) {
         this.game.scores[this.playerIndex] += kills * 2;
       }
@@ -1557,6 +1560,7 @@ export class Bird extends Actor {
     }
     if (kills > 0) {
       let source = this.shortName();
+      this.game.match.addToKillFeed(source + " bopped " + kills + " chick" + (kills > 1 ? "s" : "") + "!");
       if (!this.game.usesSmashCombatRules()) {
         this.game.scores[this.playerIndex] += kills * 2;
       }
@@ -1593,6 +1597,7 @@ export class Bird extends Actor {
       kills++;
     }
     if (kills > 0) {
+      this.game.match.addToKillFeed(this.shortName() + " shattered " + kills + " shadow" + (kills > 1 ? "s" : "") + "!");
       if (!this.game.usesSmashCombatRules()) {
         this.game.scores[this.playerIndex] += kills * 2;
       }
@@ -1607,6 +1612,7 @@ export class Bird extends Actor {
         let loungeDmg = Math.max(1, Math.trunc(Math.round(baseDamage * 2.0)));
         target.loungeHealth -= loungeDmg;
         target.loungeDamageFlash = 15;
+        this.game.match.addToKillFeed(this.shortName() + " smashed the Lounge! -" + loungeDmg + " HP");
         let loungeHitParticles = this.scaledParticleCount(30);
         for (let i = 0; i < loungeHitParticles; i++) {
           let angle = this.game.nextParticleRandom() * Math.PI * 2;
@@ -1617,6 +1623,7 @@ export class Bird extends Actor {
           target.loungeHealth = 0;
           target.loungeMaxHealth = Bird.LOUNGE_MAX_HEALTH;
           target.loungeRoyal = false;
+          this.game.match.addToKillFeed("THE LOUNGE HAS BEEN OBLITERATED!");
           this.game.shakeIntensity = 30;
           this.game.hitstopFrames = 18;
           let loungeBreakParticles = this.scaledParticleCount(120);
@@ -1692,6 +1699,7 @@ export class Bird extends Actor {
     this.vx *= this.isOnGround() ? 0.28 : 0.44;
     this.vy = Math.min(this.vy, -7.2 - this.pelicanMaelstromCargoSpent * 0.9);
     this.emitPelicanMaelstromBurst(centerX, this.pelicanMaelstromY - 16.0 * this.sizeMultiplier, 78 + this.pelicanMaelstromCargoSpent * 22, Color.web("#80DEEA"));
+    this.game.match.addToKillFeed(this.shortName() + " opened the Maelstrom Gullet!");
   }
   specialPelicanPouchSnare(ultimate) {
     let empowered = this.pelicanEmpowered(ultimate);
@@ -2273,6 +2281,7 @@ export class Bird extends Actor {
       angle = this.facingRight ? 0.0 : Math.PI;
     } }
     this.emitBatEchoLance(angle, ultimate ? 11 : 8, ultimate ? 17 : 13, ultimate ? 12 : 8, ultimate ? 28 : 18, ultimate, boosted, true);
+    this.game.match.addToKillFeed(this.shortName() + (ultimate ? " FIRED ULT ECHO LANCE!" : " FIRED ECHO LANCE!"));
   }
   specialBatWingcut(ultimate) {
     let fromHang = this.batHanging;
@@ -2291,6 +2300,7 @@ export class Bird extends Actor {
     this.vy = fromHang ? 0.0 : (this.isOnGround() ? -8.0 : -6.0);
     this.specialCooldown = 0;
     this.specialMaxCooldown = 0;
+    this.game.match.addToKillFeed(this.shortName() + (ultimate ? " CARVED AN ULT WINGCUT!" : " CARVED A WINGCUT!"));
   }
   specialBatMoonrise(ultimate) {
     if (this.batHanging) {
@@ -2307,6 +2317,7 @@ export class Bird extends Actor {
     this.canDoubleJump = false;
     this.specialCooldown = 0;
     this.specialMaxCooldown = 0;
+    this.game.match.addToKillFeed(this.shortName() + (ultimate ? " ROSE IN ULT MOONRISE!" : " ROSE IN MOONRISE!"));
   }
   specialBatSilentDescent(ultimate) {
     let fromHang = this.batHanging;
@@ -2325,6 +2336,7 @@ export class Bird extends Actor {
     this.vy = fromGround ? (ultimate ? -15.0 : -13.0) : Math.min(this.vy, 0.0);
     this.specialCooldown = 0;
     this.specialMaxCooldown = 0;
+    this.game.match.addToKillFeed(this.shortName() + (ultimate ? " VANISHED INTO ULT SILENT DESCENT!" : " VANISHED INTO SILENT DESCENT!"));
   }
   specialBatCathedralEcho() {
     if (this.batHanging) {
@@ -2341,6 +2353,7 @@ export class Bird extends Actor {
     this.game.hitstopFrames = Math.max(this.game.hitstopFrames, 12);
     this.applyBatCathedralInitialBurst(boosted);
     this.fireBatCathedralPulse();
+    this.game.match.addToKillFeed(this.shortName() + " OPENED CATHEDRAL ECHO!");
   }
   consumeBatAmbushSpecialBonus() {
     if (this.type !== 'BAT' || this.batAmbushWindowTimer <= 0) {
@@ -3054,6 +3067,9 @@ export class Bird extends Actor {
     this.ravenQuillChargeUltimate = false;
     this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, fan ? 14 : 11));
     this.emitRavenBurst(startX, startY, ultimate ? 28 : 18, ultimate ? Color.GOLD : this.ravenAccentColor());
+    if (ultimate) {
+      this.game.match.addToKillFeed(this.shortName() + " loosed the royal Black Quill volley!");
+    }
   }
   specialRavenShadowWarp(ultimate) {
     let dir = this.horizontalInputDirection();
@@ -3180,6 +3196,7 @@ export class Bird extends Actor {
     this.attackAnimationTimer = Math.max(this.attackAnimationTimer, poseFrames(this, Bird.RAVEN_ULTIMATE_WINDUP_FRAMES + 18));
     this.specialCooldown = 0;
     this.specialMaxCooldown = 0;
+    this.game.match.addToKillFeed(this.shortName() + " opened THE UNKINDNESS!");
     this.game.shakeIntensity = Math.max(this.game.shakeIntensity, 22);
     this.game.hitstopFrames = Math.max(this.game.hitstopFrames, 8);
     this.emitRavenBurst(this.bodyCenterX(), this.bodyCenterY(), 52, Color.web("#B388FF"));
@@ -3233,6 +3250,7 @@ export class Bird extends Actor {
       this.game.crowMinions.push(crow);
       this.emitRavenBurst(crow.x, crow.y, 10, Color.web("#B388FF"));
     }
+    this.game.match.addToKillFeed(this.shortName() + " called void ravens from the portals!");
   }
   emitRavenUltimatePortalFeathers(requestedCount, wide) {
     let count = this.scaledParticleCount(requestedCount);
@@ -4149,6 +4167,7 @@ export class Bird extends Actor {
         other.vx += (dx >= 0 ? 1 : -1) * 4;
         other.vy -= 5;
         this.eagleAscentHit[other.playerIndex] = true;
+        this.game.match.addToKillFeed(this.shortName() + " ASCENT-SLASHED " + other.shortName() + "! -" + dmg + " HP");
         for (let i = 0; i < 22; i++) {
           let angle = -Math.PI / 2 + (this.game.nextParticleRandom() - 0.5) * 1.2;
           this.game.particles.push(new Particle(other.x + 40, other.y + 40, Math.cos(angle) * (6 + this.game.nextParticleRandom() * 8), Math.sin(angle) * (10 + this.game.nextParticleRandom() * 12), Color.GOLD.brighter()));
@@ -4181,7 +4200,11 @@ export class Bird extends Actor {
       this.eagleAscentHit[other.playerIndex] = true;
       let attacker = this.shortName();
       let victim = other.shortName();
-      if (sweetspot) {} else {}
+      if (sweetspot) {
+        this.game.match.addToKillFeed(attacker + " SWEETSPOTTED " + victim + "! -" + dealt + " HP");
+      } else {
+        this.game.match.addToKillFeed(attacker + " clipped " + victim + " with dive talons! -" + dealt + " HP");
+      }
       this.game.shakeIntensity = Math.max(this.game.shakeIntensity, sweetspot ? 20 : 11);
       this.game.hitstopFrames = Math.max(this.game.hitstopFrames, sweetspot ? 10 : 6);
       let spark = sweetspot ? Color.web("#FFE082") : Color.web("#FF7043");
@@ -4198,6 +4221,7 @@ export class Bird extends Actor {
     }
     this.game.shakeIntensity = 24;
     this.game.hitstopFrames = 14;
+    this.game.match.addToKillFeed("KABOOM! " + this.shortName() + " slams the ground!");
     Arrays.fill(this.eagleAscentHit, false);
     for (let i = 0; i < 140; i++) {
       let angle = i / 300.0 * Math.PI * 2;
@@ -4229,6 +4253,7 @@ export class Bird extends Actor {
         other.vx += dx / safeDist * 10;
         other.vy -= 8;
         let intensity = dmg >= 25 ? "DEVASTATED" : dmg >= 18 ? "BLASTED" : "SMASHED";
+        this.game.match.addToKillFeed(this.shortName() + " " + intensity + " " + other.shortName() + "! -" + dmg + " HP");
         if (dmg > 8) {
           for (let k = 0; k < 24; k++) {
             let angle = this.game.nextParticleRandom() * Math.PI * 2;
@@ -4241,6 +4266,7 @@ export class Bird extends Actor {
   processFalconDiveImpact() {
     this.game.shakeIntensity = Math.max(this.game.shakeIntensity, 16);
     this.game.hitstopFrames = Math.max(this.game.hitstopFrames, 10);
+    this.game.match.addToKillFeed(this.shortName() + " lands a precision strike!");
     Arrays.fill(this.eagleAscentHit, false);
     for (let i = 0; i < 88; i++) {
       let angle = i / 180.0 * Math.PI * 2;
@@ -4266,7 +4292,11 @@ export class Bird extends Actor {
       other.vx += dx / safeDist * (sweetspot ? 8 : 5);
       other.vy -= sweetspot ? 6 : 4;
       let victim = other.shortName();
-      if (sweetspot) {} else {}
+      if (sweetspot) {
+        this.game.match.addToKillFeed(this.shortName() + " SWEETSPOT DOVE " + victim + "! -" + dealt + " HP");
+      } else {
+        this.game.match.addToKillFeed(this.shortName() + " tagged " + victim + " on impact! -" + dealt + " HP");
+      }
     }
   }
   handleVultureFeast() {
@@ -4274,6 +4304,7 @@ export class Bird extends Actor {
       for (let b of this.game.players) {
         if (b !== null && b !== this && b.health <= 0 && b.y > 1080 + 50 && b.y <= 1080 + 100) {
           this.heal(4);
+          this.game.match.addToKillFeed(this.shortName() + " FEASTS! +4 HP");
           for (let i = 0; i < 15; i++) {
             let angle = this.game.nextParticleRandom() * Math.PI * 2;
             this.game.particles.push(new Particle(b.x + 40, b.y + 40, Math.cos(angle) * 4, Math.sin(angle) * 4 - 3, Color.DARKRED));
@@ -5384,6 +5415,7 @@ export class GooseSpecials {
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.vx *= 0.42;
+    bird.game.match.addToKillFeed(bird.shortName() + (empowered ? " claimed the pond with an ENFORCED HONK!" : " started a Threatening Honk!"));
     GooseSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY() - 24.0 * bird.sizeMultiplier, empowered ? Color.GOLD : Color.web("#E8F5E9"), 20, 4.2);
   }
   static side(bird, empowered) {
@@ -5403,6 +5435,7 @@ export class GooseSpecials {
     bird.specialMaxCooldown = 0;
     bird.vx = dir * (empowered ? 18.5 : 15.5);
     bird.vy = Math.min(bird.vy, bird.isOnGround() ? -1.5 : 1.0);
+    bird.game.match.addToKillFeed(bird.shortName() + (empowered ? " launched an empowered Bite and Barge!" : " charged Bite and Barge!"));
   }
   static up(bird, empowered) {
     if (bird.gooseLiftUsed && !empowered) {
@@ -5428,6 +5461,7 @@ export class GooseSpecials {
     bird.vx = bird.vx * 0.44 + dir * (empowered ? 5.2 : 3.8);
     bird.vy = empowered ? -19.2 : -16.4;
     GooseSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyBottomY(), empowered ? Color.GOLD : Color.web("#E0F2F1"), 34, 6.0);
+    bird.game.match.addToKillFeed(bird.shortName() + (empowered ? " rode an empowered V-Formation Lift!" : " lifted on V-Formation wings!"));
   }
   static down(bird, empowered) {
     bird.gooseNestReuseTimer = empowered ? 22 : Bird.GOOSE_NEST_REUSE_FRAMES;
@@ -5441,6 +5475,7 @@ export class GooseSpecials {
       let nestY = bird.bodyBottomY() + 5.0 * bird.sizeMultiplier;
       bird.gooseNest = new GooseNest(bird.bodyCenterX(), nestY, empowered);
       GooseSpecials.addTerritory(bird, empowered ? 18.0 : 10.0);
+      bird.game.match.addToKillFeed(bird.shortName() + (empowered ? " built a golden Nest Guard!" : " planted a Nest Guard!"));
       GooseSpecials.emitBurst(bird, bird.gooseNest.x, bird.gooseNest.y - 24.0 * bird.sizeMultiplier, empowered ? Color.GOLD : Color.web("#8D6E63"), 42, 5.4);
       return;
     }
@@ -5450,6 +5485,7 @@ export class GooseSpecials {
     bird.gooseNestCounterTimer = 0;
     Arrays.fill(bird.gooseNestCounterHit, false);
     bird.vx *= 0.38;
+    bird.game.match.addToKillFeed(bird.shortName() + (empowered ? " dared anyone to touch the golden nest!" : " guarded the nest!"));
   }
   static startWholeFlock(bird) {
     let dir = bird.horizontalInputDirection();
@@ -5467,6 +5503,7 @@ export class GooseSpecials {
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Math.trunc(Bird.GOOSE_ULTIMATE_FRAMES / 2)));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
+    bird.game.match.addToKillFeed(bird.shortName() + " called THE WHOLE FLOCK!");
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 24);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 10);
     let closest = null;
@@ -5812,6 +5849,7 @@ export class GooseSpecials {
     defender.attackAnimationTimer = Math.max(defender.attackAnimationTimer, poseFrames(defender, defender.gooseNestCounterTimer + 6));
     defender.game.shakeIntensity = Math.max(defender.game.shakeIntensity, defender.gooseNestCounterUltimate ? 20 : 14);
     defender.game.hitstopFrames = Math.max(defender.game.hitstopFrames, defender.gooseNestCounterUltimate ? 8 : 5);
+    defender.game.match.addToKillFeed(defender.shortName() + " countered from the Nest Guard!");
     GooseSpecials.counterHit(defender, attacker);
     GooseSpecials.addTerritory(defender, 18.0);
     return true;
@@ -6004,6 +6042,7 @@ export class GooseSpecials {
       return false;
     }
     bird.gooseTerritoryMeter = 0.0;
+    bird.game.match.addToKillFeed(bird.shortName() + " spent TERRITORY for an empowered special!");
     return true;
   }
   static addTerritory(bird, amount) {
@@ -6155,6 +6194,7 @@ export class GrinchhawkSpecials {
     bird.vx *= bird.isOnGround() ? 0.28 : 0.46;
     bird.vy = Math.min(bird.vy, -4.2);
     GrinchhawkSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY() - 28.0 * bird.sizeMultiplier, dir, 70, Color.web("#B2FF59"));
+    bird.game.match.addToKillFeed(bird.shortName() + " called the Midnight Giftstorm!");
   }
   static handleMidnightGiftstorm(bird) {
     if (bird.grinchGiftstormTimer <= 0) {
@@ -6349,6 +6389,7 @@ export class GrinchhawkSpecials {
       other.vx += pushDir * 18.5;
       other.vy -= 16.0;
       other.applyStun(24);
+      bird.game.match.addToKillFeed(bird.shortName() + " gift-box slammed " + other.shortName() + "! -" + dealt + " HP");
     }
     bird.grinchGiftstormFinalResolved = true;
     bird.grinchGiftstormDropFxTimer = Math.max(bird.grinchGiftstormDropFxTimer, 30);
@@ -6742,6 +6783,7 @@ export class GrinchhawkSpecials {
     if (other.health <= 0 && oldHealth > 0) {
       bird.game.eliminations[bird.playerIndex]++;
     }
+    bird.game.match.addToKillFeed(bird.shortName() + " " + verb + " " + other.shortName() + "! -" + dealt + " HP");
     bird.game.match.sounds.playHitSound(dealt);
     if (steal) {
       for (let i = 0; i < bird.scaledParticleCount(7); i++) {
@@ -6894,6 +6936,9 @@ export class HummingbirdSpecials {
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     bird.shieldStunFrames = 0;
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " VANISHED IN GOLDEN FLASH SIP!");
+    }
   }
   static up(bird, ultimate) {
     if (bird.hummingHoverBurstUsed && !ultimate) {
@@ -6909,6 +6954,9 @@ export class HummingbirdSpecials {
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " ULT HOVER BURST!");
+    }
     for (let i = 0; i < bird.scaledParticleCount(ultimate ? 44 : 30); i++) {
       let spread = (bird.game.nextParticleRandom() - 0.5) * 58.0;
       bird.game.particles.push(new Particle(bird.bodyCenterX() + spread, bird.bodyBottomY() - 8.0 * bird.sizeMultiplier, spread * 0.035, 5.0 + bird.game.nextParticleRandom() * 7.0, (ultimate ? Color.GOLD : Color.AQUA).deriveColor(0, 1, 1, 0.76)));
@@ -6928,6 +6976,9 @@ export class HummingbirdSpecials {
     bird.specialMaxCooldown = 0;
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 10));
     bird.vx += dir * 3.4;
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " planted a royal Nectar Trap!");
+    }
     for (let i = 0; i < bird.scaledParticleCount(ultimate ? 28 : 18); i++) {
       let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
       bird.game.particles.push(new Particle(trapX, startY - 12.0, Math.cos(angle) * (2.0 + bird.game.nextParticleRandom() * 4.0), Math.sin(angle) * (2.0 + bird.game.nextParticleRandom() * 3.0) - 2.0, (ultimate ? Color.GOLD : Color.HOTPINK).deriveColor(0, 1, 1, 0.78)));
@@ -7158,6 +7209,7 @@ export class HummingbirdSpecials {
       let speed = 2.0 + bird.game.nextParticleRandom() * 7.0;
       bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(angle) * radius, bird.bodyCenterY() + Math.sin(angle) * radius * 0.52, Math.cos(angle) * speed, Math.sin(angle) * speed - 1.8, (i % 3 === 0 ? Color.web("#FF5FD2") : i % 3 === 1 ? Color.web("#B2FF59") : Color.web("#E8FFFF")).deriveColor(0, 1, 1, 0.84)));
     }
+    bird.game.match.addToKillFeed(bird.shortName() + " ENTERS NEEDLEHEART OVERDRIVE!");
   }
   static handleNeedleheartOverdrive(bird) {
     let elapsed = Bird.HUMMING_NEEDLEHEART_TOTAL_FRAMES - bird.hummingFrenzyTimer;
@@ -7266,6 +7318,7 @@ export class HummingbirdSpecials {
     HummingbirdSpecials.moveToCenter(bird, ex, ey);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 15 : 10);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, hitAny ? 4 : 2);
+    bird.game.match.addToKillFeed(bird.shortName() + " PIERCED THE NEEDLEHEART!");
   }
   static applyNeedleheartHit(bird, other, damage, launchX, launchY, primary) {
     let oldHealth = other.health;
@@ -7531,6 +7584,7 @@ export class KiwiSpecials {
     Arrays.fill(bird.kiwiUltimateHitCooldown, 0);
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.KIWI_ULTIMATE_FRAMES));
     KiwiSpecials.clearSharedCooldown(bird);
+    bird.game.match.addToKillFeed(bird.shortName() + " began the MIDNIGHT STAMPEDE!");
     KiwiSpecials.emitDirt(bird, bird.bodyCenterX(), bird.bodyBottomY(), 70, 12.0);
   }
   static handleState(bird) {
@@ -8036,6 +8090,7 @@ export class MockingbirdSpecials {
       bird.game.particles.push(new Particle(originX, originY, Math.cos(angle) * speed, Math.sin(angle) * speed * 0.55, Color.web("#E1F5FE").deriveColor(0, 1, 1, 0.68)));
     }
     bird.game.match.sounds.playSwingSfx();
+    bird.game.match.addToKillFeed(bird.shortName() + " released a blowback call!");
   }
   static performCopiedNeutral(bird, source, ultimate) {
     if (source === null || source === 'MOCKINGBIRD') {
@@ -8160,6 +8215,9 @@ export class MockingbirdSpecials {
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
+    if (spawned > 0) {
+      bird.game.match.addToKillFeed(bird.shortName() + (ultimate ? " copied Rooster and sent the royal brood hunting!" : " copied Rooster and sent mimic chicks hunting!"));
+    }
   }
   static launchCopiedRoosterChick(bird, chick, ultimate) {
     let dir = bird.horizontalInputDirection();
@@ -8377,6 +8435,7 @@ export class MockingbirdSpecials {
       let ring = 18.0 + bird.game.nextParticleRandom() * 62.0;
       bird.game.particles.push(new Particle(bird.loungeX + Math.cos(angle) * ring, bird.loungeY + Math.sin(angle) * ring * 0.58, Math.cos(angle) * (0.6 + bird.game.nextParticleRandom() * 3.2), Math.sin(angle) * (0.6 + bird.game.nextParticleRandom() * 2.4) - 1.8, leaf.deriveColor(0, 0.85, 1.05, 0.7)));
     }
+    bird.game.match.addToKillFeed(bird.shortName() + (ultimate ? " raised the ROYAL FOREST!" : " moved the forest lounge!"));
   }
   static shadowCourt(bird) {
     MockingbirdSpecials.ensureShadowCourtLounge(bird);
@@ -8397,6 +8456,7 @@ export class MockingbirdSpecials {
     bird.specialMaxCooldown = 0;
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 28));
     bird.loungeDamageFlash = Math.max(bird.loungeDamageFlash, 18);
+    bird.game.match.addToKillFeed(bird.shortName() + " opened the Shadow Court of " + profileFor(copiedType).name + "!");
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 24);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 10);
   }
@@ -8627,6 +8687,7 @@ export class OpiumSpecials {
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 24));
+    bird.game.match.addToKillFeed(bird.shortName() + " DROPPED A LEAN CLOUD!");
     OpiumSpecials.emitBurst(bird, bird.opiumUltimateCloudX, bird.opiumUltimateCloudY, 118, Color.GOLD);
   }
   static heisenUltimate(bird) {
@@ -8644,6 +8705,7 @@ export class OpiumSpecials {
       if (bird.combatDistanceTo(other) > 520.0 + other.combatRadius()) { continue; }
       other.applyHeisenBrittle(bird, true);
     }
+    bird.game.match.addToKillFeed(bird.shortName() + " COOKED A CRYSTAL STORM!");
     OpiumSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), 92, Color.web("#B3E5FC"));
   }
   static trapSurfaceY(bird, trapX) {
@@ -9414,6 +9476,9 @@ export class PenguinSpecials {
     bird.specialMaxCooldown = 0;
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 10));
     bird.vx *= bird.isOnGround() ? 0.48 : 0.7;
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " ULT BELLY SLIDE CHARGE!");
+    }
     PenguinSpecials.emitIceBurst(bird, bird.bodyCenterX(), bird.bodyBottomY() - 8.0 * bird.sizeMultiplier, dir, ultimate ? 26 : 16, ultimate ? Color.GOLD : Color.web("#B3E5FC"));
   }
   static side(bird, ultimate) {
@@ -9448,6 +9513,9 @@ export class PenguinSpecials {
     bird.specialMaxCooldown = 0;
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
     bird.vx -= dir * (snowball ? 3.4 : 1.8);
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + (snowball ? " ULT FORT SNOWBALL!" : " ULT ICEBERG SHOVE!"));
+    }
     PenguinSpecials.emitIceBurst(bird, spawnX, spawnY, dir, snowball ? 54 : 32, ultimate ? Color.GOLD : Color.web("#90CAF9"));
   }
   static up(bird, ultimate) {
@@ -9470,6 +9538,9 @@ export class PenguinSpecials {
     }
     bird.vx = bird.vx * 0.46 + launchDir * (ultimate ? 4.9 : 3.9);
     bird.vy = Math.min(bird.vy, ultimate ? -19.2 : -16.5);
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " ULT ROCKET FLOP!");
+    }
     PenguinSpecials.emitIceBurst(bird, bird.bodyCenterX(), bird.bodyBottomY() - 4.0 * bird.sizeMultiplier, bird.facingDirection(), ultimate ? 54 : 36, ultimate ? Color.GOLD : Color.web("#E1F5FE"));
   }
   static down(bird, ultimate) {
@@ -9489,6 +9560,9 @@ export class PenguinSpecials {
     bird.specialMaxCooldown = 0;
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 14));
     bird.vx *= bird.isOnGround() ? 0.54 : 0.78;
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " BUILT A ROYAL SNOW FORT!");
+    }
     PenguinSpecials.emitIceBurst(bird, fortX, fortY - 20.0 * bird.sizeMultiplier, dir, ultimate ? 44 : 30, ultimate ? Color.GOLD : Color.WHITE);
   }
   static dropAirIceberg(bird, ultimate) {
@@ -9705,6 +9779,7 @@ export class PenguinSpecials {
     bird.penguinSnowFortReuseTimer = Math.max(bird.penguinSnowFortReuseTimer, 18);
     PenguinSpecials.pinToAbsoluteZeroThrone(bird);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 22);
+    bird.game.match.addToKillFeed(bird.shortName() + " RAISED THE ABSOLUTE ZERO FORTRESS!");
     PenguinSpecials.emitIceBurst(bird, throneX, throneY - 92.0 * s, bird.facingDirection(), 82, Color.web("#E1F5FE"));
   }
   static handleAbsoluteZeroFortress(bird) {
@@ -9832,6 +9907,7 @@ export class PenguinSpecials {
       other.vx += (dx >= 0 ? 1 : -1) * 11;
       other.vy -= 9;
       bird.penguinDashHit[other.playerIndex] = true;
+      bird.game.match.addToKillFeed(bird.shortName() + " ICE-CHECKED " + other.shortName() + "! -" + dmg + " HP");
       for (let i = 0; i < 14; i++) {
         let ang = bird.game.nextParticleRandom() * Math.PI * 2;
         bird.game.particles.push(new Particle(other.x + 40, other.y + 40, Math.cos(ang) * (4 + bird.game.nextParticleRandom() * 7), Math.sin(ang) * (4 + bird.game.nextParticleRandom() * 7) - 3, Color.web("#B3E5FC")));
@@ -10398,6 +10474,7 @@ export class PhoenixSpecials {
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.PHOENIX_REBIRTH_NOVA_WINDUP_FRAMES + 18));
     bird.vx *= 0.18;
     bird.vy = Math.min(bird.vy, -6.5);
+    bird.game.match.addToKillFeed(bird.shortName() + " ASCENDS INTO REBIRTH NOVA!");
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 18);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 8);
     PhoenixSpecials.spawnImpactBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), bird.scaledParticleCount(34), Color.web("#FFF8C4"), Color.web("#FF7043"));
@@ -10412,6 +10489,7 @@ export class PhoenixSpecials {
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, 1.2);
     }
+    bird.game.match.addToKillFeed(bird.shortName() + (ultimate ? " CHANNELS SOLAR HALO!" : " CHANNELS CINDER HALO!"));
   }
   static side(bird, ultimate) {
     let dir = bird.horizontalInputDirection();
@@ -10444,6 +10522,7 @@ export class PhoenixSpecials {
     if (airborne) {
       bird.vy = Math.min(bird.vy, 1.0);
     }
+    bird.game.match.addToKillFeed(bird.shortName() + (ultimate ? " SNAPS OFF A SOLAR SHOT!" : " SNAPS OFF A FIRE SHOT!"));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 8 : 6);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 4 : 3);
     PhoenixSpecials.spawnImpactBurst(bird, bird.bodyCenterX() + dir * 18.0 * bird.sizeMultiplier, bird.bodyCenterY() - 6.0 * bird.sizeMultiplier, ultimate ? 16 : 10, ultimate ? Color.web("#FFD180") : Color.GOLD, ultimate ? Color.web("#FF7043") : Color.ORANGERED);
@@ -10458,6 +10537,7 @@ export class PhoenixSpecials {
     bird.vx = (bird.facingRight ? 1 : -1) * (ultimate ? 4 : 3);
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
+    bird.game.match.addToKillFeed(bird.shortName() + (ultimate ? " IGNITES HELIX ASCENT!" : " IGNITES A FIRESPIN!"));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 12 : 9);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 6 : 4);
   }
@@ -10479,9 +10559,11 @@ export class PhoenixSpecials {
     if (airborne) {
       bird.vx *= 0.25;
       bird.vy = Math.max(bird.vy, 0.0);
+      bird.game.match.addToKillFeed(bird.shortName() + (ultimate ? " POURS A SOLAR COLUMN!" : " POURS A FLAME COLUMN!"));
     } else {
       bird.vx = 0.0;
       bird.vy = 0.0;
+      bird.game.match.addToKillFeed(bird.shortName() + (ultimate ? " CRACKS THE FLOOR OPEN!" : " CRACKS THE FLOOR!"));
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 10 : 7);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 5 : 3);
@@ -10636,6 +10718,7 @@ export class PhoenixSpecials {
     bird.vy = Math.min(bird.vy, -8.5);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 34);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 12);
+    bird.game.match.addToKillFeed(bird.shortName() + " DETONATED REBIRTH NOVA!");
     let radius = Bird.PHOENIX_REBIRTH_NOVA_RADIUS * bird.sizeMultiplier;
     for (let other of bird.game.players) {
       if (!bird.canDamageTarget(other)) { continue; }
@@ -10722,6 +10805,7 @@ export class PhoenixSpecials {
     Arrays.fill(bird.phoenixAfterburnHitCooldown, 0);
     bird.heal(2.0 + chargeRatio * 4.0 + (ultimate ? 3.0 : 0.0));
     let burstName = ultimate ? (chargeLevel === 3 ? "SOLAR NOVA" : "SOLAR BURST") : (chargeLevel === 3 ? "CINDER NOVA" : "FIRE BURST");
+    bird.game.match.addToKillFeed(bird.shortName() + " UNLEASHES " + burstName + "!");
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 8 + chargeLevel * 2 + (ultimate ? 3 : 0));
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 4 + chargeLevel + (ultimate ? 2 : 0));
     for (let other of bird.game.players) {
@@ -11267,6 +11351,7 @@ export class PigeonSpecials {
     bird.parryWindowFrames = 0;
     bird.shieldStunFrames = 0;
     bird.blockCooldown = 0;
+    bird.game.match.addToKillFeed(bird.shortName() + " unleashed the SKYWARD SEED WAVE!");
     bird.game.match.sounds.playPigeonCoronationSfx();
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 16.0);
     for (let i = 0; i < bird.scaledParticleCount(48); i++) {
@@ -11975,6 +12060,7 @@ export class RaptorSpecials {
     Arrays.fill(bird.eagleAscentHit, false);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 20 : 16);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 11 : 9);
+    bird.game.match.addToKillFeed("SKREEEEEEEE!!! " + bird.shortName() + (ultimate ? " ULT DIVES FROM THE HEAVENS!" : " IS DIVING FROM THE HEAVENS!"));
     let trailCount = bird.scaledParticleCount(ultimate ? 140 : 100);
     for (let i = 0; i < trailCount; i++) {
       let angle = Math.atan2(bird.vy, bird.vx) + Math.PI;
@@ -12013,6 +12099,7 @@ export class RaptorSpecials {
     Arrays.fill(bird.eagleAscentHit, false);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 16 : 12);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 9 : 7);
+    bird.game.match.addToKillFeed(bird.shortName() + (ultimate ? " ULT FALCON DIVE ENGAGED!" : " LOCKED IN A FALCON DIVE!"));
     let trailCount = bird.scaledParticleCount(ultimate ? 110 : 78);
     for (let i = 0; i < trailCount; i++) {
       let angle = Math.atan2(bird.vy, bird.vx) + Math.PI;
@@ -12164,6 +12251,7 @@ export class RaptorSpecials {
     bird.x = bird.eagleSkySovereignTargetX - bird.bodyWidth() * 0.5;
     bird.y = Math.max(45.0, bird.eagleSkySovereignTargetY - 360.0);
     bird.canDoubleJump = true;
+    bird.game.match.addToKillFeed(bird.shortName() + " claimed the sky!");
     for (let i = 0; i < bird.scaledParticleCount(58); i++) {
       let angle = -Math.PI / 2.0 + (bird.game.nextParticleRandom() - 0.5) * 1.9;
       let speed = 4.0 + bird.game.nextParticleRandom() * 10.0;
@@ -12214,6 +12302,7 @@ export class RaptorSpecials {
     bird.canDoubleJump = true;
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 10);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 10.0);
+    bird.game.match.addToKillFeed(bird.shortName() + " broke terminal velocity!");
     for (let i = 0; i < bird.scaledParticleCount(42); i++) {
       let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
       let speed = 3.0 + bird.game.nextParticleRandom() * 8.0;
@@ -12347,6 +12436,9 @@ export class RaptorSpecials {
       let safeDistance = Math.max(1.0, distance);
       other.vx += launchDir * (sweetspot ? 14.0 : 9.0) + dx / safeDistance * (sweetspot ? 3.0 : 1.6);
       other.vy -= sweetspot ? 16.0 : 10.5;
+      if (sweetspot) {
+        bird.game.match.addToKillFeed(bird.shortName() + " seized " + other.shortName() + " in the talons!");
+      }
       RaptorSpecials.emitSkySovereignImpactParticles(bird, other.bodyCenterX(), other.bodyCenterY(), sweetspot ? 34 : 20, sweetspot ? Color.GOLD : Color.web("#FFF59D"));
     }
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 34.0 : 18.0);
@@ -12481,6 +12573,9 @@ export class RaptorSpecials {
       other.vy -= sweetspot ? 14.0 : 8.0;
       bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, sweetspot ? 30.0 : 18.0);
       bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, sweetspot ? 10 : 6);
+      if (sweetspot) {
+        bird.game.match.addToKillFeed(bird.shortName() + " pierced " + other.shortName() + " at terminal velocity!");
+      }
       RaptorSpecials.emitTerminalVelocityHitParticles(bird, other.bodyCenterX(), other.bodyCenterY(), sweetspot ? 34 : 18, sweetspot ? Color.web("#FFF59D") : Color.web("#FFAB91"));
     }
   }
@@ -13068,6 +13163,7 @@ export class RazorbillSpecials {
     bird.vx *= 0.52;
     bird.vy = Math.min(bird.vy, ultimate ? -1.4 : -0.85);
     Arrays.fill(bird.razorbillStormHitCooldown, 0);
+    bird.game.match.addToKillFeed(bird.shortName() + (ultimate ? " WHIPS UP AN ULT RAZOR STORM!" : " whips up a razor storm!"));
   }
   static side(bird, ultimate) {
     let dir = bird.horizontalInputDirection();
@@ -13171,6 +13267,7 @@ export class RazorbillSpecials {
     RazorbillSpecials.emitSlashBurst(bird, attacker.bodyCenterX(), attacker.bodyCenterY(), dir, ultimate ? Color.GOLD.brighter() : Color.web("#ECEFF1"), ultimate ? 42 : 28);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 18 : 12);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 8 : 5);
+    bird.game.match.addToKillFeed(bird.shortName() + (ultimate ? " ULT COUNTER CUT!" : " counter cut!"));
     return true;
   }
   static owner(bird) {
@@ -13319,6 +13416,7 @@ export class RazorbillSpecials {
       let speed = 1.8 + bird.game.nextParticleRandom() * 5.4;
       bird.game.particles.push(new Particle(bird.bodyCenterX() + Math.cos(angle) * radius, bird.bodyCenterY() + Math.sin(angle) * radius * 0.45, Math.cos(angle + Math.PI * 0.5) * speed, Math.sin(angle + Math.PI * 0.5) * speed - 1.6, Color.web("#8CEBFF", 0.82)));
     }
+    bird.game.match.addToKillFeed(bird.shortName() + " OPENS THE GUILLOTINE WAKE!");
   }
   static handleGuillotineWake(bird) {
     if (bird.razorbillGuillotineWakeTimer > 0) {
@@ -13425,6 +13523,7 @@ export class RazorbillSpecials {
     RazorbillSpecials.moveToCenter(bird, x + bird.facingDirection() * 72.0 * bird.sizeMultiplier, Math.max(96.0, surfaceY - 108.0 * bird.sizeMultiplier));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, hitAny ? 22 : 16);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, hitAny ? 7 : 4);
+    bird.game.match.addToKillFeed(bird.shortName() + " DROPS THE GUILLOTINE!");
   }
   static applyGuillotineWakeDamage(bird) {
     let left = Math.min(bird.razorbillGuillotineWakeX1, bird.razorbillGuillotineWakeX2);
@@ -13783,6 +13882,7 @@ export class RoadrunnerSpecials {
     bird.speedTimer = Math.max(bird.speedTimer, Bird.ROADRUNNER_SANDSTORM_FRAMES + 45);
     bird.hoverRegenTimer = Math.max(bird.hoverRegenTimer, Bird.ROADRUNNER_SANDSTORM_FRAMES);
     bird.hoverRegenMultiplier = Math.max(bird.hoverRegenMultiplier, 1.12);
+    bird.game.match.addToKillFeed(bird.shortName() + " ASCENDED IN A GODSTORM!");
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 28);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 12);
     RoadrunnerSpecials.unleashSandGust(bird, true);
@@ -13833,6 +13933,7 @@ export class RoadrunnerSpecials {
     bird.shieldStunFrames = 0;
     bird.roadrunnerMomentum = Bird.ROADRUNNER_MOMENTUM_MAX;
     bird.roadrunnerMomentumFxTimer = Math.max(bird.roadrunnerMomentumFxTimer, 72);
+    bird.game.match.addToKillFeed(bird.shortName() + " ENTERED THE REDLINE!");
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 9);
     RoadrunnerSpecials.emitBurstDust(bird, startX - dir * 20.0 * bird.sizeMultiplier, bird.bodyBottomY() - 10.0 * bird.sizeMultiplier, dir, 38, Color.web("#FF1744"));
   }
@@ -13896,6 +13997,9 @@ export class RoadrunnerSpecials {
     bird.specialMaxCooldown = 0;
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 8));
     bird.vx *= bird.isOnGround() ? 0.72 : 0.84;
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " wound up a golden Beep-Beep Blitz!");
+    }
   }
   static releaseBeepBlitz(bird) {
     if (!bird.roadrunnerBeepCharging) {
@@ -14021,6 +14125,9 @@ export class RoadrunnerSpecials {
     bird.vx = dir * Math.max(Math.abs(bird.vx) * 0.55, launchSpeed);
     bird.vy = Math.min(bird.vy, bird.isOnGround() ? -1.2 : -2.4);
     RoadrunnerSpecials.addMomentum(bird, ultimate ? 6.5 : 3.8);
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " painted a golden fake road!");
+    }
     RoadrunnerSpecials.emitBurstDust(bird, roadX, roadY - 8.0, dir, ultimate ? 30 : 20, RoadrunnerSpecials.trailColor(bird, ultimate));
   }
   static roadSurfaceY(bird, roadX) {
@@ -14283,6 +14390,7 @@ export class RoadrunnerSpecials {
     bird.vx = 0.0;
     bird.vy = 0.0;
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.ROADRUNNER_REDLINE_CINEMATIC_FRAMES + 8));
+    bird.game.match.addToKillFeed(bird.shortName() + " CAUGHT THE REDLINE!");
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 13);
     RoadrunnerSpecials.emitBurstDust(bird, anchorX, anchorY, bird.roadrunnerRedlineDirection, 48, Color.web("#FFD54F"));
   }
@@ -14908,6 +15016,9 @@ export class RoosterSpecials {
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 12));
+    if (spawned > 0) {
+      bird.game.match.addToKillFeed(bird.shortName() + (ultimate ? " assembled the royal brood!" : " called another chick into formation!"));
+    }
   }
   static dawnStampede(bird) {
     let target = RoosterSpecials.nearestEnemy(bird, bird.bodyCenterX(), bird.bodyCenterY());
@@ -14942,6 +15053,7 @@ export class RoosterSpecials {
     bird.vx -= dir * 4.0;
     bird.vy = Math.min(bird.vy, -7.5);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 20);
+    bird.game.match.addToKillFeed(bird.shortName() + " unleashed DAWN STAMPEDE! " + spawned + " chicks are airborne!");
     RoosterSpecials.emitCommandBurst(bird, centerX, centerY, Color.web("#FFD54F"), 62);
   }
   static configureStampedeChick(chick, target, dir, index) {
@@ -15204,6 +15316,7 @@ export class ShoebillSpecials {
     bird.isBlocking = false;
     bird.parryWindowFrames = 0;
     bird.shieldStunFrames = 0;
+    bird.game.match.addToKillFeed(bird.shortName() + (ultimate ? " wound up an ULT HEAVY BILL THRUST!" : " wound up Heavy Bill Thrust!"));
   }
   static up(bird, ultimate) {
     if (bird.shoebillUpSpecialUsed && !ultimate) {
@@ -15315,6 +15428,7 @@ export class ShoebillSpecials {
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.SHOEBILL_COUNTER_BURST_FRAMES + 4));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, bird.shoebillStatueUltimate ? 18 : 13);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, bird.shoebillStatueUltimate ? 8 : 5);
+    bird.game.match.addToKillFeed(bird.shortName() + (bird.shoebillStatueUltimate ? " ULT STATUE COUNTER!" : " STATUE COUNTER!"));
     ShoebillSpecials.applyCounterBurstHits(bird, attacker, Math.max(0.0, scaledDamage));
     ShoebillSpecials.emitReedBurst(bird, bird.bodyCenterX(), bird.bodyCenterY(), bird.facingDirection(), bird.shoebillStatueUltimate ? 46 : 32, bird.shoebillStatueUltimate ? Color.GOLD : Color.web("#B0BEC5"));
     return true;
@@ -15401,6 +15515,7 @@ export class ShoebillSpecials {
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.SHOEBILL_FINAL_STILLNESS_FRAMES));
+    bird.game.match.addToKillFeed(bird.shortName() + " awakened Final Stillness!");
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 28);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 8);
     for (let i = 0; i < bird.scaledParticleCount(86); i++) {
@@ -15530,6 +15645,7 @@ export class ShoebillSpecials {
       other.vy *= 0.52;
       stunnedTargets++;
     }
+    bird.game.match.addToKillFeed(bird.shortName() + (stunnedTargets > 0 ? (ultimate ? " ULT DEATH STARE! Back-facing gaze dazed " : " DEATH STARE! Back-facing gaze dazed ") + stunnedTargets + "!" : " DEATH STARE missed the back-facing gaze!"));
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, stunnedTargets > 0 ? (ultimate ? 24 : 14) : 5);
     if (stunnedTargets > 0) {
       bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, ultimate ? 8 : 4);
@@ -15834,6 +15950,7 @@ export class Summons {
           }
           let shownDamage = Math.trunc(Math.round(dealtDamage));
           let source = c.displayName();
+          this.match.addToKillFeed(source + " devours " + closest.name + "! -" + shownDamage + " HP");
           let hitDirection = Math.sign(closest.bodyCenterX() - c.x);
           if (hitDirection === 0.0) {
             hitDirection = Math.sign(c.vx);
@@ -16012,6 +16129,7 @@ export class Summons {
             }
             if (!chick.roosterSwarm) {
               let ownerTag = chick.owner !== null ? chick.owner.name + "'s " : "";
+              this.match.addToKillFeed(ownerTag + "CHICK pecked " + target.name + "! -" + Math.trunc(Math.round(dealtDamage)) + " HP");
             }
             let hitDir = Math.sign(dx);
             if (hitDir === 0.0) { hitDir = chick.vx >= 0.0 ? 1.0 : -1.0; }
@@ -16060,6 +16178,7 @@ export class Summons {
   }
   summonNullRockSpecialFlock(owner, ultimate) {
     if (owner === null || owner.health <= 0) { return; }
+    this.match.addToKillFeed(owner.name + (ultimate ? " ULT OPENS THE VOID FLOCK!" : " summons the dark flock!"));
     let centerY = owner.y + 40 * owner.sizeMultiplier;
     let highLane = clamp(centerY - 280, 160.0, 2400 - 240.0);
     let midLane = clamp(centerY - 80, 180.0, 2400 - 180.0);
@@ -16266,6 +16385,7 @@ export class Summons {
     shadow.attackCooldown = 58;
     shadow.hitFlashTimer = Math.max(shadow.hitFlashTimer, 6);
     this.match.sounds.impact(target.vx, target.vy, dealt, isKill);
+    this.match.addToKillFeed(owner.shortName() + "'s " + profileFor(shadow.copiedType).name + " shadow mauled " + target.name + "! -" + shownDamage + " HP");
     let particleCount = this.scaledParticleBurstCount(18);
     for (let i = 0; i < particleCount; i++) {
       let angle = this.nextParticleRandom() * Math.PI * 2.0;
@@ -16361,6 +16481,7 @@ export class Summons {
           return true;
         }
         let shownDamage = Math.trunc(Math.round(dealtDamage));
+        this.match.addToKillFeed(c.displayName() + " guards the bone from " + closest.name + "! -" + shownDamage + " HP");
         let hitDirection = Math.sign(hitDx === 0.0 ? c.vx : hitDx);
         if (hitDirection === 0.0) {
           hitDirection = closest.facingRight ? -1.0 : 1.0;
@@ -16468,6 +16589,9 @@ export class TitmouseSpecials {
     bird.vx *= bird.isOnGround() ? 0.55 : 0.72;
     bird.specialCooldown = 0;
     bird.specialMaxCooldown = 0;
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " raised a golden Scold Chorus!");
+    }
     TitmouseSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY() - 8.0 * bird.sizeMultiplier, ultimate ? 28 : 18, ultimate ? Color.GOLD : Color.web("#CFD8DC"));
   }
   static side(bird) {
@@ -16534,6 +16658,9 @@ export class TitmouseSpecials {
     let stashY = TitmouseSpecials.stashSurfaceY(bird, stashX);
     bird.titmouseSeedStashes.push(new TitmouseSeedStash(stashX, stashY, ultimate));
     TitmouseSpecials.emitBurst(bird, stashX, stashY - 10.0, ultimate ? 20 : 14, ultimate ? Color.GOLD : Color.web("#A1887F"));
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " planted a golden Seed Stash!");
+    }
   }
   static ultimate(bird) {
     bird.titmouseMobbingNodes.splice(0);
@@ -16576,6 +16703,7 @@ export class TitmouseSpecials {
     bird.specialMaxCooldown = 0;
     bird.powerMultiplier = Math.max(bird.powerMultiplier, bird.basePowerMultiplier * 1.22);
     bird.rageTimer = Math.max(bird.rageTimer, 150);
+    bird.game.match.addToKillFeed(bird.shortName() + " launched MOBBING RUN!");
   }
   static stashSurfaceY(bird, stashX) {
     let bestY = bird.hasSolidGroundFloorUnderBody() ? 2400 : Infinity;
@@ -17067,6 +17195,9 @@ export class TurkeySpecials {
     bird.specialMaxCooldown = 0;
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 8));
     bird.vx *= bird.isOnGround() ? 0.62 : 0.78;
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " ULT GOBBLE GUARD!");
+    }
     for (let i = 0; i < bird.scaledParticleCount(ultimate ? 16 : 10); i++) {
       let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
       bird.game.particles.push(new Particle(bird.bodyCenterX(), bird.bodyCenterY(), Math.cos(angle) * (0.8 + bird.game.nextParticleRandom() * 2.2), Math.sin(angle) * (0.8 + bird.game.nextParticleRandom() * 2.2) - 0.8, (ultimate ? Color.GOLD : Color.web("#D7CCC8")).deriveColor(0, 1, 1, 0.72)));
@@ -17093,6 +17224,9 @@ export class TurkeySpecials {
     bird.parryWindowFrames = 0;
     bird.shieldStunFrames = 0;
     bird.recordTurkeyHeavyMoveProgress();
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " ULT DRUMSTICK STAMPEDE!");
+    }
   }
   static up(bird, ultimate) {
     if (bird.turkeyPanicFlapUsed && !ultimate) {
@@ -17109,6 +17243,9 @@ export class TurkeySpecials {
     bird.canDoubleJump = false;
     bird.vy = Math.min(bird.vy, ultimate ? -20.5 : -17.0);
     bird.vx *= 0.22;
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " ULT PANIC FLAP!");
+    }
     for (let i = 0; i < bird.scaledParticleCount(ultimate ? 34 : 22); i++) {
       let side = i % 2 === 0 ? -1 : 1;
       let spread = side * (20.0 + bird.game.nextParticleRandom() * 48.0);
@@ -17132,6 +17269,9 @@ export class TurkeySpecials {
     bird.parryWindowFrames = 0;
     bird.shieldStunFrames = 0;
     bird.blockCooldown = 0;
+    if (ultimate) {
+      bird.game.match.addToKillFeed(bird.shortName() + " SET A ROYAL FEAST TRAP!");
+    }
     for (let i = 0; i < bird.scaledParticleCount(ultimate ? 34 : 22); i++) {
       bird.game.particles.push(new Particle(trapX + (bird.game.nextParticleRandom() - 0.5) * 28.0, trapY - 24.0, (bird.game.nextParticleRandom() - 0.5) * 5.0, -2.0 - bird.game.nextParticleRandom() * 5.0, (ultimate ? Color.GOLD : Color.web("#FFCC80")).deriveColor(0, 1, 1, 0.78)));
     }
@@ -17492,6 +17632,7 @@ export class TurkeySpecials {
     bird.shieldStunFrames = 0;
     bird.blockCooldown = 0;
     bird.facingRight = bird.turkeyHarvestTribunalX >= bird.bodyCenterX();
+    bird.game.match.addToKillFeed(bird.shortName() + " SUMMONED THE HARVEST TRIBUNAL!");
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 14);
     for (let i = 0; i < bird.scaledParticleCount(58); i++) {
       let angle = bird.game.nextParticleRandom() * Math.PI * 2.0;
@@ -17698,6 +17839,7 @@ export class VultureSpecials {
       bird.vy = Math.min(bird.vy, 1.4);
     }
     VultureSpecials.spawnCallCrow(bird, ultimate);
+    bird.game.match.addToKillFeed(bird.shortName() + " called carrion crows!");
     VultureSpecials.emitBurst(bird, bird.bodyCenterX(), bird.bodyCenterY() - 12.0 * bird.sizeMultiplier, bird.facingDirection(), ultimate ? 28 : 18, ultimate ? Color.GOLD : Color.web("#21162B"));
   }
   static side(bird) {
@@ -17759,6 +17901,7 @@ export class VultureSpecials {
     if (!bird.isOnGround()) {
       bird.vy = Math.min(bird.vy, 2.0);
     }
+    bird.game.match.addToKillFeed(bird.shortName() + " set a bone offering.");
     VultureSpecials.emitBurst(bird, baitX, baitY - 18.0 * bird.sizeMultiplier, dir, 16, Color.web("#D7CCC8"));
   }
   static blackSky(bird) {
@@ -17776,6 +17919,7 @@ export class VultureSpecials {
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 62));
     bird.vx *= 0.35;
     bird.vy = Math.min(bird.vy, -5.0);
+    bird.game.match.addToKillFeed(bird.shortName() + " opened the Black Sky Feast!");
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, 30);
     bird.game.hitstopFrames = Math.max(bird.game.hitstopFrames, 12);
     bird.vultureBlackSkyCrowsSpawned += VultureSpecials.spawnCrowWave(bird, Bird.VULTURE_BLACK_SKY_INITIAL_CROWS, 720.0, 1.34);
@@ -17982,6 +18126,7 @@ export class VultureSpecials {
       bait.damageCooldown = 12;
       VultureSpecials.emitBurst(bird, bait.x, bait.y - 20.0 * bird.sizeMultiplier, Math.sign(dx), 12, Color.web("#EF5350"));
       if (bait.health <= 0) {
+        bird.game.match.addToKillFeed(other.shortName() + " broke " + bird.shortName() + "'s offering!");
         VultureSpecials.removeBaitCrows(bird, bait);
         bird.vultureBait = null;
         return true;
@@ -17994,6 +18139,7 @@ export class VultureSpecials {
     bait.releasedCrows = true;
     bait.spawnCooldown = 0;
     VultureSpecials.updateBaitCrowSwarm(bird, bait);
+    bird.game.match.addToKillFeed(bird.shortName() + "'s offering drew the flock!");
     VultureSpecials.emitBurst(bird, bait.x, bait.y - 24.0 * bird.sizeMultiplier, 0.0, bait.ultimate ? 36 : 24, bait.ultimate ? Color.GOLD : Color.web("#21162B"));
   }
   static updateBaitCrowSwarm(bird, bait) {
@@ -18265,6 +18411,7 @@ export class VultureSpecials {
     if (other.health <= 0 && oldHealth > 0) {
       bird.game.eliminations[bird.playerIndex]++;
     }
+    bird.game.match.addToKillFeed(bird.shortName() + " " + verb + " " + other.shortName() + "! -" + dealt + " HP");
     bird.game.match.sounds.playHitSound(dealt);
     VultureSpecials.emitBurst(bird, other.bodyCenterX(), other.bodyCenterY(), Math.sign(launchX), 14, particleColor);
     return dealt;
@@ -18323,6 +18470,7 @@ export class VultureSpecials {
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, Bird.NULL_ROCK_LASER_FRAMES));
     bird.vx *= 0.18;
     bird.vy = Math.min(bird.vy, 1.0);
+    bird.game.match.addToKillFeed(bird.shortName() + " fixes its divine gaze on the nearest enemy.");
   }
   static nullRockUp(bird, ultimate) {
     VultureSpecials.beginNullRockSpecial(bird, 'UP', ultimate);
@@ -18333,6 +18481,7 @@ export class VultureSpecials {
     VultureSpecials.spawnNullRockHenchmen(bird, 3, ultimate);
     bird.carrionSwarmTimer = Math.max(bird.carrionSwarmTimer, 80);
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 20 : 14);
+    bird.game.match.addToKillFeed(bird.shortName() + " is lifted by three vulture henchmen!");
     VultureSpecials.emitNullRockBurst(bird, ultimate ? 120 : 78, ultimate);
   }
   static nullRockDown(bird, ultimate) {
@@ -18355,6 +18504,7 @@ export class VultureSpecials {
     bird.attackAnimationTimer = Math.max(bird.attackAnimationTimer, poseFrames(bird, 56));
     bird.vx *= 0.28;
     bird.game.shakeIntensity = Math.max(bird.game.shakeIntensity, ultimate ? 24 : 17);
+    bird.game.match.addToKillFeed(bird.shortName() + " condemns the arena to a rain of bloodied spears.");
   }
   static nullRockSpecialCooldown(bird, ultimate) {
     let cpu = bird.playerIndex >= 0 && bird.playerIndex < bird.game.isAI.length && bird.game.isAI[bird.playerIndex];

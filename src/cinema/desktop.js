@@ -3467,3 +3467,251 @@ export class StillSkyCreditsPlayer extends Projection {
     g.setTextAlign('LEFT');
   }
 }
+
+export class VictoryArt extends Projection {
+  static WIDTH = 1920;
+  static HEIGHT = 1080;
+  drawSlash(g, accent) {
+    let base = accent === null ? Color.web("#64B5F6") : accent;
+    g.setFill(base.deriveColor(0, 0.95, 0.55, 0.34));
+    g.fillPolygon([120, 1160, 1000, 0], [0, 0, 430, 430], 4);
+    g.setFill(Color.rgb(255, 255, 255, 0.13));
+    g.fillPolygon([190, 1120, 1094, 164], [24, 24, 76, 76], 4);
+    g.setStroke(base.interpolate(Color.WHITE, 0.34));
+    g.setLineWidth(6);
+    g.strokeLine(190, 24, 1094, 24);
+    g.strokeLine(42, 406, 990, 406);
+  }
+  drawCinematicPoseBackplate(g, size, type, accent) {
+    g.clearRect(0, 0, size, size);
+    let base = accent === null ? Color.web("#90CAF9") : accent;
+    let cx = size * 0.5;
+    let cy = size * 0.55;
+    g.setFill(Color.rgb(0, 0, 0, 0.32));
+    g.fillOval(size * 0.2, size * 0.76, size * 0.6, size * 0.11);
+    g.setStroke(base.deriveColor(0, 1.0, 1.0, 0.34));
+    g.setLineWidth(size * 0.028);
+    g.strokeOval(size * 0.18, size * 0.16, size * 0.64, size * 0.58);
+    g.setStroke(Color.WHITE.deriveColor(0, 1.0, 1.0, 0.28));
+    g.setLineWidth(size * 0.012);
+    g.strokeOval(size * 0.25, size * 0.22, size * 0.5, size * 0.45);
+    g.setLineCap('ROUND');
+    g.setStroke(base.deriveColor(0, 1.0, 1.2, 0.54));
+    g.setLineWidth(size * 0.018);
+    for (let i = 0; i < 7; i++) {
+      let angle = (-44 + i * 15.0 * Math.PI / 180);
+      let len = size * (0.28 + (i % 2) * 0.08);
+      let sx = cx - Math.cos(angle) * len * 0.2;
+      let sy = cy - Math.sin(angle) * len * 0.2;
+      g.strokeLine(sx, sy, sx + Math.cos(angle) * len, sy + Math.sin(angle) * len);
+    }
+    if (type === 'PHOENIX' || type === 'FALCON' || type === 'ROADRUNNER') {
+      g.setStroke(Color.web("#FFB74D", 0.62));
+      g.setLineWidth(size * 0.018);
+      g.strokeArc(size * 0.16, size * 0.1, size * 0.68, size * 0.62, 210, 250, 'OPEN');
+    } else { if (type === 'BAT' || type === 'RAVEN' || type === 'VULTURE') {
+      g.setStroke(Color.web("#B39DDB", 0.46));
+      g.setLineWidth(size * 0.02);
+      g.strokeArc(size * 0.1, size * 0.14, size * 0.8, size * 0.5, 195, 150, 'OPEN');
+    } else { if (type === 'PENGUIN' || type === 'SHOEBILL' || type === 'PELICAN') {
+      g.setStroke(Color.web("#80DEEA", 0.54));
+      g.setLineWidth(size * 0.018);
+      g.strokeArc(size * 0.15, size * 0.62, size * 0.7, size * 0.18, 180, 180, 'OPEN');
+    } } }
+  }
+  cinematicVictoryScale(type, size) {
+    let base = size / 250.0;
+    if (type === null) { return base; }
+    return (() => { switch (type) {
+      case 'BAT': {
+        return base * 0.82;
+      }
+      case 'HUMMINGBIRD': case 'TITMOUSE': {
+        return base * 1.08;
+      }
+      case 'TURKEY': case 'GOOSE': case 'PELICAN': case 'VULTURE': {
+        return base * 0.92;
+      }
+      case 'SHOEBILL': case 'PENGUIN': {
+        return base * 0.98;
+      }
+      case 'PHOENIX': case 'FALCON': case 'RAVEN': {
+        return base * 1.06;
+      }
+      case 'KIWI': {
+        return base * 0.9;
+      }
+      default: {
+        return base;
+      }
+    } })();
+  }
+  cinematicVictoryXOffset(type, size) {
+    if (type === null) { return 0; }
+    return (() => { switch (type) {
+      case 'BAT': {
+        return -size * 0.02;
+      }
+      case 'PELICAN': case 'GOOSE': {
+        return -size * 0.035;
+      }
+      case 'KIWI': {
+        return -size * 0.045;
+      }
+      case 'HUMMINGBIRD': case 'TITMOUSE': {
+        return size * 0.025;
+      }
+      default: {
+        return 0.0;
+      }
+    } })();
+  }
+  cinematicVictoryYOffset(type, size) {
+    if (type === null) { return 0; }
+    return (() => { switch (type) {
+      case 'BAT': {
+        return size * 0.015;
+      }
+      case 'HUMMINGBIRD': case 'TITMOUSE': case 'FALCON': {
+        return -size * 0.03;
+      }
+      case 'TURKEY': case 'PELICAN': case 'GOOSE': {
+        return size * 0.035;
+      }
+      case 'PENGUIN': case 'SHOEBILL': {
+        return size * 0.02;
+      }
+      case 'KIWI': {
+        return size * 0.025;
+      }
+      default: {
+        return 0.0;
+      }
+    } })();
+  }
+  drawCinematicPoseFrontFx(g, size, type, accent) {
+    let base = accent === null ? Color.WHITE : accent.interpolate(Color.WHITE, 0.12);
+    g.setLineCap('ROUND');
+    g.setStroke(base.deriveColor(0, 1.0, 1.0, 0.66));
+    g.setLineWidth(size * 0.01);
+    for (let i = 0; i < 5; i++) {
+      let y = size * (0.22 + i * 0.08);
+      g.strokeLine(size * (0.06 + i * 0.03), y, size * (0.26 + i * 0.04), y - size * 0.055);
+    }
+    if (type === 'PIGEON') {
+      this.drawVictorySmokePuff(g, size * 0.78, size * 0.32, size * 0.07, Color.rgb(230, 235, 240, 0.45));
+    } else { if (type === 'HEISENBIRD') {
+      this.drawVictoryCrystal(g, size * 0.72, size * 0.68, size * 0.08, Color.web("#4FC3F7"));
+      this.drawVictoryCrystal(g, size * 0.8, size * 0.7, size * 0.06, Color.web("#90CAF9"));
+    } else { if (type === 'ROOSTER') {
+      g.setStroke(Color.web("#FFEB3B", 0.76));
+      g.setLineWidth(size * 0.012);
+      g.strokeArc(size * 0.68, size * 0.22, size * 0.18, size * 0.16, 300, 230, 'OPEN');
+    } else { if (type === 'PELICAN' || type === 'SHOEBILL' || type === 'PENGUIN') {
+      this.drawVictoryFish(g, size * 0.78, size * 0.62, size * 0.06, Color.web("#4FC3F7"), Color.web("#E1F5FE"));
+    } else { if (type === 'GRINCHHAWK') {
+      this.drawVictoryPresent(g, size * 0.18, size * 0.66, size * 0.1);
+    } else { if (type === 'VULTURE') {
+      this.drawVictoryBone(g, size * 0.2, size * 0.72, size * 0.07);
+    } else { if (type === 'HUMMINGBIRD') {
+      this.drawVictoryFlower(g, size * 0.78, size * 0.68, size * 0.055);
+    } } } } } } }
+    this.drawVictorySparkle(g, size * 0.75, size * 0.2, size * 0.035, Color.web("#FFF59D"));
+  }
+  drawCinematicResultsBackground(g, accent, timeSeconds) {
+    let base = accent === null ? Color.web("#64B5F6") : accent;
+    g.clearRect(0, 0, VictoryArt.WIDTH, VictoryArt.HEIGHT);
+    for (let i = 0; i < 180; i++) {
+      let ratio = i / 179.0;
+      let c = Color.web("#07101D").interpolate(Color.web("#17253D"), ratio);
+      g.setFill(c);
+      g.fillRect(0, i * (VictoryArt.HEIGHT / 180.0), VictoryArt.WIDTH, VictoryArt.HEIGHT / 180.0 + 2);
+    }
+    let sweep = (timeSeconds * 120.0) % 760.0;
+    g.setFill(base.deriveColor(0, 0.9, 0.55, 0.18));
+    for (let i = -2; i < 5; i++) {
+      let x = i * 460.0 + sweep;
+      g.fillPolygon([x - 420, x + 300, x + 180, x - 540], [0, 0, VictoryArt.HEIGHT, VictoryArt.HEIGHT], 4);
+    }
+    g.setStroke(Color.WHITE.deriveColor(0, 1.0, 1.0, 0.08));
+    g.setLineWidth(2);
+    for (let y = 0; y < VictoryArt.HEIGHT; y += 38) {
+      g.strokeLine(0, y, VictoryArt.WIDTH, y);
+    }
+    g.setStroke(base.interpolate(Color.WHITE, 0.38).deriveColor(0, 1.0, 1.0, 0.36));
+    g.setLineWidth(8);
+    g.strokeLine(0, 618, VictoryArt.WIDTH, 516);
+    g.setLineWidth(3);
+    g.strokeLine(0, 642, VictoryArt.WIDTH, 540);
+    g.setFill(Color.rgb(0, 0, 0, 0.36));
+    g.fillRect(0, 620, VictoryArt.WIDTH, VictoryArt.HEIGHT - 620);
+    g.setFill(Color.rgb(255, 255, 255, 0.06));
+    g.fillRect(0, 0, VictoryArt.WIDTH, 72);
+  }
+  drawVictorySparkle(g, cx, cy, radius, color) {
+    g.setStroke(color);
+    g.setLineWidth(Math.max(2.0, radius * 0.22));
+    g.strokeLine(cx - radius, cy, cx + radius, cy);
+    g.strokeLine(cx, cy - radius, cx, cy + radius);
+    g.strokeLine(cx - radius * 0.65, cy - radius * 0.65, cx + radius * 0.65, cy + radius * 0.65);
+    g.strokeLine(cx - radius * 0.65, cy + radius * 0.65, cx + radius * 0.65, cy - radius * 0.65);
+  }
+  drawVictorySmokePuff(g, cx, cy, size, color) {
+    g.setFill(color);
+    g.fillOval(cx - size * 0.6, cy - size * 0.35, size * 0.85, size * 0.7);
+    g.fillOval(cx - size * 0.15, cy - size * 0.5, size * 0.8, size * 0.72);
+    g.fillOval(cx + size * 0.26, cy - size * 0.28, size * 0.72, size * 0.62);
+  }
+  drawVictoryFlower(g, cx, cy, scale) {
+    let petals = [Color.web("#F06292"), Color.web("#FFB74D"), Color.web("#BA68C8"), Color.web("#4DD0E1"), Color.web("#81C784")];
+    for (let i = 0; i < petals.length; i++) {
+      let angle = (i * (360.0 / petals.length) * Math.PI / 180);
+      let px = cx + Math.cos(angle) * scale * 0.75;
+      let py = cy + Math.sin(angle) * scale * 0.75;
+      g.setFill(petals[i]);
+      g.fillOval(px - scale * 0.34, py - scale * 0.34, scale * 0.68, scale * 0.68);
+    }
+    g.setFill(Color.web("#FFEE58"));
+    g.fillOval(cx - scale * 0.26, cy - scale * 0.26, scale * 0.52, scale * 0.52);
+    g.setStroke(Color.web("#81C784"));
+    g.setLineWidth(Math.max(2.0, scale * 0.08));
+    g.strokeLine(cx, cy + scale * 0.2, cx - scale * 0.45, cy + scale * 1.2);
+  }
+  drawVictoryFish(g, cx, cy, scale, body, fin) {
+    g.setFill(body);
+    g.fillOval(cx - scale * 0.7, cy - scale * 0.34, scale, scale * 0.68);
+    g.fillPolygon([cx + scale * 0.1, cx + scale * 0.7, cx + scale * 0.1], [cy, cy - scale * 0.42, cy + scale * 0.42], 3);
+    g.setFill(fin);
+    g.fillPolygon([cx - scale * 0.15, cx + scale * 0.1, cx - scale * 0.02], [cy - scale * 0.02, cy - scale * 0.45, cy - scale * 0.16], 3);
+    g.setFill(Color.WHITE);
+    g.fillOval(cx - scale * 0.48, cy - scale * 0.12, scale * 0.16, scale * 0.16);
+    g.setFill(Color.BLACK);
+    g.fillOval(cx - scale * 0.42, cy - scale * 0.09, scale * 0.07, scale * 0.07);
+  }
+  drawVictoryPresent(g, x, y, size) {
+    g.setFill(Color.web("#66BB6A"));
+    g.fillRoundRect(x, y, size, size, 12, 12);
+    g.setFill(Color.web("#F44336"));
+    g.fillRect(x + size * 0.42, y, size * 0.16, size);
+    g.fillRect(x, y + size * 0.42, size, size * 0.16);
+    g.setStroke(Color.web("#FCE4EC"));
+    g.setLineWidth(Math.max(2.5, size * 0.06));
+    g.strokeArc(x + size * 0.15, y - size * 0.08, size * 0.24, size * 0.22, 0, 180, 'OPEN');
+    g.strokeArc(x + size * 0.6, y - size * 0.08, size * 0.24, size * 0.22, 0, 180, 'OPEN');
+  }
+  drawVictoryBone(g, x, y, size) {
+    g.setFill(Color.web("#F5F5F5"));
+    g.fillOval(x - size * 0.7, y - size * 0.42, size * 0.44, size * 0.44);
+    g.fillOval(x + size * 0.26, y - size * 0.42, size * 0.44, size * 0.44);
+    g.fillOval(x - size * 0.7, y - size * 0.02, size * 0.44, size * 0.44);
+    g.fillOval(x + size * 0.26, y - size * 0.02, size * 0.44, size * 0.44);
+    g.fillRoundRect(x - size * 0.36, y - size * 0.12, size * 0.72, size * 0.24, 10, 10);
+  }
+  drawVictoryCrystal(g, cx, cy, scale, color) {
+    g.setFill(color.deriveColor(0, 1.0, 1.0, 0.88));
+    g.fillPolygon([cx, cx + scale * 0.44, cx + scale * 0.18, cx - scale * 0.22], [cy - scale * 0.7, cy - scale * 0.06, cy + scale * 0.7, cy + scale * 0.18], 4);
+    g.setStroke(Color.WHITE.deriveColor(0, 1.0, 1.0, 0.45));
+    g.setLineWidth(Math.max(2.0, scale * 0.08));
+    g.strokePolygon([cx, cx + scale * 0.44, cx + scale * 0.18, cx - scale * 0.22], [cy - scale * 0.7, cy - scale * 0.06, cy + scale * 0.7, cy + scale * 0.18], 4);
+  }
+}

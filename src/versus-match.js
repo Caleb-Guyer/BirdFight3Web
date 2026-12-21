@@ -22,6 +22,7 @@ export class VersusMatch extends Match{
     this.teamMode=run.teams;
     const r=this.rules,a=this.arena;
     this.mutator=r.mutators?mutators[Math.floor(this.random()*mutators.length)]:'';
+    if(this.mutator)this.addToKillFeed('MUTATOR ACTIVE: '+this.mutator);
     this.time=r.seconds*HZ;
     this.forts=this.slots.map(()=>null);
     this.feats=this.slots.map(()=>({totals:{},saved:{},eliminated:new Set()}));

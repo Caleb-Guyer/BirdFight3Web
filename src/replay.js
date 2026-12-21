@@ -50,7 +50,7 @@ export class Recording{
   finish(game,coins){
     if(game.winner===null||game.training)return null;
     const row=resultRow(game,coins,this.frames);
-    const tape=this.inputs&&this.frames?{revision,run:this.run,markers:this.markers,end:stateCheck(game),
+    const tape=this.inputs&&this.frames?{revision,projectedHitstop:game.projectedHitstop,run:this.run,markers:this.markers,end:stateCheck(game),
       inputs:this.inputs.slice(0,this.frames*this.size)}:null;
     return {row,tape};
   }
@@ -69,6 +69,7 @@ export class Playback{
   }
   reset(){
     this.game=new VersusMatch(structuredClone(this.tape.run));
+    this.game.projectedHitstop=this.tape.projectedHitstop===true;
     this.size=this.game.birds.length;
     this.frame=0;
   }

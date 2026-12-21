@@ -1,4 +1,5 @@
-import {drawFighters} from './art/scene.js';
+import {bodyScale} from './hitboxes.js';
+import {drawFighters,finishArt} from './art/scene.js';
 import {trainingArt} from './training-art.js';
 import { clamp } from './match.js';
 import { soloHud,soloWorld } from './solo-art.js';
@@ -227,6 +228,44 @@ function powers(c,game,t){
   }
 }
 
+// The desktop companion feed keeps six wrapped entries, newest first.
+// Use the free edge of the main playfield and clear the touch HUD.
+export function matchFeed(c,w,h,game,small){
+  const portrait=w<h,compact=small||w<690||h<520;
+  const size=Math.max(10,Math.min(21,w/72,h/46)),line=Math.ceil(size*1.2);
+  const x=Math.round(Math.max(8,w*.02)),width=Math.min(w*(portrait?.43:.26),size*20);
+  let y=portrait?game.solo?Math.max(190,h*.117+103):112+Math.ceil(game.birds.length/2)*Math.min(105,w*.18):
+    compact?small?Math.min(157,74+h*.16):86:Math.max(62,h*.09);
+  const limit=h*(compact?.71:.75);
+  c.save();
+  c.textAlign='left';c.textBaseline='middle';
+  c.font='900 '+size+'px Barlow, "Arial Black", sans-serif';
+  for(const [i,message] of game.killFeed.entries()){
+    const lines=[];
+    let current='';
+    for(let word of message.split(/\s+/)){
+      if(current&&c.measureText(current+' '+word).width>width){lines.push(current);current='';}
+      while(word.length>1&&c.measureText(word).width>width){
+        let k=word.length-1;
+        while(k>1&&c.measureText(word.slice(0,k)).width>width)k--;
+        lines.push(word.slice(0,k));word=word.slice(k);
+      }
+      current=current?current+' '+word:word;
+    }
+    if(current)lines.push(current);
+    const height=lines.length*line+size*.6;
+    if(y+height>limit)break;
+    c.globalAlpha=Math.max(.3,1-i/6);
+    const end=x+Math.max(...lines.map(text=>c.measureText(text).width))+size*2;
+    poly(c,'#051222df',[x,y,end+6,y,end,y+height,x,y+height]);
+    c.fillStyle=i?'#a7cfef':'#ffda54';c.fillRect(x,y,3,height);
+    c.fillStyle='#fff';
+    lines.forEach((text,j)=>c.fillText(text,x+size*.75,y+size*.3+(j+.5)*line));
+    y+=height+4;
+  }
+  c.restore();
+}
+
 function battleHud(c,w,h,match,images,touch){
   const {birds,rules}=match;
   const small=touch||w<h,portrait=w<h,n=birds.length,cols=portrait?2:n;
@@ -339,15 +378,20 @@ export class Renderer {
   reset(){
     this.clock=new FrameLimit();
     this.cam={x:0,y:-265,scale:0};
-    this.fx=[];this.call=null;this.shake=0;this.age=0;this.stageTick=-1;
+    this.nextBurst=0;this.flash=null;this.fx=[];this.call=null;this.shake=0;this.age=0;this.stageTick=-1;
   }
   effect(event){
     const {kind,x,y,id,detail}=event;
+    if(kind==='projected'){
+      if(display.shake&&!this.quiet)this.shake=Math.max(20,this.shake);
+      if(display.particles&&!this.quiet)this.flash={life:14,alpha:Math.min(.92,Math.max(.72,.68+detail.speed/160))};
+      return;
+    }
     if(kind==='call'||kind==='break') this.call={text:kind==='break'?'SHIELD BREAK':detail,life:60};
     const impact=['ko','slam','block','break','parry','spawn'].includes(kind);
     const big=kind==='ko';
     const bright=kind==='hit'||kind==='slam'||big;
-    if(bright&&display.shake) this.shake=big?14:kind==='hit'?Math.min(11,detail.speed*.51):8;
+    if(bright&&display.shake) this.shake=Math.max(this.shake,big?14:kind==='hit'?Math.min(11,detail.speed*.51):8);
     if(big) this.call={text:(this.images.names?.[id]||'Player '+(id+1)).toUpperCase()+' KO',life:38};
     if(!display.particles||kind==='hit'||kind==='swing'||kind==='ice')return;
     const count=big?55:impact?16:5;
@@ -364,7 +408,21 @@ export class Renderer {
     const elapsed=this.clock.take(now,delta,display.fps,force);
     if(elapsed!==null)this.draw(game,elapsed,countdown);
   }
-  draw(game,delta,countdown) {
+  celebrate(game,winner,ms,delta){
+    // Tick only presentation. No further simulation, inputs or rewards.
+    const frames=ms*60/1000,slow=frames<=32?delta*.35:delta;
+    if(display.particles&&winner&&!winner.respawn&&!game.online&&ms>=(this.nextBurst||0)){
+      this.nextBurst=ms+50;
+      for(let i=0;i<15;i++){
+        const angle=Math.random()*tau,power=6+Math.random()*16;
+        this.fx.push({x:winner.x,y:winner.y-40*bodyScale(winner),vx:Math.cos(angle)*power,vy:Math.sin(angle)*power-7,
+          life:60,max:60,color:'#ffd700f2',r:5});
+      }
+    }
+    finishArt(game,slow);
+    this.draw(game,slow,0,{winner,delta});
+  }
+  draw(game,delta,countdown,finish) {
     const {c,w,h,cam,images}=this;
     if(!w||!h)return;
     const mobile=w<h, small=mobile||this.touch;
@@ -380,9 +438,19 @@ export class Renderer {
     const bottom=Math.max(cy,...ys,...giants.map(b=>b.y+44*b.size))+80;
     const targetScale=Math.min(w/(right-left+370),h*(small?.72:.8)/(bottom-top+100));
     const lerp=cam.scale?1-Math.exp(-delta*.13):1;
-    cam.x+=((left+right)*.5-cam.x)*lerp;
-    cam.y+=((top+bottom)*.5-cam.y)*lerp;
-    cam.scale+=(targetScale-cam.scale)*lerp;
+    const focus=finish?.winner;
+    if(focus&&!focus.respawn){
+      const zoom=1.05*Math.max(w/1920,h/1080);
+      cam.scale+=(zoom-cam.scale)*(cam.scale?1-.94**finish.delta:1);
+      const width=Math.min(3000,w*.5/cam.scale),height=Math.min(1500,h*.5/cam.scale);
+      const ease=1-.9**finish.delta;
+      cam.x+=(clamp(focus.x,width-3000,3000-width)-cam.x)*ease;
+      cam.y+=(clamp(focus.y-40*bodyScale(focus),height-a.origin,3000-height-a.origin)-cam.y)*ease;
+    }else{
+      cam.x+=((left+right)*.5-cam.x)*lerp;
+      cam.y+=((top+bottom)*.5-cam.y)*lerp;
+      cam.scale+=(targetScale-cam.scale)*lerp;
+    }
     this.age+=delta;
     const t=this.age/60;
     if(this.call) this.call.life-=delta;
@@ -424,12 +492,18 @@ export class Renderer {
     this.fx=this.fx.filter(p=>p.life>0);
     c.restore();
     if(display.particles&&!this.quiet){
-      for(const [alpha,color] of [[a.stage.flashAlpha,'#fff'],[a.stage.redFlashAlpha,'#ff2110']]){
+      const f=this.flash,t=f?14-f.life:0;
+      const whiteFlash=Math.max(a.stage.flashAlpha||0,f?f.alpha*.89**t:0);
+      const redFlash=Math.max(a.stage.redFlashAlpha||0,f?f.alpha*.55*.86**t:0);
+      for(const [alpha,color] of [[whiteFlash,'#fff'],[redFlash,'#ff2110']]){
         if(alpha>.005){c.save();c.globalAlpha=alpha;c.fillStyle=color;c.fillRect(0,0,w,h);c.restore();}
       }
     }
+    if(this.flash&&(this.flash.life-=delta)<=0)this.flash=null;
+    if(finish)return;
     if(game.solo)soloHud(c,w,h,game,small,cam);
     else hud(c,w,h,game,images,small);
+    if(countdown<=0&&game.killFeed?.length)matchFeed(c,w,h,game,small);
     if(countdown>0){
       const txt=countdown>32?Math.ceil((countdown-32)/44):'FIGHT!';
       const pulse=1+.15*Math.pow(((countdown-32)%44)/44,4);
