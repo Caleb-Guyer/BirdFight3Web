@@ -1,0 +1,67 @@
+/* Cinematics retain the desktop composition. Small screens also get a
+   scrollable copy of the current line at normal reading size. */
+#cinema{
+  --accent:#80deea;--rim:#304565;
+  padding:0;margin:0;border:0;border-radius:0;max-width:none;max-height:none;
+  width:100vw;height:100dvh;overflow:hidden;box-shadow:none;color:white;
+  background:#02050a;font:700 clamp(14px,min(1.36vw,2.2dvh),23px) Barlow,Arial,sans-serif
+}
+#cinema[open]{display:flex;flex-direction:column}
+#cinema::backdrop{background:black;backdrop-filter:none}
+#cinema:is([data-part=ending],.filmBook){--accent:#ffe082}
+.filmScreen{position:relative;flex:1;min-height:0;display:grid;place-items:center}
+.filmScreen canvas{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;cursor:pointer;touch-action:manipulation}
+#cinema[data-part=credits] canvas{cursor:default}
+.filmProgress{position:absolute;bottom:0;width:100%;height:3px;background:#20324b}
+.filmProgress i{display:block;height:100%;transform-origin:left;background:var(--accent)}
+.filmManual .filmProgress i,.filmPaused .filmProgress i{opacity:.35}
+.filmBar,.filmButtons,.filmInfo{display:flex;align-items:center;gap:.58em}
+.filmBar{background:linear-gradient(#12243b,#081324);padding:.82em 1.4em max(.82em,env(safe-area-inset-bottom));gap:1em}
+.filmInfo{flex:1;min-width:0;gap:.82em;white-space:nowrap}
+.filmInfo b{font-size:.91em;font-variant-numeric:tabular-nums;color:var(--accent)}
+.filmInfo span{overflow:hidden;text-overflow:ellipsis;font:400 1.34em/1.15 Bangers,sans-serif;letter-spacing:.045em}
+#cinema button,#cinema select{
+  border:1px solid #537094;border-radius:.46em;padding:.67em .92em;font:italic 900 .92em Barlow,sans-serif;
+  white-space:nowrap;background:#172c47;color:#eef7ff;cursor:pointer;text-transform:uppercase;letter-spacing:.02em
+}
+#cinema button:disabled{opacity:.45;cursor:default}
+#cinema button:enabled:hover{background:#274263}
+#cinema button:focus-visible,#cinema select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#cinema #nextLine{background:var(--accent);border-color:var(--accent);color:#061328;min-width:5em}
+#cinema #skipScene,#cinema #leaveScene{background:transparent;color:#cedcf0;border-color:var(--rim)}
+#cinema #textMode[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+#cinema select{max-width:30vw;min-width:0;text-overflow:ellipsis}
+.filmTranscript{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+#cinema .filmTranscript strong{color:var(--accent);font-weight:900;letter-spacing:.05em;text-transform:uppercase}
+#cinema .filmTranscript p{white-space:pre-wrap;color:#f5f7fa;margin:.45em 0 0;font:600 1em/1.39 Barlow,sans-serif}
+#cinema.filmFallback .filmTranscript{
+  position:static;clip-path:none;width:auto;height:auto;flex:1;padding:1.25em;overflow:auto
+}
+#cinema.filmFallback .filmScreen{display:none}
+@media(max-width:1100px),(max-height:570px){
+  .filmBar{gap:.55em;padding:.65em .8em max(.65em,env(safe-area-inset-bottom))}
+  .filmButtons{gap:.4em}
+  #cinema button,#cinema select{padding:.67em .68em}
+  .filmInfo span{font-size:1.2em}
+}
+@media(orientation:portrait),(max-width:660px){
+  .filmBar{flex-wrap:wrap;padding:1em}
+  .filmButtons{width:100%;flex-wrap:wrap;justify-content:center;gap:.65em .48em}
+  #cinema button{flex:auto;padding:.85em .52em}
+  #cinema .filmScreen{max-height:56.25vw;flex-basis:56.25vw}
+  #cinema .filmTranscript{
+    position:static;clip-path:none;width:auto;height:auto;flex:1;min-height:0;overflow:auto;
+    padding:1.25em;background:linear-gradient(145deg,#152844,#09101e 73%);font-size:clamp(16px,3.1vw,23px)
+  }
+  #cinema.filmBook .filmTranscript p{font:400 1em/1.5 Georgia,serif}
+  #cinema[data-part=credits] .filmScreen{max-height:none}
+  #cinema[data-part=credits] .filmTranscript{display:none}
+}
+@media(orientation:landscape) and (max-width:920px){
+  .filmInfo span{display:none}
+  .filmBar{flex-wrap:nowrap;padding:.5em .7em}
+  .filmButtons{width:auto;flex-wrap:nowrap;gap:.35em}
+  #cinema button,#cinema select{padding:.6em .55em;font-size:clamp(10px,1.75vw,13px)}
+  #cinema .filmScreen{max-height:none;flex-basis:0}
+  #cinema:not(.filmFallback) .filmTranscript{display:none}
+}

@@ -1,4 +1,4 @@
-import {direction,tableaux} from './audio/cues.js';
+import {showCinema} from './cinema/player.js';
 import {birds} from './catalog.js';
 import {story,classic,rush,swift,heavy,scenes} from './episodes.js';
 import {balanceText} from './developer.js';
@@ -286,41 +286,41 @@ export function setupSolo(api,book){
     mount(block('briefing',lead,details),action,true);
   }
   function scene(){
-    const list=pages(run),page=list[run.line];
-    const pos=run.line+1;
-    const journey=isJourney(mode);
-    api.music(journey?getStage(encounter(run).stage).song:page.song);
-    if(run.part==='opening')api.effects.cue('playCampaignProloguePageTurnCue');
-    else if(run.part==='ending'&&mode==='classic')api.effects.cue('playClassicEndingTableauCue',tableaux[run.line]);
-    else if(!journey&&page.subtitle){
-      const [id,index]=page.art.split('-'),scene=scenes[id];
-      if(scene)api.effects.cue('playCampaignCutsceneCue',scene,direction(scene,Number(index)));
+    if(!isJourney(mode)){
+      const active=run;
+      showCinema(active,data,{
+        effects:api.effects,music:api.music,
+        checkpoint:active.replay?null:index=>{
+          active.line=index;book.save();
+          if(book.status!=='saved')api.error(states[book.status]);
+        },
+        exit:active.replay?null:hub,
+        finish(){
+          if(active.replay){
+            if(active.gallery!==undefined)gallery(active.gallery,active.hero);
+            else hub();
+          }else{
+            book.advanceScene(active);present();
+          }
+        }
+      });
+      return;
     }
+    const list=pages(run),page=list[run.line],pos=run.line+1;
+    api.music(getStage(encounter(run).stage).song);
     const next=btn(pos===list.length?'Continue':'Next ›',()=>turn(1),'primary','nextLine');
     const back=btn('‹ Back',()=>turn(-1),'smallBtn','prevLine');back.disabled=!run.line;
     const skip=btn('Skip scene',()=>turn(list.length),'linkBtn','skipScene');
-    const art=journey?trips.dialogue(run,page,list):block('sceneArt',image('story/'+page.art+'.jpg'));
-    const bookPage=run.part==='opening'||run.part==='epilogue'||run.part==='credits';
-    const kicker=page.subtitle||({opening:'Prologue',epilogue:'Epilogue',credits:'Credits',ending:'Classic ending'})[run.part];
-    const single=journey&&list.length===1;
-    const body=block('sceneBody',label(single?kicker:kicker+'   /   '+pos+' of '+list.length),heading(page.title),
+    const single=list.length===1;
+    const body=block('sceneBody',label(single?page.subtitle:page.subtitle+'   /   '+pos+' of '+list.length),heading(page.title),
       el('p','dialogue',page.text),single?block('actions',next,btn('Chapter select',hub,'linkBtn')):block('actions',back,next,skip));
-    mount(block('reader'+(bookPage?' bookPage':''),art,body),next,true);
+    mount(block('reader',trips.dialogue(run,page,list),body),next,true);
     reading=true;
-    if(!journey&&pos<list.length)image('story/'+list[pos].art+'.jpg');
   }
   function turn(step){
-    const list=pages(run);
-    if(run.line+step>=list.length){
-      if(run.replay){
-        if(run.gallery!==undefined)gallery(run.gallery,run.hero);else hub();
-        return;
-      }
-      book.advanceScene(run);present();return;
-    }
+    if(run.line+step>=pages(run).length){book.advanceScene(run);present();return;}
     run.line=Math.max(0,run.line+step);
-    if(!run.replay)book.save();
-    scene();
+    book.save();scene();
   }
   function summary(){
     api.music(null);

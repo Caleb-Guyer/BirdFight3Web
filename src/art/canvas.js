@@ -4,6 +4,7 @@ export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const unit=v=>clamp(v,0,1),palette=new Map();
 export class Color{
   constructor(r,g,b,a=1){this.r=unit(r);this.g=unit(g);this.b=unit(b);this.a=unit(a);}
+  static hsb(h,s,b,a=1){return Color.RED.deriveColor(h,s,b,a);}
   static gray(v,a){return new Color(v,v,v,a);}
   static rgb(r,g,b,a){return new Color(r/255,g/255,b/255,a);}
   static web(hex,a=1){

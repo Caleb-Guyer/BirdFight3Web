@@ -19,10 +19,10 @@ The roster applies to both sides of Versus, Classic, Boss Rush and tournaments. 
 
 Select a mode across the top of the main menu. Use the P1 controls below or the on-screen buttons.
 
-- **Story Mode** follows The Still Sky through 40 missions across 12 acts. Choose Easy, Normal or Hard, pick a lead from the mission roster, and protect allies, capture objectives, fight bosses and escape the collapsing cave. Use the left and right arrows to turn pages or select **Skip scene** to reach the next section.
+- **Story Mode** follows The Still Sky through 40 missions across 12 acts. Choose Easy, Normal or Hard, pick a lead from the mission roster, and protect allies, capture objectives, fight bosses and escape the collapsing cave. The prologue and epilogue are animated storybooks. All 81 dialogue scenes use the desktop camera shots, actors, effects and music. The full credits run for 76 seconds.
 - **Adventure** has two routes. Follow Pigeon through the nine chapters of **Main Adventure** or lead Pelican through the four chapters of **Tempest Run**. Each chapter has three battles. Wins recruit birds for that route, and some fights require a specific lead. Choose a difficulty and use **Skin** to change your P1 outfit.
 - **Episodes** tells three shorter stories. Play four chapters as Pigeon, three as Bat and five as Pelican. Pigeon and Pelican are open from the start. Unlock Bat to play the Bat Episode. Finishing the Pelican Episode is one way to do that. In team fights, allies can finish the battle if you fall.
-- **Classic Mode** has an eight-round route for each of the 23 fighters, including a bonus game and an illustrated ending. Intensity rises on wins and falls on losses. You can retry a fight for a 5,000-point deduction from your final score. A missed bonus still advances the run.
+- **Classic Mode** has an eight-round route for each of the 23 fighters, including a bonus game and a six-part animated ending. Intensity rises on wins and falls on losses. You can retry a fight for a 5,000-point deduction from your final score. A missed bonus still advances the run.
 - **Boss Rush** starts with three lives. Defeat the six bosses without a loss to unlock an EX fight. Your best rank and time are recorded for each fighter.
 
 ### Flock Run
@@ -73,8 +73,12 @@ Choose **Vault** in the top bar. Escape or the controller Back button returns to
 - **Fighter Records** shows lifetime wins, appearances, win rate, damage dealt, knockouts and arena time for all 23 fighters. Sort by any of those totals, check your skins and Academy and Classic badges, or choose a fighter to open their Classic route. A locked fighter shows its unlock guide.
 - **Featherpedia** covers Bird Coins, all 10 powerups, the 23 fighters and The Null Rock, 50 skins and 21 maps with their 26 layouts. Search by name. Guide entries explain how to unlock content. Discover a bird to see its profile, loadout and drill. Rooster, Vulture and The Null Rock have additional companion field notes.
 - **Tips** collects the 10 original field notes. **Sounds** plays all 28 desktop Vault tracks on repeat with pause, seek, previous, next, music volume, mute and a shortcut to the menu theme. Leaving the player restores the previous game audio.
-- **Movies** revisits completed scenes from The Still Sky. **Classic Endings** opens an illustrated ending after you earn its fighter’s Classic badge. These galleries leave your campaign checkpoints untouched.
+- **Movies** revisits completed Story scenes, both storybooks and the credits. **Classic Endings** plays an animated ending after you earn its fighter’s Classic badge. Both galleries use the campaign player. Switch the lead in scenes that offer a choice. Replays leave checkpoints, rewards and scores untouched.
 - **Challenges**, **Match Records**, **Replays** and **Bird Coin Shop** open the corresponding rewards, history, recordings and store pages.
+
+**Cinematic controls**
+
+Story text and book pages advance automatically. Press **M** to switch to manual reading. Use **P** to pause and resume, the arrows to go back or forward, and **Enter**, **Space** or a tap on the picture to advance. **Escape** skips a scene or returns to the gallery. In a campaign, **Save & exit** keeps your place at the current line, page or ending segment. The credits restart at the beginning. On small portrait screens, a scrollable transcript appears below the picture.
 
 Lifetime totals begin with version 0.22 and stay with the active profile, including in backups and exports. Earlier saves retain their unlocks, drill badges and Classic clears. Recent results alone cannot reconstruct lifetime totals. Each eligible completed fight counts every participating slot, including CPUs and mirror picks. One fighter gets the win. Story, Adventure, Episodes, Flock Run, training, replay playback, simulated results and abandoned fights do not add to the totals.
 
@@ -301,7 +305,7 @@ This standalone JavaScript and Canvas edition uses the desktop fighter stats, ar
 
 Each fighter has neutral, side, up and down specials and a neutral Ultimate. The 23 kits use the desktop combat code for charge and release, multi-hit sequences, throws, traps, summons, resources, counters, transformations, damage, launch vectors and cooldowns. Try the individual bird drills in Training or open **Settings → Help & language → Fighter move guide**. The simulation runs at 60 Hz independently of rendering. Movement and CPU decisions use desktop tuning with the web game’s collision geometry, seeded random stream, moves and campaign rules. Story, Boss Rush and Classic layouts can also be played individually as versus matches.
 
-Campaigns use the desktop scripts, routes and encounter data. Illustrated panels with dialogue and music stand in for animated scenes. The web version adapts encounter balance, boss behavior, bonus objectives and item drops to this combat engine. Classic continues keep their web score penalty and are free. The shop uses in-game coins only. The web replay format cannot import desktop recordings.
+Campaigns use the desktop scripts, routes and encounter data. Story and Classic use the desktop animation routines with browser fonts and Canvas drawing. Adventure and Episodes keep their illustrated dialogue. The web version adapts encounter balance, boss behavior, bonus objectives and item drops to this combat engine. Classic continues keep their web score penalty and are free. The shop uses in-game coins only. The web replay format cannot import desktop recordings.
 
 ### Playing the stages
 
@@ -319,6 +323,8 @@ Competitive turns off stage hazards. Moving decks and traversal vines remain ava
 Run `java tools/ImportAudio.java ../BirdFight3` with JDK 25 or newer at desktop revision `26bbc03` to copy the original WAVs and rebuild [the sound routines](src/audio/desktop.js). The stage and special move importers keep their matching event calls. Each simulation tick generates a list of cues. Web Audio plays up to 32 simultaneous voices and varies the sound outside the gameplay random stream. The hosted settings test decodes every WAV and records a short sample to `settings-captures/effects.wav`.
 
 Regenerate [stage art and hazards](src/stages/desktop.js) with `java tools/ImportStages.java ../BirdFight3` using JDK 25 or newer and desktop revision `26bbc03`. The importer shares the fighter importers’ Java parser and selects the stage sections of the desktop draw and fixed update loops. Check those source ranges when changing revisions. The adapters in [src/stages](src/stages) share platform positions between rendering, collisions and special moves. Scenery has its own seeded random stream, independent of stage physics and CPU decisions. The hosted Chrome test compares two frames of every stage without fighters or HUD, then captures match grids.
+
+To regenerate [Story and Classic cinematics](src/cinema/desktop.js), run `java tools/ImportCinematics.java ../BirdFight3` with JDK 25. The importer reads the four desktop players, the Still Sky credits roster and Classic ending scripts from desktop revision `26bbc03`. The player in [src/cinema](src/cinema) supplies the clock, text layout, preview actors and sound cues. The hosted Chrome tests play all 23 endings from the Vault and record a review grid.
 
 To rebuild the [fighter animation and effect routines](src/art/desktop.js), run `java tools/ImportVisuals.java ../BirdFight3` after regenerating the special moves. This importer shares the Java parser in `tools/ImportSpecials.java`. The adapters in `src/art` map the desktop graphics calls to Canvas, bind movement and attack states, and keep the pose and particle clocks separate from the combat state. The isolated Chrome checks save review grids alongside the Training and replay captures.
 

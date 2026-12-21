@@ -35,10 +35,10 @@ export function pages(run){
   if(part==='opening'||part==='epilogue'){
     return (part==='opening'?prologue:epilogue).map(p=>({
       art:p.illustration,title:p.title,text:p.paragraphs.join('\n\n'),
-      song:part==='opening'?'music-prologue.mp3':'music-farewell.mp3'
+      song:part==='opening'?'music-prologue.mp3':'music-credits.mp3'
     }));
   }
-  if(part==='credits')return [{art:'first-sky',title:'The Still Sky',text:'Bird Fight 3 by Caleb Guyer\n\nThank you for playing.\n\nMusic and sounds from Bird Fight 3 • Bangers and Barlow typefaces',song:'music-credits.mp3'}];
+  if(part==='credits')return [{art:'first-sky',title:'Credits: All Wings',text:'Bird Fight 3 • The Still Sky',song:'music-credits.mp3'}];
   const e=encounter(run);
   if(part==='ending'){
     const end=classic[run.hero].ending;
@@ -50,7 +50,7 @@ export function pages(run){
   return scene.lines.flatMap((l,i)=>{
     if(l.when && l.when!==run.hero)return [];
     if(l.song)song=l.song;
-    return [{art:scene.id+'-'+i,title:l.speaker,text:l.text,subtitle:scene.title,song}];
+    return [{art:scene.id+'-'+i,source:i,title:l.speaker,text:l.text,subtitle:scene.title,song}];
   });
 }
 const fresh=()=>({version:1,coins:0,vault:newVault(),versus:newBattles(),adventure:newRoutes('adventure'),episodes:newRoutes('episodes'),

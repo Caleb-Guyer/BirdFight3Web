@@ -95,8 +95,8 @@ try{
   const before=await saved();
   for(const id of ['movies','endings']){
     await tab(id);assert.equal(await count('.archiveTile:enabled'),id==='movies'?84:1);
-    await shot(id);await click('.archiveTile:enabled');await page.waitForSelector('.vaultMovie');
-    await page.keyboard.press('ArrowRight');await back();await back();
+    await shot(id);await click('.archiveTile:enabled');await page.waitForSelector('#cinema[open]');
+    await page.keyboard.press('ArrowRight');await page.keyboard.press('Escape');await back();
   }
   assert.equal(await saved(),before);
   await tab('sounds');

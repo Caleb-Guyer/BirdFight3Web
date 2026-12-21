@@ -1,7 +1,8 @@
 import {$,element as el,image,button} from './workshop.js';
 import {navigate} from './menu-input.js';
 import {showCard} from './unlock-ui.js';
-import {content,requirements} from './unlocks.js';
+import {showCinema} from './cinema/player.js';
+import {requirements} from './unlocks.js';
 import {unclaimed,earned,awards,skins} from './rewards.js';
 import {balanceText} from './developer.js';
 import {fighterProgress} from './fighter-records.js';
@@ -45,10 +46,10 @@ const format=n=>n.toLocaleString();
 
 export function setupLibrary(book,api){
   const dialog=$('vaultHub'),body=$('libraryBody'),data=book.data,back=$('vaultBack');
-  let page='',dispose=new AbortController(),backAction,turn;
+  let dispose=new AbortController(),backAction;
   function screen(id,count){
     dispose.abort();dispose=new AbortController();
-    page=id;turn=null;backAction=id?()=>hub(id):null;
+    backAction=id?()=>hub(id):null;
     back.hidden=!id;
     $('vaultTitle').textContent=titles[id]||'Vault';
     $('vaultCount').textContent=count;
@@ -71,8 +72,7 @@ export function setupLibrary(book,api){
     const dir={ArrowRight:'right',ArrowLeft:'left',ArrowUp:'up',ArrowDown:'down'}[e.key];
     if(!dir)return;
     e.preventDefault();
-    if(turn&&(dir==='left'||dir==='right'))turn(dir==='left'?-1:1);
-    else navigate(dialog,dir);
+    navigate(dialog,dir);
   });
 
   function visit(id){
@@ -262,7 +262,7 @@ export function setupLibrary(book,api){
     category='items';render();
   }
 
-  function archive(id,initial){
+  function archive(id){
     const story=id==='movies',entries=story?storyArchive(data):endingArchive(data);
     const unlocked=entries.filter(e=>e.unlocked);
     screen(id,unlocked.length+' / '+entries.length+(story?' scenes':' endings'));
@@ -276,36 +276,15 @@ export function setupLibrary(book,api){
       let portrait=glyph('lock');
       if(e.unlocked)portrait=image('story/'+pages({mode:story?'story':'classic',...e,hero:e.choices[0]})[0].art+'.jpg');
       tile.append(portrait,box('',el('small','',story?'Scene '+String(i+1).padStart(2,'0'):e.unlocked?e.title:'Classic ending'),el('strong','',title)));
-      tile.onclick=()=>watch(e);grid.append(tile);
-    }
-    if(initial){
-      const tile=grid.querySelector('[data-scene="'+initial+'"]');focus(tile);tile.scrollIntoView({block:'nearest'});
-    }
-    function watch(e){
-      const run={mode:story?'story':'classic',index:e.index,part:e.part,hero:e.choices[0]};
-      let line=0,list=pages(run);
-      const lead=options('Scene fighter',e.choices.map(k=>[k,content(k).name]),key=>{
-        run.hero=key;line=0;list=pages(run);paint();
-      });
-      lead.hidden=!['pre','post'].includes(e.part)||e.choices.length<2;
-      const art=el('img'),copy=el('p'),headline=el('h3');
-      art.alt='';
-      const prev=button('‹ Back',()=>turn(-1)),next=button('Next ›',()=>turn(1),true);
-      const pane=box('vaultMovie',art,box('movieText',lead,headline,copy,box('movieActions',prev,next)));
-      body.replaceChildren(pane);
-      backAction=()=>archive(id,e.id);
-      turn=dir=>{
-        if(line+dir>=list.length){backAction();return;}
-        line=Math.max(0,line+dir);paint();
+      tile.onclick=()=>{
+        const run={mode:story?'story':'classic',index:e.index,part:e.part,hero:e.choices[0],line:0,replay:true};
+        showCinema(run,data,{
+          music:api.track,effects:api.effects,
+          choices:['pre','post'].includes(e.part)?e.choices:[],
+          finish(){api.track(null);focus(tile);}
+        });
       };
-      function paint(){
-        const p=list[line];
-        art.src='assets/story/'+p.art+'.jpg';headline.textContent=p.title;copy.textContent=p.text;
-        prev.disabled=line===0;next.textContent=line===list.length-1?'Finish':'Next ›';
-        $('vaultCount').textContent=(line+1)+' / '+list.length;
-        api.track(p.song||null);copy.scrollTop=0;
-      }
-      paint();focus(next);
+      grid.append(tile);
     }
   }
 }

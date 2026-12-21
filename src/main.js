@@ -43,7 +43,7 @@ let held=new Set(), touches=new Map(), taps=[0,0,0,0], messageTimer;
 const guide=$('guide');
 const music=new Audio();
 music.loop=true;
-let sceneSong=null,previewTimer,librarySong;
+let sceneSong=null,previewTimer,librarySong,sceneLoop=true,libraryLoop=true;
 const sample=new Audio();
 const effects=new EffectPlayer();
 for(const event of ['pointerdown','keydown','touchend','click']){
@@ -60,7 +60,7 @@ function sound(kind){
 }
 function audioState() {
   const result=state==='over'&&game.solo;
-  music.loop=!result;
+  music.loop=librarySong!==undefined?libraryLoop:state==='solo'?sceneLoop:!result;
   const song=librarySong!==undefined?librarySong:result?(game.winner===0?'music-victory.mp3':'music-defeat.wav'):state==='play'?(game.solo?game.plan.song||game.arena.data.song:game.arena.data.song):
     state==='solo'?sceneSong:null;
   const {muted}=settings;
@@ -368,7 +368,7 @@ document.addEventListener('fullscreenchange',()=>{
 });
 
 window.addEventListener('keydown',event=>{
-  if($('vaultHub').open||$('profiles').open||$('flockPrompt').open||$('dailyPreview').open)return;
+  if($('cinema')?.open||$('vaultHub').open||$('profiles').open||$('flockPrompt').open||$('dailyPreview').open)return;
   if($('settings').open||$('practice').open||$('records').open||$('studio').open||$('net').open||$('confirmExit').open||$('battleLab').open||guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
   if(code==='F11'&&document.fullscreenEnabled){
@@ -492,7 +492,7 @@ const solo=setupSolo({
   challenges:()=>vault.show('challenges'),
   awards:()=>vault.show('awards'),
   wardrobe:key=>vault.wardrobe(key,0,()=>solo.refresh()),
-  music(song){sceneSong=song;audioState();},
+  music(song,loop=true){sceneSong=song;sceneLoop=loop;audioState();},
   change(next){
     generation++;clearInput();sound('click');
     sceneSong=null;renderer=null;game=null;
@@ -537,10 +537,10 @@ const vault=setupVault(book,{
   sound
 });
 setupLibrary(book,{
-  history:historyUI,shop:vault,badges:training.badges.done,music,settings,sound,
+  history:historyUI,shop:vault,badges:training.badges.done,music,settings,sound,effects,
   classic(key){solo.change('classic',key);},
   mode:()=>solo.mode,
-  track(song){librarySong=song;audioState();},
+  track(song,loop=true){librarySong=song;libraryLoop=loop;audioState();},
   volume(value){
     if(value===undefined)settings.muted=!settings.muted;
     else{settings.music=value;if(value)settings.muted=false;}

@@ -75,7 +75,8 @@ export function menuInput(action,state,back){
     if(action==='back'){
       if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
     }else if(action==='pause'){
-      if(dialog.id==='studio')$('playReplay').click();
+      if(dialog.id==='cinema')$('pauseScene').click();
+      else if(dialog.id==='studio')$('playReplay').click();
       else if(dialog.id==='pick')$('done').click();
     }else navigate(dialog,action);
     return;
