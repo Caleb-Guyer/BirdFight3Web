@@ -18,7 +18,6 @@ public class ImportStages extends ImportVisuals {
         "firstClassicEnemyWithStocks classicRoadrunnerBoltCount");
     static final Set<String> props=names("x y width height bottom right start end bounds roof balcony segments facades balconyBraces integratedIntoFacade "+
         "hangers cableSpans deckRail lowerTruss allowedOpenEndpoints cablePoints");
-    static final Set<String> muted=names("playManagedSfxVaried playCherrybombSfx addToKillFeed");
     final Set<String> stubs=new TreeSet<>();
     static List<String> game;
     static String range(int start,int end){return String.join("\n",game.subList(start-1,end))+"\n";}
@@ -72,6 +71,7 @@ public class ImportStages extends ImportVisuals {
         }
         var body=new StringBuilder("""
             // Generated from Bird Fight 3 (26bbc03) by tools/ImportStages.java.
+            import {clips} from '../audio/desktop.js';
             import {Color,Glow,Font,clamp} from '../art/canvas.js';
             import {Particle} from '../art/cues.js';
             import {mod,iter,Arrays} from '../specials/support.js';
@@ -140,7 +140,10 @@ public class ImportStages extends ImportVisuals {
     @Override String call(MethodInvocationTree c){
         var sel=c.getMethodSelect();var args=c.getArguments();
         String m=sel instanceof MemberSelectTree s?s.getIdentifier().toString():sel.toString();
-        if(muted.contains(m))return "";
+        if(m.equals("addToKillFeed"))return "";
+        if(m.equals("playManagedSfxVaried"))
+            return "this.match.sounds.vary(clips."+args.getFirst()+", "+join(args.subList(1,args.size()))+")";
+        if(m.equals("playCherrybombSfx"))return "this.match.sounds.playCherrybombSfx()";
         String obj=sel instanceof MemberSelectTree s?s.getExpression().toString():"";
         if(m.equals("setLineDashes")&&args.toString().equals("null"))return "g.setLineDashes()";
         if(m.equals("hashCode"))return "hashCode("+obj+")";

@@ -239,6 +239,14 @@ The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield af
 
 Hold Special to charge Eagle’s eggs or rush and Penguin’s slide. Up + Special can save a fall. Try Iceberg next to a Snow Fort. When the gold meter fills, Special activates Sky Sovereign or Absolute Zero Fortress.
 
+## Sound effects
+
+The game uses all 22 desktop WAVs for combat, menus, stage events and campaign scenes. Each of the 23 birds uses the original normal attack mix, directional special and Ultimate cues. The game changes pitch and volume with charge and hit strength and layers the release, contact and launch sounds. Some birds share a starting sound.
+
+Across the 47 stages, listen for the prison gates and runners, the Dock cannon, Ashfall eruptions, Worldseam crossings, Obsidian presses, Carrion magnets and electrical warnings and hits. Stage elements without desktop cues stay quiet. Disabling hazards also disables their sounds. Classic boss warnings use the web encounter timings. In the Story cave escape, Pigeon can break smaller rocks with a forward approach and a normal attack, or any rock with a special.
+
+Use **Settings > Audio > Test sound** to check the effect level independently of music. Browsers may require a click, tap or keypress to start audio. Replay Studio plays effects during playback. Seeking, stepping through a replay and exporting a silent AVI do not play effects.
+
 ## Scope
 
 This standalone JavaScript and Canvas edition uses the desktop fighter stats, artwork, platform geometry, stage music and default keyboard layout. The web renderer draws the desktop vector bodies and attack effects with Canvas. It loads the original Premium Pigeon sheet and the Eagle and Turkey photographs only when their skins are equipped. The poses follow the simulation clock through hitstop, frame stepping and replay seeks. Particle randomness is separate from combat. Browser shadows and compositing approximate JavaFX glow and color filters.
@@ -259,6 +267,8 @@ All 47 arenas draw live in Canvas. Moving platforms, hazards and warnings follow
 Competitive turns off stage hazards. Moving decks and traversal vines remain available. Classic arena changes use the web boss stamina phases in place of desktop stocks. The Still King uses the base zone and collapse timings because the web campaign does not track collectible bolts.
 
 ## Development
+
+Run `java tools/ImportAudio.java ../BirdFight3` with JDK 25 or newer at desktop revision `26bbc03` to copy the original WAVs and rebuild [the sound routines](src/audio/desktop.js). The stage and special move importers keep their matching event calls. Each simulation tick generates a list of cues. Web Audio plays up to 32 simultaneous voices and varies the sound outside the gameplay random stream. The hosted settings test decodes every WAV and records a short sample to `settings-captures/effects.wav`.
 
 Regenerate [stage art and hazards](src/stages/desktop.js) with `java tools/ImportStages.java ../BirdFight3` using JDK 25 or newer and desktop revision `26bbc03`. The importer shares the fighter importers’ Java parser and selects the stage sections of the desktop draw and fixed update loops. Check those source ranges when changing revisions. The adapters in [src/stages](src/stages) share platform positions between rendering, collisions and special moves. Scenery has its own seeded random stream, independent of stage physics and CPU decisions. The hosted Chrome test compares two frames of every stage without fighters or HUD, then captures match grids.
 

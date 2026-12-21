@@ -1,3 +1,4 @@
+import {EffectPlayer} from './audio/player.js';
 import {fighterImages} from './art/images.js';
 import { setupTraining } from './training-ui.js';
 import { setupHistory } from './history-ui.js';
@@ -40,20 +41,18 @@ const music=new Audio();
 music.loop=true;
 let sceneSong=null,previewTimer;
 const sample=new Audio();
-const sounds={
-  jump:'swing-light',hit:'impact-heavy',light:'hit',grab:'hit',lift:'whoosh',swing:'swing-light',
-  dash:'whoosh',block:'shield-block',parry:'shield-parry',break:'shield-break',ice:'shatter',
-  ko:'launch-tail',slam:'boom',call:'fighter-ready',spawn:'fighter-ready',win:'achievement',
-  click:'click',start:'fighter-ready'
-};
-const audioCache=new Map();
-function sound(kind) {
-  if(settings.muted||!settings.sfx||!(kind in sounds))return;
-  const src='assets/audio/sfx-'+sounds[kind]+'.wav';
-  if(!audioCache.has(src))audioCache.set(src,new Audio(src));
-  const a=audioCache.get(src);
-  a.currentTime=0;a.volume=(kind==='click'?.3:.52)*settings.sfx/100;
-  a.play().catch(()=>{});
+const effects=new EffectPlayer();
+for(const event of ['pointerdown','keydown','touchend','click']){
+  window.addEventListener(event,()=>effects.unlock(),{capture:true,passive:true});
+}
+function sound(kind){
+  switch(kind){
+    case 'ready':effects.cue('playFightSetupReadySfx');break;
+    case 'click':effects.cue('playButtonClick');break;
+    case 'win':effects.cue('playAchievementSfx');break;
+    case 'hit':effects.cue('playHitSound',27);break;
+    case 'start':effects.cue('playMatchIntroGoSfx');break;
+  }
 }
 function audioState() {
   const result=state==='over'&&game.solo;
@@ -68,10 +67,7 @@ function audioState() {
     music.play().catch(()=>{});
   } else music.pause();
   if(muted||!settings.music)sample.pause();
-  for(const [src,a] of audioCache){
-    a.volume=(src.endsWith('click.wav')?.3:.52)*settings.sfx/100;
-    if(muted||!settings.sfx)a.pause();
-  }
+  effects.setVolume(muted?0:settings.sfx/100);
   icon('.sound',muted?'muted':'volume',muted?'Enable audio':'Mute audio');
 }
 function icon(selector,name,title) {
@@ -118,6 +114,7 @@ function frame(now) {
     accumulator-=1;
     if(countdown>0) {
       countdown--;
+      if(countdown===120||countdown===76)effects.cue('playMatchIntroCountSfx');
       if(countdown===32)sound('start');
       if(countdown===0)taps=[0,0,0,0];
       continue;
@@ -133,10 +130,8 @@ function frame(now) {
     historyUI.frame(game,masks);
     if(game.solo&&game.checkpoint!==checkpoint)solo.checkpoint(game);
     if(!game.training&&!game.online&&!frozen&&game.ticks%90===0&&game.winner===null)book.flush(game);
-    for(const event of game.events) {
-      renderer.effect(event);
-      sound(event.kind==='hit'&&event.detail.speed<13?'light':event.kind);
-    }
+    for(const event of game.events)renderer.effect(event);
+    effects.play(game.sounds);
     if(game.online){
       const current=game;
       online.afterStep(game);
@@ -180,7 +175,8 @@ function beginMatch(){
   countdown=game.online||game.training?0:game.solo?110:164;
   if(music.hasAttribute('src'))music.currentTime=0;
   game.startCoins=book.data.coins;
-  sound('click');
+  effects.stop();
+  if(countdown)effects.cue('playMatchIntroCountSfx');
   play();
 }
 function play() {
@@ -193,6 +189,7 @@ function play() {
 }
 function panel(next) {
   cancelAnimationFrame(frameHandle);
+  if(next==='pause')effects.stop();
   state=next;clearInput();audioState();
   $('overlay').hidden=false; $('tools').hidden=true; $('touch').hidden=true;
   const over=next==='over';
@@ -260,6 +257,7 @@ function panel(next) {
   $('resume').focus({preventScroll:true});
 }
 function back(board=false){
+  effects.stop();
   if($('studio').open)$('studio').close();
   if(game.training){
     state='home';game=null;advanced=false;clearInput();audioState();
@@ -481,8 +479,9 @@ const training=setupTraining(book,storage,{
     renderer=new Renderer($('arena'),images);beginMatch();
   }
 });
-const historyUI=setupHistory({load:matchImages,message,sound,results:()=>state==='over'});
+const historyUI=setupHistory({load:matchImages,message,effects,results:()=>state==='over'});
 const solo=setupSolo({
+  effects,
   error:message,
   flockMap(){if(game?.flockRun)leaveMatch();solo.hub();},
   challenges:()=>vault.show('challenges'),
@@ -588,6 +587,7 @@ const options=setupOptions(prefs,pads,{
   developer:()=>book.data.vault.developer,
   enterCode(value){
     const result=book.enterCode(value);
+    if(result==='unknown')effects.cue('playErrorSound');
     if(result==='enabled'){
       sound('win');
       if(state==='solo')solo.refresh();
@@ -645,5 +645,5 @@ function pollControllers(now){
 applySettings();
 if(pads.supported)requestAnimationFrame(pollControllers);
 setCPU(cpuLevel);
-setupPicker(load,()=>sound('click'),vault.wardrobe);
+setupPicker(load,(kind='click')=>sound(kind),vault.wardrobe);
 audioState();resize();load();

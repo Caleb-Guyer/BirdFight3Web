@@ -1,4 +1,5 @@
 // Generated from Bird Fight 3 (26bbc03) by tools/ImportStages.java.
+import {clips} from '../audio/desktop.js';
 import {Color,Glow,Font,clamp} from '../art/canvas.js';
 import {Particle} from '../art/cues.js';
 import {mod,iter,Arrays} from '../specials/support.js';
@@ -281,6 +282,8 @@ export class Stage {
     }
     this.prisonLeverCooldowns[lever] = Stage.PRISON_LEVER_COOLDOWN_FRAMES;
     this.shakeIntensity = Math.max(this.shakeIntensity, 5.5);
+    this.match.sounds.vary(clips.vaseBreakingClip, 0.52, 0.72, 0.025);
+    this.match.sounds.vary(clips.swingClip, 0.42, 0.66, 0.025);
     if (this.particleEffectsEnabled) {
       for (let i = 0; i < this.scaledParticleBurstCount(18); i++) {
         this.particles.push(new Particle(Stage.PRISON_CELL_X[lever] + (this.nextParticleRandom() - 0.5) * 54.0, Stage.PRISON_MAIN_Y - 68.0 + (this.nextParticleRandom() - 0.5) * 42.0, direction * (1.5 + this.nextParticleRandom() * 4.0), -1.0 - this.nextParticleRandom() * 3.8, Color.web(i % 3 === 0 ? "#FFCA28" : "#90A4AE", 0.82)));
@@ -317,6 +320,7 @@ export class Stage {
       target.vy = Math.min(target.vy, -6.5);
       target.applyStun(10);
       this.shakeIntensity = Math.max(this.shakeIntensity, 5.0);
+      this.match.sounds.vary(clips.butterClip, 0.38, 0.86, 0.04);
       if (this.particleEffectsEnabled) {
         for (let p = 0; p < this.scaledParticleBurstCount(10); p++) {
           this.particles.push(new Particle(target.bodyCenterX(), target.bodyCenterY(), rush.direction * (2.0 + this.nextParticleRandom() * 5.0), -2.0 + (this.nextParticleRandom() - 0.5) * 5.0, Color.web(p % 2 === 0 ? "#FFB300" : "#ECEFF1", 0.84)));
@@ -337,6 +341,7 @@ export class Stage {
       }
       let impactFrame = phase === Stage.ASHFALL_ERUPTION_IMPACT_PHASE;
       if (impactFrame) {
+        this.match.sounds.vary(clips.cherrybombClip, 0.5, 0.82, 0.035);
         this.shakeIntensity = Math.max(this.shakeIntensity, 12.0);
         this.flashAlpha = Math.max(this.flashAlpha, 0.16);
         this.redFlashAlpha = Math.max(this.redFlashAlpha, 0.12);
@@ -471,6 +476,7 @@ export class Stage {
     this.dockShipBomb.fired = true;
     this.dockShipBomb.cannonFlashFrames = Stage.DOCK_BOMB_CANNON_FLASH_FRAMES;
     this.shakeIntensity = Math.max(this.shakeIntensity, 9);
+    this.match.sounds.playCherrybombSfx();
     for (let i = 0; i < this.scaledParticleBurstCount(22); i++) {
       this.particles.push(new Particle(startX + (this.nextParticleRandom() - 0.5) * 20, startY + (this.nextParticleRandom() - 0.5) * 16, -3.0 - this.nextParticleRandom() * 7.2, -3.2 + (this.nextParticleRandom() - 0.5) * 4.0, Color.web(i % 3 === 0 ? "#FFF59D" : "#FFB74D", 0.92)));
     }
@@ -7526,6 +7532,7 @@ export class Stage {
       bird.prevX = bird.x;
       bird.prevY = bird.y;
       this.worldseamGateCooldowns[slot] = Stage.WORLDSEAM_GATE_COOLDOWN_FRAMES;
+      this.match.sounds.vary(clips.steamAchievementClip, 0.24, left ? 1.28 : 1.06, 0.0);
     }
   }
   glasswindGustPhase() {
@@ -7578,6 +7585,7 @@ export class Stage {
         bird.applyExternalDamageScaledLaunch(side * 8.5, -6.5, dealt);
         this.obsidianPressHitCooldowns[slot] = 50;
         this.shakeIntensity = Math.max(this.shakeIntensity, 13.0);
+        this.match.sounds.vary(clips.hugewaveClip, 0.3, 0.72 + press * 0.06, 0.0);
       }
     }
   }
@@ -8742,6 +8750,7 @@ export class Stage {
       if (this.carrionMagnetHitCooldowns[slot] === 0 && nearestDistance < 125.0) {
         bird.stunTime = Math.max(bird.stunTime, 5.0);
         this.carrionMagnetHitCooldowns[slot] = 24;
+        this.match.sounds.vary(clips.bonkClip, 0.2, 1.55, 0.0);
       }
     }
   }
@@ -8812,6 +8821,7 @@ export class Stage {
     let supercell = this.activeArenaGeometryVariant === 'EYE_OF_THE_SUPERCELL';
     for (let line = 0; line < Stage.STORMGLASS_ARC_Y.length; line++) {
       let phase = Stage.stormglassArcPhase(this.simTick, line);
+      if (phase === 0) { this.match.sounds.vary(clips.fightReadyClip, 0.2, 1.34, 0.018); }
       if (Stage.stormglassArcState(this.simTick, line) !== 'LIVE') { continue; }
       let lineY = Stage.STORMGLASS_ARC_Y[line] - (supercell ? 28.0 : 0.0);
       for (let slot = 0; slot < this.activePlayers; slot++) {
@@ -8828,6 +8838,7 @@ export class Stage {
         bird.applyExternalDamageScaledLaunch(direction * 7.2, -8.4, dealt);
         bird.applyStun(16);
         this.shakeIntensity = Math.max(this.shakeIntensity, 13.0);
+        this.match.sounds.vary(clips.bonkClip, 0.28, 1.54, 0.018);
       }
     }
   }
@@ -8850,6 +8861,9 @@ export class Stage {
     }
     for (let line = 0; line < Stage.SIGNAL_LANE_Y.length; line++) {
       let phase = Stage.signalPowerLinePhase(this.simTick, line);
+      if (phase === 0) {
+        this.match.sounds.vary(clips.fightReadyClip, 0.22, 1.28, 0.018);
+      }
       if (Stage.signalPowerLineState(this.simTick, line) !== 'LIVE') { continue; }
       let lineY = Stage.SIGNAL_LANE_Y[line];
       for (let slot = 0; slot < this.activePlayers; slot++) {
@@ -8875,6 +8889,7 @@ export class Stage {
         bird.applyStun(18);
         this.shakeIntensity = Math.max(this.shakeIntensity, 7.0);
         this.flashAlpha = Math.max(this.flashAlpha, 0.08);
+        this.match.sounds.vary(clips.bonkClip, 0.4, 1.42, 0.035);
         if (this.particleEffectsEnabled) {
           for (let spark = 0; spark < this.scaledParticleBurstCount(16); spark++) {
             let angle = this.nextParticleRandom() * Math.PI * 2.0;

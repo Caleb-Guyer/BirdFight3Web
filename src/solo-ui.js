@@ -1,3 +1,4 @@
+import {direction,tableaux} from './audio/cues.js';
 import {birds} from './catalog.js';
 import {story,classic,rush,swift,heavy,scenes} from './episodes.js';
 import {balanceText} from './developer.js';
@@ -289,6 +290,12 @@ export function setupSolo(api,book){
     const pos=run.line+1;
     const journey=isJourney(mode);
     api.music(journey?getStage(encounter(run).stage).song:page.song);
+    if(run.part==='opening')api.effects.cue('playCampaignProloguePageTurnCue');
+    else if(run.part==='ending'&&mode==='classic')api.effects.cue('playClassicEndingTableauCue',tableaux[run.line]);
+    else if(!journey&&page.subtitle){
+      const [id,index]=page.art.split('-'),scene=scenes[id];
+      if(scene)api.effects.cue('playCampaignCutsceneCue',scene,direction(scene,Number(index)));
+    }
     const next=btn(pos===list.length?'Continue':'Next ›',()=>turn(1),'primary','nextLine');
     const back=btn('‹ Back',()=>turn(-1),'smallBtn','prevLine');back.disabled=!run.line;
     const skip=btn('Skip scene',()=>turn(list.length),'linkBtn','skipScene');

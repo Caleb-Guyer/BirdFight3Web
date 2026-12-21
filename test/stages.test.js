@@ -35,6 +35,7 @@ function frame(g,ambient=true){
 }
 
 
+const heard=g=>g.sounds.commands.filter(c=>!c.stop).map(c=>c.clip);
 const duel=key=>new Match('local',87,['pigeon','eagle'],key);
 const tick=(g,t)=>{for(let i=0;i<t;i++)g.step();};
 function place(g,x,y,i=0){
@@ -53,15 +54,18 @@ test('all 47 stage paintings animate and repaint deterministically without advan
   for(const {key} of stages){
     const m=duel(key),s=m.arena.stage;
     m.step();
+    const sounds=structuredClone(m.sounds.commands);
     const start=frame(m),seed=m.seed,check=s.check();
     assert.equal(frame(m),start,key);
     frame(m,false);
+    assert.deepEqual(m.sounds.commands,sounds,key);
     assert.equal(s.check(),check,key);assert.equal(m.seed,seed,key);
     m.ticks=310;m.step();
     assert.notEqual(frame(m),start,key);
     const off=versus(key,presets[1]);
     off.ticks=342;off.step();frame(off);
     assert.equal(off.arena.stage.enabled,false);
+    assert.deepEqual(heard(off),[],key);
   }
 });
 test('Dock cannon tracks its target during lock-on, fires, explodes and reloads on both decks',()=>{
@@ -75,7 +79,9 @@ test('Dock cannon tracks its target during lock-on, fires, explodes and reloads 
     const lock=bomb.targetX;target.x+=22;m.step();
     assert.equal(bomb.targetX,lock+22);frame(m);
     tick(m,69);assert.equal(bomb.fired,false);
+    assert.deepEqual(heard(m),[]);
     m.step();assert.equal(bomb.fired,true);frame(m);
+    assert.deepEqual(heard(m),['boom']);
     for(let i=0;i<100&&!bomb.exploded;i++)m.step();
     assert.ok(bomb.exploded&&m.freeze===10);frame(m);
     assert.ok(target.percent>18&&target.stun>0&&puller.ult>0);
@@ -91,11 +97,14 @@ test('only a fresh Attack or Special operates a lever and Prison staggers four r
     place(m,i?4740:1260,2250);m.step(key);
     assert.equal(s.prisonerRushes.length,0);
     m.step();place(m,i?4740:1260,2250);m.step(key);
+    assert.deepEqual(heard(m).slice(-2),['shatter','whoosh']);
     assert.deepEqual(s.prisonerRushes.map(r=>r.delayFrames),[0,8,17,26]);
     assert.equal(s.prisonLeverCooldowns[i],720);assert.equal(s.prisonLeverCooldowns[1-i],0);
     tick(m,30);frame(m);
     assert.ok(s.prisonerRushes.every(r=>r.active()&&r.direction===(i?-1:1)));
-    tick(m,215);
+    const rushSounds=[];
+    for(let t=0;t<215;t++){m.step();rushSounds.push(...heard(m));}
+    assert.ok(rushSounds.includes('thwump'));
     assert.equal(m.birds[0].percent,0);assert.ok(m.birds[1].percent>0);
     tick(m,190);assert.equal(s.prisonerRushes.length,0);
   }
@@ -136,6 +145,7 @@ test('Ashfall impact is separate from updrafts and awards surviving a landing',(
   m.ticks=84;m.step();assert.equal(b.percent,0);frame(m,false);
   m.step();assert.ok(b.vy<0);assert.equal(b.percent,0);
   m.ticks=91;place(m,1580,2262);m.step();frame(m);
+  assert.deepEqual(heard(m),['boom']);
   assert.equal(b.percent,22*b.profile.taken);assert.ok(b.geyser&&b.stun&&s.flashAlpha>0);
   assert.ok(s.particles.length>0);tick(m,160);assert.equal(b.geyser,false);
 });
@@ -143,9 +153,25 @@ test('live wires only hit their lane during the live window, with a separate coo
   for(const [key,x,t,dmg] of [['main-signal-spire',3000,150,9],['main-stormglass-refinery',1350,168,8],['variant-eye-of-the-supercell',1350,168,8]]){
     const m=duel(key),a=m.arena,lane=a.fields[0],y=a.origin+lane.y+40;
     assert.equal(lane.state(t-1),'WARNING');assert.equal(lane.state(t),'LIVE');
+    m.ticks=key==='main-signal-spire'?89:109;m.step();
+    assert.deepEqual(heard(m),['fighter-ready']);
     const b=place(m,x,y);m.ticks=t-2;m.step();assert.equal(b.percent,0);frame(m);
     m.step();frame(m,false);assert.equal(b.percent,dmg*b.profile.taken);assert.ok(b.vy<0&&b.stun>0);
+    assert.ok(heard(m).includes('hit'));
     place(m,x,y);m.step();assert.equal(b.percent,dmg*b.profile.taken);
+    assert.ok(!heard(m).includes('hit'));
+  }
+});
+test('seam crossings, foundry presses and Carrion magnets only sound on contact',()=>{
+  for(const [key,tick,x,sound] of [['main-worldseam',1,1450,'achievement'],
+    ['variant-obsidian-foundry',300,1500,'bigwave'],['main-carrion-exchange',290,1450,'hit']]){
+    const m=duel(key);
+    place(m,x,m.arena.origin);m.ticks=tick-1;m.step();
+    assert.deepEqual(heard(m),[sound],key);
+    m.step();assert.deepEqual(heard(m),[],key);
+    const off=versus(key,presets[1]);
+    place(off,x,off.arena.origin);off.ticks=tick-1;off.step();
+    assert.deepEqual(heard(off),[],key);
   }
 });
 test('Competitive disables hazardous interactions and retains swinging terrain',()=>{
@@ -201,10 +227,26 @@ test('replay seeks reconstruct moving platforms, city bursts, active magnets and
     replay.seek(405);assert.equal(stateCheck(replay.game),stateCheck(g),key);
   }
 });
+test('playing and seeking a tape reproduce cue timing without consuming gameplay randomness',()=>{
+  const g=versus('main-stormglass-refinery'),run=structuredClone(g.run),inputs=new Uint16Array(300);
+  const cues=[];
+  for(let i=0;i<150;i++){
+    inputs[2*i]=i===0?SPECIAL:i===52?ATTACK:0;
+    g.step(inputs[2*i],0);cues.push([...g.sounds.commands]);
+  }
+  const p=new Playback({revision,run,inputs,markers:[],end:stateCheck(g)});
+  for(const start of [0,70,8]){
+    p.seek(start);
+    while(p.advance())assert.deepEqual(p.game.sounds.commands,cues[p.frame-1]);
+    assert.equal(stateCheck(p.game),stateCheck(g));
+  }
+});
 test('the online checksum sees actors, grips and levers but ignores painting',()=>{
   for(const key of ['main-dock','main-prison','main-vibrant-jungle','variant-sorting-floor']){
     const a=versus(key),b=versus(key);
     for(let i=0;i<140;i++){a.step();b.step();if(i%22===0)frame(b);}
+    assert.equal(stateCheck(a),stateCheck(b),key);
+    b.sounds.playRebirthNovaSfx();
     assert.equal(stateCheck(a),stateCheck(b),key);
     const s=b.arena.stage;
     if(s.swingingVines.length)s.swingingVines[0].angle+=.1;

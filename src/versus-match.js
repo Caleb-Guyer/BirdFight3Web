@@ -130,7 +130,7 @@ export class VersusMatch extends Match{
     this.input(b,this.target(b),mask);
   }
   step(...masks){
-    this.events.length=0;
+    this.events.length=0;this.sounds.clear();
     if(this.winner!==null)return;
     if(this.freeze>0){this.freeze--;return;}
     this.ticks++;this.time--;

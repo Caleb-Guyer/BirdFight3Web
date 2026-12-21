@@ -23,6 +23,7 @@ export function useMove(g,b,o,way,ultimate){
     ultimate&&b.key==='falcon'?a.canStartFalconUltimate():
     ultimate&&b.key==='pigeon'?a.canStartPigeonUltimate():S.BirdSpecialReadiness.canStart(a);
   if(!ready||(!ultimate&&S.BirdSpecialReadiness.usesSharedSpecialCooldown(a)&&a.specialCooldown>0))return false;
+  g.sounds.special(a.type,ultimate);
   a.casts[way]=b.cast;
   b.lastSpecialTick=g.ticks;
   start(b,ultimate?'ultimate':'sweep',24,{skill:true,specialWay:way,way,ultimate,use:b.cast,reach:156,active:18,delay:0,ty:o.y});

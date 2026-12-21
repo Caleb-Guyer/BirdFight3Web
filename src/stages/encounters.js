@@ -1,3 +1,4 @@
+import {clips} from '../audio/desktop.js';
 // A few Classic encounters alter the selected stage before fighters spawn.
 // Always leave the shared stage catalog intact for the next match.
 export function encounterLayout(stage,style){
@@ -47,6 +48,7 @@ export function updateEncounter(stage,g){
         stage.classicDevourerFinalPhaseActive=true;
         stage.removePlatforms(p=>p.x===720||p.x===3930);
         stage.shakeIntensity=20;
+        g.sounds.vary(clips.hugewaveClip,.72,.70,.014);
       }
       break;
     case 'broodbreaker-boss':
@@ -59,7 +61,9 @@ export function updateEncounter(stage,g){
           for(const chick of stage.fx.chickMinions){
             if(chick.owner?.web!==player||chick.thrownFrames<=0||chick.life<=0)continue;
             if(Math.hypot(chick.x+chick.width/2-bell.x,chick.y+chick.height/2-bell.y)<=165){
-              bell.lit=true;chick.followingOwner=true;chick.target=null;break;
+              bell.lit=true;
+              g.sounds.vary(clips.steamAchievementClip,.56,.92+stage.classicDawnBells.filter(b=>b.lit).length*.18,.012);
+              chick.followingOwner=true;chick.target=null;break;
             }
           }
         }
@@ -85,6 +89,7 @@ export function updateEncounter(stage,g){
     case 'redline-run':
       for(const mark of checkpoints)if(x>=mark&&stage.classicRoadrunnerCheckpointX<mark){
         stage.classicRoadrunnerCheckpointX=mark;
+        g.sounds.vary(clips.swingClip,.34,1.42,.014);
         stage.removePlatforms(p=>p.w<800&&p.x+p.w<mark-420);
       }
       if((x>=1700&&x<=2050||x>=3850&&x<=4180)&&stage.players[0].horizontalInputDirection()>0)

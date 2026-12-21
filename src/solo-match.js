@@ -1,3 +1,4 @@
+import {clips} from './audio/desktop.js';
 import {presets} from './cpu.js';
 import { normalActive } from './combat.js';
 import { positionHeld } from './grabs.js';
@@ -88,6 +89,7 @@ export class SoloMatch extends Match {
     this.tuning=e.difficulty?.[run.level];
     this.phase=run.phase;this.echo=run.echo;this.checkpoint=0;this.phaseTime=0;
     this.goal=plan.goal;this.count=0;this.total=0;this.charge=0;this.targetPoint=null;
+    this.warningIndex=0;
     this.wave=0;this.alerts=new Set();this.shocks=[];this.items=[];this.reason='';
     this.time=e.timerFrames||180*60;this.job=e.bonus?jobs[e.style]:null;
     this.ghost={id:-1,respawn:1,stocks:0,x:this.arena.center+400,y:0,invuln:1,key:'pigeon',vx:0,vy:0};
@@ -258,6 +260,7 @@ export class SoloMatch extends Match {
     this.phase++;this.echo=0;
     if(this.finalCore&&this.phase===4){
       // The duel has its own arena. The UI loads it from this checkpoint.
+      this.sounds.vary(clips.hugewaveClip,.92,.56,.014);
       this.checkpoint++;this.duel=true;this.finish(true,'The final duel');return;
     }
     this.openPhase();
@@ -304,6 +307,7 @@ export class SoloMatch extends Match {
       user.percent=Math.max(0,user.percent-16);
       if(this.count>=this.total){this.advancePhase();return;}
       this.echo=this.count;this.checkpoint++;this.reflection();
+      this.sounds.vary(clips.hugewaveClip,.78,.66,.014);
       return;
     }
     if(p==='survive'||p==='protect'){
@@ -348,6 +352,7 @@ export class SoloMatch extends Match {
     if(!this.feast){this.finish(false,'The feast fell');return;}
     const cleared=this.foes.every(b=>!living(b));
     if(this.time<=0||cleared&&this.wave===this.total-1){
+      this.sounds.vary(clips.steamAchievementClip,.55,1.18,.015);
       this.count=this.total;this.finish(true,'Feast protected • '+this.feast+'%');return;
     }
     if(cleared&&this.ticks>=(this.wave+1)*720){
@@ -370,7 +375,7 @@ export class SoloMatch extends Match {
         case 'command':done=!!(mask&SPECIAL)&&dir===n&&user.lastSpecialTick===this.ticks;break;
         case 'safe':
           if(++this.charge>=215){
-            if(!near){this.shakeLane=true;user.percent+=12;this.charge=0;this.announce('Missed • Try again');}
+            if(!near){this.sounds.vary(clips.hugewaveClip,.36,1.22,0);this.shakeLane=true;user.percent+=12;this.charge=0;this.announce('Missed • Try again');}
             else done=true;
           }
           break;
@@ -380,11 +385,38 @@ export class SoloMatch extends Match {
         this.lastStrike=user.move;this.lastFort=this.forts[0];this.charge=0;
         if(m.action==='fort')this.breakFort(user.id);
         this.count++;this.emit('spawn',user,'',m.x,m.y-45);
+        this.bonusSound(m.action);
         if(this.count===this.total){this.finish(true,'Bonus complete');return;}
         this.setMarker();
       }
     }
     if(this.time<=0)this.finish(false,'Bonus time up');
+  }
+  bonusSound(action){
+    const n=this.count,total=this.total;
+    switch(this.e.style){
+      case 'nectar-dash':case 'dawn-muster':case 'perfect-pitch':
+      case 'heisen-calibration':case 'titmouse-memory-cache':
+        this.sounds.playClassicNectarRingSfx(n,total);
+        if(n===total&&this.e.style==='heisen-calibration')this.sounds.vary(clips.hugewaveClip,.44,1.24,0);
+        if(n===total&&this.e.style==='titmouse-memory-cache')this.sounds.vary(clips.hugewaveClip,.42,1.30,0);
+        break;
+      case 'ice-architect':
+        if(action==='hit')this.sounds.playClassicNectarRingSfx(n-3,3);
+        break;
+      case 'quiet-vault':case 'final-inventory':
+        if(n<total)this.sounds.playClassicNectarRingSfx(n,total-1);
+        break;
+      case 'opium-lucid-dash':
+        if(n<total)this.sounds.playClassicNectarRingSfx(n,total-1);
+        else this.sounds.vary(clips.hugewaveClip,.42,1.32,0);
+        break;
+      case 'between-lines':this.sounds.playClassicNectarRingSfx(Math.min(n,4),4);break;
+      case 'redline-run':
+        if(n===total)this.sounds.playClassicNectarRingSfx(7,7);
+        else if(n>1)this.sounds.vary(clips.steamAchievementClip,.50,1.32,.014);
+        break;
+    }
   }
   flock(owner,count){
     if(!owner)return;
@@ -398,6 +430,7 @@ export class SoloMatch extends Match {
     const hero=this.birds[0],allies=this.friends.filter(active),enemies=this.foes.filter(active);
     const damage={'Sky King • Rally':18,'Smoke lanes':20,'Nova • Clear the fog':24,'Sky wing':22,
       'Shadow flock':28,'All wings':36,'First shell broken':18,'Night wing':26,'Perfect storm':34}[text];
+    if(damage)this.sounds.playHitSound(damage/enemies.length);
     if(damage)for(const b of enemies){
       b.percent+=damage/enemies.length;b.flash=8;
     }
@@ -423,6 +456,7 @@ export class SoloMatch extends Match {
     const period=guardian?205:this.finalCore?163:270;
     const danger=this.finalCore||guardian||boss||['shock-drops','storm-crown','crow-carnival','rage-ritual'].includes(this.e.twist);
     if(danger&&this.ticks%period===period-85&&active(hero)){
+      if(boss)this.sounds.classicWarning(this.e.style,Math.min(2,this.alerts.size),this.warningIndex++);
       const many=this.finalCore||this.rushIndex===6||this.e.twist==='shock-drops';
       for(const dx of many?[-340,0,340]:[0])this.shocks.push({x:hero.x+dx,y:hero.y,life:85});
     }
@@ -453,6 +487,14 @@ export class SoloMatch extends Match {
     for(const [threshold,text] of table){
       if(ratio>threshold||this.alerts.has(text))continue;
       this.alerts.add(text);this.announce(text);
+      if(this.e.stage==='variant-crown-duel'){
+        const [volume,rate,spread]=[[.58,.82,.018],[.70,.68,.016],[.82,.56,.014]][this.alerts.size-1]??[];
+        if(volume)this.sounds.vary(clips.hugewaveClip,volume,rate,spread);
+      }
+      if(this.finalCore){
+        const stage=this.alerts.size;
+        this.sounds.vary(clips.hugewaveClip,.74+Math.min(.16,stage*.035),.68-Math.min(.18,stage*.035),.014);
+      }
       if(guardian)this.rushEvent(text,boss);
       boss.cooldown={};boss.ult=Math.min(100,boss.ult+34);
       if(text.includes('Rebirth')){
@@ -487,16 +529,32 @@ export class SoloMatch extends Match {
     const b=this.birds[0];
     this.front=Math.max(-450,this.ticks*6.15-900);
     for(const r of this.rocks)if(b.x>r.left-22&&b.x<r.right+15&&b.y>r.y+6&&b.y<=0){
+      // CaveEscapeSequence lets a special break any rock. Normal attacks
+      // only break smaller rocks while approaching their front face.
+      const width=r.right-r.left;
+      const front=b.facing>0?b.x<=r.left+width*.58:b.x>=r.left+width*.42;
+      if(b.move?.skill||(b.move?.type==='attack'&&width<=145&&front)){
+        this.rocks=this.rocks.filter(p=>p!==r);
+        this.arena.floors=this.arena.floors.filter(p=>p!==r);
+        b.vx*=.72;this.sounds.playCampaignCaveRockBreakCue();continue;
+      }
       b.x=b.vx>=0?r.left-22:r.right+15;b.vx=0;
     }
     if(b.x>=22040)this.finish(true,'The sky opens');
-    else if(b.x<this.front+155||b.y>435||this.time<=0)this.finish(false,'The tunnel collapsed');
+    else if(b.x<this.front+155||b.y>435||this.time<=0){
+      this.sounds.playCampaignCaveCollapseCue();
+      this.finish(false,'The tunnel collapsed');
+    }
   }
   step(input=0){
-    this.events.length=0;
+    this.events.length=0;this.sounds.clear();
     if(this.winner!==null)return;
     if(this.freeze>0){this.freeze--;return;}
     this.ticks++;this.phaseTime++;this.time--;
+    if(this.escape&&this.ticks===1)this.sounds.playCampaignCaveCollapseCue();
+    if(this.finalCore&&this.phaseTime===1&&this.phase<4){
+      this.sounds.vary(clips.hugewaveClip,.64+this.phase*.07,.72-this.phase*.06,.018);
+    }
     if(this.flockRun&&this.time<=0){this.finish(false,'Time up');return;}
     this.arena.tick(this);
     if(this.daily)tickDaily(this);

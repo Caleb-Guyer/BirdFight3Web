@@ -1,3 +1,4 @@
+import {SoundCues} from './audio/cues.js';
 import {ringOut} from './art/scene.js';
 import {cpuInput} from './cpu.js';
 import { altitudeBonus, dashTap, horizontal, integrate, inWater, jump, jumpInput, thermals } from './movement.js';
@@ -71,6 +72,7 @@ export class Match {
     this.birds=this.keys.map((key,i)=>fighter(i,key,this.arena));
     this.shots=[];
     this.events=[];
+    this.sounds=new SoundCues();
     this.time=LIMIT;
     this.ticks=0;
     this.freeze=0;
@@ -94,11 +96,12 @@ export class Match {
     return this.seed/4294967296;
   }
   emit(kind,b,detail='',x=b.x,y=b.y-44) {
+    if(kind==='jump')this.sounds.playSwingSfx();
     this.events.push({kind,id:b.id,x,y,detail,facing:b.facing});
   }
   cpu(b,o) {return cpuInput(this,b,o);}
   step(p1=0,p2=0) {
-    this.events.length=0;
+    this.events.length=0;this.sounds.clear();
     if(this.winner!==null) return;
     if(this.freeze>0) { this.freeze--; return; }
     this.ticks++;
@@ -326,11 +329,17 @@ export class Match {
       meter(o,dealt*(source?.native ? .45 : .52));
     }
     if(type==='pummel'){
+      this.sounds.playHitSound(dealt);
       o.percent+=dealt;this.freeze=Math.max(this.freeze,2);
       this.emit('hit',o,{dealt,speed:0,dir,type});return;
     }
     const speed=source?.native?0:launch(this,b,o,dealt,force,angle,type,source,dir);
     o.percent+=dealt;
+    if(!source?.native){
+      if(type==='throw'){
+        if(dealt>=4)this.sounds.playHitSound(dealt);
+      }else this.sounds.impact(o.vx,o.vy,dealt,!!o.hp&&o.percent>=o.hp);
+    }
     if(!onDamage(this,b,o,dealt,force,source,type))return;
     o.hang=o.held=o.jump=o.dash=o.ledge=o.parry=o.shieldStun=0;
     o.hopMove=o.ledgeAction=o.edge=null;o.guarding=false;
@@ -341,6 +350,7 @@ export class Match {
   }
   breakShield(b) {
     b.guarding=false;b.shield=b.shieldStun=b.parry=0;b.stun=80;b.shieldWait=96;b.regen=60;
+    this.sounds.playShieldBreakSfx();
     this.emit('break',b);
   }
   breakFort(id) {
@@ -349,6 +359,8 @@ export class Match {
   }
   projectiles(){this.arena.stage.after(this);refreshViews(this,true);}
   ko(b) {
+    this.sounds.playZombieFallSfx();
+    if(this.arena.outside(b))this.sounds.impact(b.vx,b.vy,42+Math.hypot(b.vx,b.vy)*.45,true);
     interrupt(this,b);
     if(b.y+this.arena.origin>3300)this.record(b,7);
     const by=b.lastHit&&this.birds[b.lastHit.id];

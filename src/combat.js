@@ -37,6 +37,7 @@ export function normal(g,b,variant,frames=0){
   const rapid=b.buffs?.Overcharge||g.mutator==='Overcharge Brawl';
   b.cooldown.attack=(rapid?Math.max(10,Math.round(data.cooldown*.62)):data.cooldown)+Math.round(18*charge);
   b.vx=variant==='DASH_ATTACK'?b.facing*Math.max(10,b.profile.speed*1.55):b.vx*(m.air?.96:.72);
+  g.sounds.normal(b.key.toUpperCase(),charge);
   g.emit('swing',b,charge);
 }
 export function advanceNormal(g,b,m,mask,dir){
@@ -72,6 +73,7 @@ function clash(g,b,o,box){
   const other=normalBox(o);
   if(Math.abs(box.x-other.x)>box.w+other.w||Math.abs(box.y-other.y)>box.h+other.h)return;
   const delta=baseDamage(b,b.move)-baseDamage(o,o.move);
+  g.sounds.playAttackClankSfx(clamp(7+.45*Math.max(baseDamage(b,b.move),baseDamage(o,o.move)),8,15));
   if(delta<3)clank(g,b);
   if(delta>-3)clank(g,o);
   g.freeze=Math.max(g.freeze,3);

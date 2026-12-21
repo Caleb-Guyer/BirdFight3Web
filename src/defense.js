@@ -66,6 +66,7 @@ export function shieldScale(b){
 }
 export function block(g,b,o,damage,force,dir){
   if(o.parry){
+    g.sounds.playShieldImpactSfx(damage,true);
     g.emit('parry',o);meter(o,12);
     if(b&&Math.abs(o.x-b.x)<175){release(b);b.stun=3;b.vx=-dir*4;}
     o.parry=0;g.freeze=Math.max(g.freeze,4);return true;
@@ -77,6 +78,7 @@ export function block(g,b,o,damage,force,dir){
     const dy=b?clamp(b.y-40*bodyScale(b)-o.y+40*size,-37.6*size,37.6*size):0;
     if(Math.hypot(35.2*size/(height*.38),dy/(height*.5))>1)return false;
   }
+  g.sounds.playShieldImpactSfx(damage,false);
   o.shield-=1.8+.78*damage;o.regen=60;
   o.shieldStun=Math.ceil(6+.30*damage+5*(1-o.shield/60));
   o.vx=dir*force*.38;g.emit('block',o);

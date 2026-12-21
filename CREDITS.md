@@ -10,7 +10,7 @@ The Still Sky, Classic Mode and Boss Rush use the desktop game’s writing, enco
 
 The 50 alternate costumes and 35 achievement icons in the shop are offscreen renders from the desktop game, including the bundled Premium Pigeon atlas and the stock photo Eagle and Turkey art. The packs, reward values, Bird Coin icon and unlock descriptions are adapted from its shop and Bird Book.
 
-The 19 stage tracks are public-domain or CC0 music from the desktop soundtrack, including “Strength of the Titans” on Battlefield. The sound effects are original procedural sounds from the desktop version. See the [desktop audio credits](https://github.com/Caleb-Guyer/BirdFight3/blob/26bbc033b8767460fc8e57ee2d82eae0b021a43e/CREDITS-AUDIO.md).
+The 19 stage tracks are public-domain or CC0 music from the desktop soundtrack, including “Strength of the Titans” on Battlefield. The web edition uses the 22 original procedural WAV effects and the sound mixing routines from the desktop game. See the [desktop audio credits](https://github.com/Caleb-Guyer/BirdFight3/blob/26bbc033b8767460fc8e57ee2d82eae0b021a43e/CREDITS-AUDIO.md).
 
 Online play includes [PeerJS 1.5.5](https://github.com/peers/peerjs/releases/tag/v1.5.5), bundled locally from the published npm package. See the [library and dependency licenses](src/vendor/peerjs-LICENSES.txt).
 

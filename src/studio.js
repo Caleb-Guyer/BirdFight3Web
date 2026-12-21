@@ -24,7 +24,8 @@ export function setupStudio(hooks){
     if(!dialog.open)return;
     renderer.resize();renderer.draw(replay.game,0,0);
   }
-  function pause(){
+  function pause(finished=false){
+    if(!finished)hooks.effects.stop();
     cancelAnimationFrame(handle);playing=false;update();
   }
   function failed(error){
@@ -37,17 +38,16 @@ export function setupStudio(hooks){
     try{
       while(accumulator>=1&&replay.advance()){
         accumulator--;steps++;
-        for(const e of replay.game.events){
-          renderer.effect(e);
-          hooks.sound(e.kind==='hit'&&e.detail.speed<13?'light':e.kind);
-        }
+        for(const e of replay.game.events)renderer.effect(e);
+        hooks.effects.play(replay.game.sounds);
       }
     }catch(error){failed(error);return;}
     if(steps){renderer.present(now,replay.game,steps,0,replay.frame===replay.length);update();}
-    if(replay.frame>=replay.length){pause();return;}
+    if(replay.frame>=replay.length){pause(true);return;}
     handle=requestAnimationFrame(tick);
   }
   function seek(frame){
+    hooks.effects.stop();
     try{replay.seek(frame);}catch(error){failed(error);return;}
     renderer.reset();renderer.age=replay.frame;
     for(const e of replay.game.events)renderer.effect(e);

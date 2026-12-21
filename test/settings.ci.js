@@ -1,5 +1,6 @@
 // Only exercise the UI inside a fresh, headless GitHub-hosted browser.
 import assert from 'node:assert/strict';
+import {probeAudio,checkAudio,recordEffects} from './audio.ci.js';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
 assert.equal(process.env.GITHUB_ACTIONS,'true');
@@ -47,7 +48,7 @@ async function pad(pressed=[],axes=[],index=0){
 }
 async function tap(n){await pad([n]);await pad();}
 try{
-  await open();await shot('menu');
+  await open();await shot('menu');await probeAudio(page);
   await click('openSettings');await shot('options');
   assert.equal(await page.locator('.optionTile').count(),6);
   await option('gameplay');await click('opt-mutators');
@@ -57,7 +58,9 @@ try{
   await shot('gameplay');await click('opt-competition');await click('optionBack');
   await option('audio');await setRange('music',31);await setRange('sfx',73);
   await click('opt-muted');assert.equal((await stored()).muted,true);
-  await click('opt-muted');await shot('audio');await key('Escape');
+  await checkAudio(page,true);
+  await click('opt-muted');await checkAudio(page,false);await recordEffects(page);
+  await shot('audio');await key('Escape');
   await option('display');await setRange('brightness',65);
   for(const id of ['shake','ambient','particles'])await click('opt-'+id);
   await page.selectOption('#opt-fps','30');await shot('display');await click('optionBack');

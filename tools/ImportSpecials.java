@@ -43,8 +43,8 @@ public class ImportSpecials {
     int depth=0;
     static String name(Tree t){return t.toString().split("<")[0].replaceAll("^.*\\.","");}
     static boolean omit(String n){
-        return exclude.contains(n)||n.matches("emitSpecialImpact|emitCombatImpact.*")||n.startsWith("draw")&&!n.equals("drawScale")||n.startsWith("play")&&n.endsWith("Sfx")||
-            n.matches("addToKillFeed|triggerFlash|playHitSound|playSwingSfx|recordMoveKo|recordSpecialImpact|recordLeanFrame|damageClassicPenguinIcework");
+        return exclude.contains(n)||n.startsWith("draw")&&!n.equals("drawScale")||
+            n.matches("addToKillFeed|triggerFlash|recordMoveKo|recordSpecialImpact|recordLeanFrame|damageClassicPenguinIcework");
     }
     static boolean adapter(String n){return external.contains(n)||n.matches("select\\w+SpecialVariant");}
     static boolean take(String n){
@@ -92,7 +92,7 @@ public class ImportSpecials {
         try(var fm=compiler.getStandardFileManager(null,null,java.nio.charset.StandardCharsets.UTF_8)){
             var files=Files.list(dir).filter(p->p.getFileName().toString().matches("(Bird|BirdSpecialReadiness|.*Specials|ChickMinion|CrowMinion|MockingbirdShadowMinion)\\.java")).sorted().toList();
             // These ranges refer to the original 26bbc03 source. Only bring in
-            // kit timers and minion simulation, excluding menu, sound and paint.
+            // kit timers and minion simulation, including their audio cues.
             var parts=new ArrayList<JavaFileObject>();
             for(var f:fm.getJavaFileObjectsFromPaths(files)){
                 if(!f.isNameCompatible("Bird",JavaFileObject.Kind.SOURCE)){parts.add(f);continue;}
@@ -243,6 +243,14 @@ public class ImportSpecials {
         var selector=call.getMethodSelect();
         String method=selector instanceof MemberSelectTree s?s.getIdentifier().toString():selector.toString();
         var args=call.getArguments();
+        if(method.matches("play\\w*Sfx|playHitSound|emitCombatImpact(WithoutHitstop)?")){
+            String world=selector instanceof MemberSelectTree s?x(s.getExpression()):"this";
+            // Visual impacts are already handled by the web combat adapter.
+            // Keep the original launch vector, damage and finisher flag for sound.
+            if(method.startsWith("emitCombatImpact"))
+                return world+".match.sounds.impact("+join(args.subList(4,8))+")";
+            return world+".match.sounds."+method+"("+join(args)+")";
+        }
         if(method.equals("receiveExternalDamage")&&owner.equals("Summons")){
             String who=locals.contains("chick")?"chick":"shadow";
             return x(selector)+"("+join(args)+", "+who+".owner, '"+who+"')";

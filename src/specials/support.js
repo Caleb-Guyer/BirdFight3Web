@@ -112,7 +112,11 @@ export class Actor{
   clearAerialAttackState(){this.web.hopMove=null;}
   canDamageTarget(o){return this.game.canDamage(this,o);}
   applyDamageTo(o,damage){return this.game.damage(this,o,damage);}
-  applyTrackedSpecialDamage(o,damage){return Math.trunc(this.game.damage(this,o,damage));}
+  applyTrackedSpecialDamage(o,damage){
+    const dealt=Math.trunc(this.game.damage(this,o,damage));
+    if(dealt>0)this.game.match.sounds.impact(o.vx,o.vy,dealt,o.health<=0);
+    return dealt;
+  }
   applyTrackedSpecialDamageWithoutImpact(o,damage){return Math.trunc(this.game.damage(this,o,damage,{silent:true}));}
   applyUnshieldedDamageTo(o,damage){return this.game.damage(this,o,damage,{bypass:true});}
   receiveOwnedMinionDamage(amount,owner){return this.game.damage(owner,this,amount,{summon:'crow'});}

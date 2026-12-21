@@ -116,7 +116,7 @@ export function setupPicker(onChange,click,wardrobe){
     if(!playable(draft,stage))return;
     const changed=selection.stage!==stage||selection.pair.some((b,i)=>b!==draft[i]);
     selection.pair=draft;selection.stage=stage;
-    pick.close();click();
+    pick.close();click(fighter?'ready':'click');
     if(changed){updateMenu();onChange();}
   }
   function fill(){
