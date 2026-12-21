@@ -6,7 +6,7 @@ export function activeDialog(){
     [...document.querySelectorAll('dialog[open]')].at(-1);
 }
 function choices(root){
-  return [...root.querySelectorAll('button:enabled,select:enabled,input:enabled,summary,a[href]')].filter(el=>
+  return [...root.querySelectorAll('button:enabled,select:enabled,input:enabled,summary,a[href],[data-scroll-panel]')].filter(el=>
     el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
 }
 function setFocus(target){
@@ -47,6 +47,11 @@ export function navigate(root,action,preferred){
   const horizontal=action==='left'||action==='right';
   const sign=action==='up'||action==='left'?-1:1;
   if(horizontal&&adjust(current,sign))return;
+  if(!horizontal&&current.hasAttribute('data-scroll-panel')){
+    const start=current.scrollTop;
+    current.scrollTop+=sign*current.clientHeight*.65;
+    if(current.scrollTop!==start)return;
+  }
   const from=current.getBoundingClientRect();
   let best,cost=Infinity;
   for(const el of items)if(el!==current){

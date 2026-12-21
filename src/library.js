@@ -28,6 +28,9 @@ const showcase={
 function box(cls,...kids){
   const node=el('div',cls);node.append(...kids);return node;
 }
+function scrollPanel(cls){
+  const node=box(cls);node.tabIndex=0;node.dataset.scrollPanel='';return node;
+}
 function options(label,rows,choose){
   const select=el('select');select.setAttribute('aria-label',label);
   for(const [key,name] of rows)select.add(new Option(name,key));
@@ -52,7 +55,7 @@ export function setupLibrary(book,api){
     body.className=id?'show-'+id:'show-hub';body.replaceChildren();body.scrollTop=0;
     api.track(null);
   }
-  function close(){dispose.abort();dialog.close();api.track(undefined);}
+  function close(){dispose.abort();dialog.close();body.replaceChildren();api.track(undefined);}
   function previous(){
     api.sound('click');
     if(backAction)backAction();else close();
@@ -92,7 +95,7 @@ export function setupLibrary(book,api){
       screen(id,tracks.length+' music tracks');soundtrack(body,api,dispose.signal);
     }
     if(id==='movies'||id==='endings')archive(id);
-    focus(body.querySelector('button:enabled'));
+    focus(body.querySelector('button:enabled,[data-scroll-panel]'));
   }
   function hub(selected='fighters'){
     const v=data.vault,ready=unclaimed(v).length;
@@ -145,7 +148,7 @@ export function setupLibrary(book,api){
       if(order!=='roster')rows.sort((a,b)=>order==='rate'?
         b.wins/(b.appearances||1)-a.wins/(a.appearances||1)||b.appearances-a.appearances:b[order]-a[order]);
       for(const row of rows){
-        const b=row.bird,card=el('button','recordCard');
+        const b=row.bird,card=el('button','fighterRecord');
         card.dataset.fighter=b.key;
         const hint=row.unlocked?'Open Classic ›':requirements(b.key)[0];
         card.title=row.unlocked?'Open '+b.name+' in Classic':requirements(b.key).join(' ');
@@ -174,19 +177,19 @@ export function setupLibrary(book,api){
 
   function notes(){
     screen('tips',tips.length+' field notes');
-    const grid=box('noteGrid');
+    const grid=scrollPanel('noteGrid');
     const names=['Recovery','Training','Adventure','Boss Rush','Classic','Blocking','Bird Coins','Featherpedia','Network play','Tournament'];
     for(const [i,tip] of tips.entries()){
       const bird=['eagle','penguin','pigeon','vulture','falcon','shoebill','pelican','mockingbird','turkey','hummingbird'][i];
       grid.append(box('fieldNote',image('icons/'+bird+'.png'),box('',el('h3','',String(i+1).padStart(2,'0')+'   /   '+names[i]),el('p','',tip))));
     }
-    grid.tabIndex=0;body.append(grid);focus(grid);
+    body.append(grid);focus(grid);
   }
 
   function guide(){
     screen('book','');
     const categories=featherpedia(data,api.badges);
-    const strip=box('pediaTabs'),grid=box('pediaGrid'),detail=box('pediaDetail');
+    const strip=box('pediaTabs'),grid=box('pediaGrid'),detail=scrollPanel('pediaDetail');
     const search=el('input');search.type='search';search.placeholder='Search entries';search.setAttribute('aria-label','Search Featherpedia');
     let category,selected;
     for(const [key,title] of Object.entries({items:'Items',powerups:'Powerups',birds:'Birds',skins:'Skins',maps:'Maps'})){
@@ -263,7 +266,7 @@ export function setupLibrary(book,api){
     const story=id==='movies',entries=story?storyArchive(data):endingArchive(data);
     const unlocked=entries.filter(e=>e.unlocked);
     screen(id,unlocked.length+' / '+entries.length+(story?' scenes':' endings'));
-    const grid=box('archiveGrid');
+    const grid=unlocked.length?box('archiveGrid'):scrollPanel('archiveGrid');
     const help=story?'The Still Sky • Finish or skip a scene in Story Mode to revisit it here.':'Clear a fighter’s Classic route to watch their ending.';
     body.append(el('p','archiveHelp',help),grid);
     for(const [i,e] of entries.entries()){

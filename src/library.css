@@ -9,7 +9,7 @@
   border:2px solid #435f83;border-radius:1em;box-shadow:0 1.2em 5em #000b;color:var(--cream);font:700 clamp(14px,min(1.33vw,2.25dvh),21px) Barlow,sans-serif}
 #vaultHub[open]{display:flex;flex-direction:column}
 #vaultHub::backdrop{background:#03091ce3}
-#vaultHub button:focus-visible,#vaultHub select:focus-visible,#vaultHub input:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+#vaultHub [data-scroll-panel]:focus-visible,#vaultHub button:focus-visible,#vaultHub select:focus-visible,#vaultHub input:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 #vaultHub :is(p,h3,h4){margin:0}
 #vaultHub h4,.soundPlayer>small{font:italic 900 .86em Barlow,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--gold)}
 #vaultHub strong{color:var(--cream)}
@@ -23,7 +23,7 @@
 #libraryBody{flex:1;min-height:0;overflow:auto;padding:1.25em;overscroll-behavior:contain}
 #libraryBody,#libraryBody *{scrollbar-color:#58759e #0b172f;scrollbar-width:thin}
 #libraryBody.show-hub{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.87fr);gap:1.1em}
-.vaultBanner,.vaultLink,.recordCard,.archiveTile,.fieldNote,.soundPlayer,.trackRow,.pediaTile,.pediaDetail,.vaultMovie{
+.vaultBanner,.vaultLink,.fighterRecord,.archiveTile,.fieldNote,.soundPlayer,.trackRow,.pediaTile,.pediaDetail,.vaultMovie{
   background:#121f3b;border-radius:.82em;border:1px solid var(--line);overflow:hidden}
 .vaultBanner{position:relative;isolation:isolate;min-height:25em;display:flex;align-items:end;border-color:var(--tone)}
 .vaultMural,.vaultMural:after{position:absolute;inset:0;z-index:-2}
@@ -39,7 +39,7 @@
 .vaultLink svg{color:var(--tone);width:2.16em;height:2.16em;stroke-width:1.7;flex:none}
 .vaultLink strong,.recordHead strong,.archiveTile strong{display:block;font:400 1.63em/1.07 Bangers,sans-serif;letter-spacing:.04em}
 .vaultLink small,.archiveTile small,.recordHead small,.mapLine small,.trackRow small{display:block;color:var(--muted);font-size:.83em;line-height:1.25;margin-top:.25em}
-#vaultHub button:is(.vaultLink,.recordCard,.archiveTile,.trackRow,.pediaTile):enabled:is(:hover,:focus-visible),
+#vaultHub button:is(.vaultLink,.fighterRecord,.archiveTile,.trackRow,.pediaTile):enabled:is(:hover,:focus-visible),
 #vaultHub button[aria-pressed=true]{border-color:var(--tone);background-color:#253e65;filter:brightness(1.18)}
 .vaultToolbar,.movieActions,.soundControls,.recordHead,.mapLine,.pediaTabs,.recordTags,.pediaMeta,.recordStats,.companionList{display:flex;align-items:center;gap:.7em}
 .vaultToolbar{justify-content:space-between;gap:.8em}
@@ -47,14 +47,16 @@
 #libraryBody.show-fighters,.show-book,.show-movies,.show-endings{display:flex;flex-direction:column;gap:.9em}
 .fighterCards,.archiveGrid,.noteGrid{display:grid;gap:.8em;grid-template-columns:repeat(auto-fill,minmax(min(18em,100%),1fr));align-content:start}
 .fighterCards,.archiveGrid,.pediaGrid,.pediaDetail,.soundList{overflow:auto;padding:.2em .5em .35em .2em;min-height:0}
-.recordCard{display:flex;flex-direction:column;text-align:left;align-items:stretch;justify-content:space-between;background:linear-gradient(140deg,#223b61,#111d37);gap:.74em;padding:.85em}
-.recordCard.cleared{border-color:var(--gold)}
+.fighterCards,.archiveGrid,.pediaGrid{grid-auto-rows:max-content}
+.fighterRecord,.archiveTile{min-height:max-content;min-width:0}
+.fighterRecord{display:flex;flex-direction:column;text-align:left;align-items:stretch;justify-content:space-between;background:linear-gradient(140deg,#223b61,#111d37);gap:.74em;padding:.85em}
+.fighterRecord.cleared{border-color:var(--gold)}
 .recordHead{min-height:4.1em}
 .recordHead img,.recordHead svg{width:4.3em;height:4.3em;object-fit:contain;flex:none}
 .recordHead svg,.pediaTile svg{padding:.8em;color:#96abc6}
 .recordHead small{color:#84e7d4}
-#vaultHub .locked strong,#vaultHub .locked small,.locked{color:#c0cde0}
-.recordCard.locked,.archiveTile:disabled{background:#101a30}
+#vaultHub .locked strong,#vaultHub .locked small,#vaultHub .locked{color:#c0cde0}
+.fighterRecord.locked,.archiveTile:disabled{background:#101a30}
 .recordTags,.pediaMeta{flex-wrap:wrap;font-size:.77em;gap:.4em}
 .recordTags span,.pediaMeta span{background:#081327;border-radius:.45em;color:#a2b4d1;padding:.37em .58em}
 .recordTags span:last-child{color:#dbbdff}
@@ -64,7 +66,7 @@
 .recordStat{display:grid;gap:.1em}
 .recordStat b{color:#fff;font-size:.95em;overflow-wrap:anywhere}
 .recordStat small{font-size:.75em;color:var(--muted)}
-.noteGrid{grid-template-columns:1fr 1fr;grid-auto-rows:1fr}
+.noteGrid{grid-template-columns:1fr 1fr;grid-auto-rows:minmax(max-content,1fr);height:100%;overflow:auto;padding:.2em .45em}
 .fieldNote{padding:1em 1.2em;display:flex;align-items:center;gap:1em;background:linear-gradient(105deg,#1c395a,#101d36)}
 .fieldNote img{width:4.5em;flex:none}
 #vaultHub .fieldNote h3{color:#7decdf;font-size:1.38em;margin-bottom:.25em}
@@ -203,4 +205,9 @@
   .vaultMovie{grid-template-columns:1fr;grid-template-rows:36% 1fr}
   .movieText{padding:.9em;gap:.7em}
   .movieText p{font-size:1em}
+}
+@media(orientation:portrait) and (max-width:740px) and (min-height:760px){
+  .vaultBanner>img{width:100%;height:72%;top:0}
+  .bannerText{height:auto;text-align:center;padding:1em 1em .9em;background:linear-gradient(transparent,#0b142bee 22%)}
+  .bannerText p{min-height:2.6em}
 }
