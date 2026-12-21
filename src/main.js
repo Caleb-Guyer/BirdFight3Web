@@ -43,7 +43,7 @@ const humans=()=>!game?[true,true,true,true]:
     [0,1,2,3].map(i=>game.slots[i]?.cpu===0);
 let mode='normal', state='home', game, renderer, countdown=0, then=0, accumulator=0;
 let held=new Set(), touches=new Map(), taps=[0,0,0,0], messageTimer;
-const guide=$('guide');
+const root=$('game'),guide=$('guide');
 const music=new Audio();
 music.loop=true;
 let victory,resultSong=null,front,returnToFront=false;
@@ -391,7 +391,7 @@ document.addEventListener('fullscreenchange',()=>{
 });
 
 window.addEventListener('keydown',event=>{
-  if($('clawSelect').open||$('cinema')?.open||$('vaultHub').open||$('profiles').open||$('flockPrompt').open||$('dailyPreview').open)return;
+  if(!root.isConnected||$('clawSelect').open||$('cinema')?.open||$('vaultHub').open||$('profiles').open||$('flockPrompt').open||$('dailyPreview').open)return;
   if($('settings').open||$('practice').open||$('records').open||$('studio').open||$('net').open||$('confirmExit').open||$('battleLab').open||guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
   if(code==='F11'&&document.fullscreenEnabled){
@@ -678,13 +678,15 @@ function device(kind,player=0){
 window.addEventListener('keydown',()=>device('keys'),true);
 window.addEventListener('pointerdown',e=>device(e.pointerType==='touch'?'touch':'keys'),true);
 function pollControllers(now){
+  if(!root.isConnected)return;
   requestAnimationFrame(pollControllers);
   if(document.hidden||!document.hasFocus())return;
   const human=humans(),events=pads.poll(now,human);
   options.live();
   if(options.controller(events))return;
   if($('clawSelect').open&&activeDialog()===$('clawSelect')){
-    if(events.some(e=>e.presses.length||e.nav.length))device('pad',events.find(e=>e.presses.length||e.nav.length).player);
+    const input=events.find(e=>e.presses.length||e.nav.length);
+    if(input)device('pad',input.player);
     claws.controllers(events);return;
   }
   for(const {player,edges,nav,freshNav,presses,changed,lost} of events){
