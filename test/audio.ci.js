@@ -36,7 +36,14 @@ export async function checkAudio(page,muted){
 export async function recordEffects(page){
   const pcm=await page.evaluate(async()=>{
     const {Match,ATTACK,SPECIAL}=await import('./src/match.js');
-    const delay=ms=>new Promise(r=>setTimeout(r,ms));
+    // A loaded headless runner can render audio more slowly than wall time.
+    const delay=async ms=>{
+      const until=sfx.context.currentTime+ms/1000,deadline=performance.now()+ms+5000;
+      while(sfx.context.currentTime<until){
+        if(performance.now()>deadline)throw Error('Audio clock stalled');
+        await new Promise(resolve=>setTimeout(resolve,Math.max(5,(until-sfx.context.currentTime)*1000)));
+      }
+    };
     const sink=sfx.context.createMediaStreamDestination();
     sfx.stop();sfx.bus.connect(sink);
     const recorder=new MediaRecorder(sink.stream),chunks=[];
@@ -45,11 +52,12 @@ export async function recordEffects(page){
       recorder.onerror=e=>reject(e.error);
       recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType}));
     });
-    recorder.start();await delay(150);
+    played.length=0;
+    recorder.start();await delay(250);
     // Feed real match ticks through the same mixer as the main game loop.
     for(const [bird,mask,ult,stage,tick,wait] of [
       ['eagle',ATTACK,false,null,1,650],['penguin',ATTACK,false,null,1,650],
-      ['pigeon',SPECIAL,false,null,5,900],['phoenix',SPECIAL,true,null,1,1800],
+      ['pigeon',SPECIAL,false,null,2,900],['phoenix',SPECIAL,true,null,1,1800],
       ['penguin',SPECIAL,true,null,1,1600],['eagle',0,false,'main-ashfall-cathedral',92,1100],
       ['eagle',0,false,'main-signal-spire',90,1000]
     ]){
@@ -57,7 +65,7 @@ export async function recordEffects(page){
       if(ult)g.birds[0].ult=100;
       if(stage)g.ticks=tick-1;
       do{
-        g.step(mask);sfx.play(g.sounds);
+        g.step(g.ticks?0:mask);sfx.play(g.sounds);
         if(g.ticks<tick)await delay(17);
       }while(g.ticks<tick);
       await delay(wait);
@@ -68,8 +76,9 @@ export async function recordEffects(page){
     return Array.from(mixed.getChannelData(0));
   });
   assert.ok(pcm.length>24000*6&&pcm.some(x=>Math.abs(x)>.01),'No signal in recorded game effects');
-  const sequence=await page.evaluate(()=>played.slice(-11));
-  for(const clip of ['rebirth-nova','bigwave','shatter','boom','fighter-ready'])assert.ok(sequence.includes(clip),clip);
+  const sequence=await page.evaluate(()=>played);
+  assert.deepEqual(sequence,['swing-heavy','whoosh','shatter','sizzle','whoosh',
+    'rebirth-nova','bigwave','shatter','hit','boom','fighter-ready']);
   const wav=Buffer.alloc(44+pcm.length*2);
   wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);
   wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);

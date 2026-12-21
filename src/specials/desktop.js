@@ -16255,7 +16255,6 @@ export class Summons {
     let isKill = this.usesHealthDepletionKos() && target.health <= 0 && oldHealth > 0;
     if (isKill && ownerIndex >= 0 && ownerIndex < this.eliminations.length) {
       this.eliminations[ownerIndex]++;
-      this.match.sounds.playZombieFallSfx();
     }
     let hitDir = Math.sign(dx);
     if (hitDir === 0.0) { hitDir = shadow.facingRight ? 1.0 : -1.0; }
@@ -17580,7 +17579,6 @@ export class TurkeySpecials {
       bird.game.damageDealt[bird.playerIndex] += dealt;
       if (other.health <= 0 && oldHealth > 0) {
         bird.game.eliminations[bird.playerIndex]++;
-        bird.game.match.sounds.playZombieFallSfx();
       }
       let dir = Math.sign(dx);
       if (dir === 0.0) {

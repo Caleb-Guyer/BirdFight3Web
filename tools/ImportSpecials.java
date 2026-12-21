@@ -243,6 +243,9 @@ public class ImportSpecials {
         var selector=call.getMethodSelect();
         String method=selector instanceof MemberSelectTree s?s.getIdentifier().toString():selector.toString();
         var args=call.getArguments();
+        // Match.ko owns the fall sound for each fighter, including stamina
+        // KOs from Shadow Court and Harvest Tribunal on this same tick.
+        if(method.equals("playZombieFallSfx"))return "";
         if(method.matches("play\\w*Sfx|playHitSound|emitCombatImpact(WithoutHitstop)?")){
             String world=selector instanceof MemberSelectTree s?x(s.getExpression()):"this";
             // Visual impacts are already handled by the web combat adapter.

@@ -4,6 +4,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {Match,profiles,ATTACK,SPECIAL,AIM_UP,AIM_DOWN,RIGHT,UP} from '../src/match.js';
 import {SoloMatch} from '../src/solo-match.js';
+import {VersusMatch} from '../src/versus-match.js';
+import {prepareRun,fighterSlot,presets} from '../src/battles.js';
 import {scenes} from '../src/episodes.js';
 import {normal} from '../src/combat.js';
 import {block} from '../src/defense.js';
@@ -105,6 +107,23 @@ test('contacts, parries, guard breaks, clanks, jumping and blast-zone KOs are di
   const cues=new SoundCues();
   cues.impact(1,0,7);cues.impact(1,0,8);cues.impact(20,0,23);
   assert.deepEqual(names(cues),['impact-light','impact-medium','impact-heavy','launch-tail']);
+});
+
+test('Shadow Court and Harvest Tribunal play one fall whistle for a stamina KO',()=>{
+  for(const bird of ['mockingbird','turkey']){
+    const stage='main-battlefield',birds=[bird,'eagle'];
+    const slots=birds.map((key,i)=>fighterSlot(key,0,i));
+    const g=new VersusMatch(prepareRun({mode:'battle',slots,stage,teams:false,format:'elimination',
+      rules:presets.find(p=>p.hp)},{birds,stages:[stage],owned:[]},87));
+    const [a,b]=g.birds;
+    a.x=-42;b.x=42;b.percent=b.hp-1;a.ult=100;
+    const sounds=[];
+    for(let t=0;t<210&&g.winner===null;t++){
+      g.step(t?0:SPECIAL);sounds.push(...heard(g));
+    }
+    assert.equal(g.winner,0,bird);
+    assert.equal(sounds.filter(name=>name==='fallwhistle').length,1,bird);
+  }
 });
 
 test('cinematics, bonus objectives and cave rocks use the original screen and collision cues',()=>{
