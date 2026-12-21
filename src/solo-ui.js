@@ -49,7 +49,7 @@ export function setupSolo(api,book){
     root.scrollTop=0;
     if(primary){primary.dataset.default='true';if(focus)primary.focus({preventScroll:true});}
   }
-  function change(next){
+  function change(next,selected){
     api.change(next);mode=next;reading=false;run=null;
     for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.mode===next);
     root.hidden=next==='versus';$('home').classList.toggle('solo',!root.hidden);
@@ -60,7 +60,7 @@ export function setupSolo(api,book){
       hero=run.hero;present();return;
     }
     if(isJourney(mode)||mode==='flock'||mode==='daily'){hub();return;}
-    hero=data[mode].last;
+    hero=next==='classic'&&selected?selected:data[mode].last;
     if(mode==='story'){
       mission=missions.find(m=>m.id===data.story.last)||missions[0];
       hero=data.story.runs[mission.id]?.hero||mission.choices[0];

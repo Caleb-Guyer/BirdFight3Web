@@ -85,7 +85,8 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           node test/studio.ci.js
-            node test/null-rock.ci.js
+          node test/null-rock.ci.js
+          node test/library.ci.js
       - name: Save studio playtest captures
         if: always()
         uses: actions/upload-artifact@v4

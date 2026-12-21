@@ -66,6 +66,18 @@ Open **Save Tools** in the same menu.
 
 Saves are local to this browser. Private browsing may discard them. Use one tab at a time and reload if a different tab changed your save. The original single-player storage keys remain in use until the first profile edit, restore or import. That change copies the complete save into `birdfight3-web.profiles.v1` in one write. Backup history and replay files use IndexedDB. Clearing site data removes all local copies.
 
+## Vault
+
+Choose **Vault** in the top bar. Escape or the controller Back button returns to the previous page.
+
+- **Fighter Records** shows lifetime wins, appearances, win rate, damage dealt, knockouts and arena time for all 23 fighters. Sort by any of those totals, check your skins and Academy and Classic badges, or choose a fighter to open their Classic route. A locked fighter shows its unlock guide.
+- **Featherpedia** covers Bird Coins, all 10 powerups, the 23 fighters and The Null Rock, 50 skins and 21 maps with their 26 layouts. Search by name. Guide entries explain how to unlock content. Discover a bird to see its profile, loadout and drill. Rooster, Vulture and The Null Rock have additional companion field notes.
+- **Tips** collects the 10 original field notes. **Sounds** plays all 28 desktop Vault tracks on repeat with pause, seek, previous, next, music volume, mute and a shortcut to the menu theme. Leaving the player restores the previous game audio.
+- **Movies** revisits completed scenes from The Still Sky. **Classic Endings** opens an illustrated ending after you earn its fighter’s Classic badge. These galleries leave your campaign checkpoints untouched.
+- **Challenges**, **Match Records**, **Replays** and **Bird Coin Shop** open the corresponding rewards, history, recordings and store pages.
+
+Lifetime totals begin with version 0.22 and stay with the active profile, including in backups and exports. Earlier saves retain their unlocks, drill badges and Classic clears. Recent results alone cannot reconstruct lifetime totals. Each eligible completed fight counts every participating slot, including CPUs and mirror picks. One fighter gets the win. Story, Adventure, Episodes, Flock Run, training, replay playback, simulated results and abandoned fights do not add to the totals.
+
 ## Shop, skins and achievements
 
 Choose **Shop** beside the coin in the top bar. The trophy shows how many rewards are waiting. Win a two-player Versus match for 60 Bird Coins. Solo combat rounds, campaign milestones, challenges and claimed achievements also pay coins.

@@ -1,3 +1,4 @@
+import {validRecords} from './fighter-records.js';
 import {awards,skins} from './reward-catalog.js';
 import {chapterCount,complete} from './adventure.js';
 import {birds} from './catalog.js';
@@ -36,7 +37,7 @@ export const packs=[
   pack('Ascendant',5700,3,{bird:1,epic:10,legendary:10,classic:6,stage:8},[[600,10],[900,6],[100,12]],'NOVA_PHOENIX','#ffce44')
 ];
 export function newVault(){
-  return {version:3,...newCollection(),owned:skins.filter(s=>s.starter).map(s=>s.key),gear:[{},{}],counts:awards.map(()=>0),claimed:[],
+  return {version:3,fighters:{},...newCollection(),owned:skins.filter(s=>s.starter).map(s=>s.key),gear:[{},{}],counts:awards.map(()=>0),claimed:[],
     spent:0,opened:0,trials:0,cups:0,runs:{}};
 }
 const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e11;
@@ -61,6 +62,7 @@ export function upgradeVault(v){
 export function validVault(v,version=3){
   const goal=i=>version===1&&previousGoals[i]||awards[i].goal;
   if(v?.version!==version||version===3&&!validCollection(v)||![v.spent,v.opened,v.trials,v.cups].every(valid)||!obj(v.runs))return false;
+  if(v.fighters!==undefined&&!validRecords(v.fighters))return false;
   if(!Array.isArray(v.owned)||!v.owned.every(key=>byKey.has(key))||new Set(v.owned).size!==v.owned.length)return false;
   if(!Array.isArray(v.gear)||v.gear.length!==2||!v.gear.every(m=>obj(m)&&Object.entries(m).every(
     ([bird,key])=>v.owned.includes(key)&&byKey.get(key).bird===bird)))return false;

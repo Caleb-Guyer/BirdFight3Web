@@ -1,0 +1,206 @@
+/* Collection and lifetime records */
+#openVault{color:#fff2ad;border-color:#987341;background:#423322;gap:.32em;white-space:nowrap}
+#openVault:hover{background:#63482c}
+#openVault svg{color:var(--gold)}
+#utilities{gap:.32vw}
+#utilities .tool{padding-inline:.4em;min-width:2.46em}
+#vaultHub{--line:#394f71;--panel:#142545;--tone:#7ccaff;--muted:#b6cbe7;width:min(96vw,1400px);max-width:96vw;
+  height:min(93dvh,930px);max-height:96dvh;overflow:hidden;padding:0;background:radial-gradient(ellipse at top left,#223d68,transparent 78%),#0b1429;
+  border:2px solid #435f83;border-radius:1em;box-shadow:0 1.2em 5em #000b;color:var(--cream);font:700 clamp(14px,min(1.33vw,2.25dvh),21px) Barlow,sans-serif}
+#vaultHub[open]{display:flex;flex-direction:column}
+#vaultHub::backdrop{background:#03091ce3}
+#vaultHub button:focus-visible,#vaultHub select:focus-visible,#vaultHub input:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+#vaultHub :is(p,h3,h4){margin:0}
+#vaultHub h4,.soundPlayer>small{font:italic 900 .86em Barlow,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--gold)}
+#vaultHub strong{color:var(--cream)}
+#vaultHub select,#vaultHub input[type=search]{min-width:0;max-width:100%;padding:.66em .9em;border-radius:.5em;
+  font:inherit;color:var(--cream);background:#101a33;border:1px solid #4f6893}
+.libraryHead{flex:none;padding:.75em 1.2em;display:flex;gap:.8em;align-items:center;background:#08142bdb;border-bottom:1px solid #476181}
+.libraryHead h2{font-size:2.4em;transform:none;margin:0;line-height:1.1}
+.libraryHead .tool{font-size:.92em}
+#vaultBack svg{transform:rotate(180deg)}
+#vaultCount{margin-left:auto;font:italic 900 .86em Barlow,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:right}
+#libraryBody{flex:1;min-height:0;overflow:auto;padding:1.25em;overscroll-behavior:contain}
+#libraryBody,#libraryBody *{scrollbar-color:#58759e #0b172f;scrollbar-width:thin}
+#libraryBody.show-hub{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.87fr);gap:1.1em}
+.vaultBanner,.vaultLink,.recordCard,.archiveTile,.fieldNote,.soundPlayer,.trackRow,.pediaTile,.pediaDetail,.vaultMovie{
+  background:#121f3b;border-radius:.82em;border:1px solid var(--line);overflow:hidden}
+.vaultBanner{position:relative;isolation:isolate;min-height:25em;display:flex;align-items:end;border-color:var(--tone)}
+.vaultMural,.vaultMural:after{position:absolute;inset:0;z-index:-2}
+.vaultMural{background:center/cover;filter:saturate(1.2)}
+.vaultMural:after{content:"";background:radial-gradient(#10172d44 1.1px,transparent 1.5px) 0 0 / 7px 7px,linear-gradient(170deg,#1028520a 10%,#13294722 55%,#0a142c 82%)}
+.vaultBanner>img{position:absolute;left:0;top:2%;width:100%;height:73%;object-fit:contain;z-index:-1;filter:drop-shadow(0 9px 0 #1014286b)}
+.bannerText{padding:1.2em 1.35em 1.5em;background:linear-gradient(transparent,#0b142bea 21%);width:100%}
+#vaultHub .bannerText h3{color:var(--tone);font-size:2.55em;line-height:1.05;letter-spacing:.03em;margin:.24em 0}
+.bannerText p{min-height:4.2em}
+.vaultLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(4.9em,1fr));gap:.75em}
+.vaultLink{--glow:color-mix(in srgb,var(--tone) 19%,#0b1429);text-align:left;padding:.8em 1em;justify-content:flex-start;gap:.92em;
+  border-left:.35em solid var(--tone);background:linear-gradient(115deg,var(--glow),#101d39 84%);box-shadow:0 .22em #071126}
+.vaultLink svg{color:var(--tone);width:2.16em;height:2.16em;stroke-width:1.7;flex:none}
+.vaultLink strong,.recordHead strong,.archiveTile strong{display:block;font:400 1.63em/1.07 Bangers,sans-serif;letter-spacing:.04em}
+.vaultLink small,.archiveTile small,.recordHead small,.mapLine small,.trackRow small{display:block;color:var(--muted);font-size:.83em;line-height:1.25;margin-top:.25em}
+#vaultHub button:is(.vaultLink,.recordCard,.archiveTile,.trackRow,.pediaTile):enabled:is(:hover,:focus-visible),
+#vaultHub button[aria-pressed=true]{border-color:var(--tone);background-color:#253e65;filter:brightness(1.18)}
+.vaultToolbar,.movieActions,.soundControls,.recordHead,.mapLine,.pediaTabs,.recordTags,.pediaMeta,.recordStats,.companionList{display:flex;align-items:center;gap:.7em}
+.vaultToolbar{justify-content:space-between;gap:.8em}
+.vaultToolbar p,.archiveHelp{font-size:.95em}
+#libraryBody.show-fighters,.show-book,.show-movies,.show-endings{display:flex;flex-direction:column;gap:.9em}
+.fighterCards,.archiveGrid,.noteGrid{display:grid;gap:.8em;grid-template-columns:repeat(auto-fill,minmax(min(18em,100%),1fr));align-content:start}
+.fighterCards,.archiveGrid,.pediaGrid,.pediaDetail,.soundList{overflow:auto;padding:.2em .5em .35em .2em;min-height:0}
+.recordCard{display:flex;flex-direction:column;text-align:left;align-items:stretch;justify-content:space-between;background:linear-gradient(140deg,#223b61,#111d37);gap:.74em;padding:.85em}
+.recordCard.cleared{border-color:var(--gold)}
+.recordHead{min-height:4.1em}
+.recordHead img,.recordHead svg{width:4.3em;height:4.3em;object-fit:contain;flex:none}
+.recordHead svg,.pediaTile svg{padding:.8em;color:#96abc6}
+.recordHead small{color:#84e7d4}
+#vaultHub .locked strong,#vaultHub .locked small,.locked{color:#c0cde0}
+.recordCard.locked,.archiveTile:disabled{background:#101a30}
+.recordTags,.pediaMeta{flex-wrap:wrap;font-size:.77em;gap:.4em}
+.recordTags span,.pediaMeta span{background:#081327;border-radius:.45em;color:#a2b4d1;padding:.37em .58em}
+.recordTags span:last-child{color:#dbbdff}
+.recordTags .clear,.trackRow[aria-pressed=true] i{color:var(--gold)}
+#vaultHub .drilled{color:#75eed1}
+.recordStats{justify-content:space-between;flex-wrap:wrap;padding-top:.65em;border-top:1px solid var(--line);gap:.38em}
+.recordStat{display:grid;gap:.1em}
+.recordStat b{color:#fff;font-size:.95em;overflow-wrap:anywhere}
+.recordStat small{font-size:.75em;color:var(--muted)}
+.noteGrid{grid-template-columns:1fr 1fr;grid-auto-rows:1fr}
+.fieldNote{padding:1em 1.2em;display:flex;align-items:center;gap:1em;background:linear-gradient(105deg,#1c395a,#101d36)}
+.fieldNote img{width:4.5em;flex:none}
+#vaultHub .fieldNote h3{color:#7decdf;font-size:1.38em;margin-bottom:.25em}
+.fieldNote p{font-size:.95em}
+.pediaTabs{gap:.35em;flex-wrap:wrap}
+.pediaTabs button{font:italic 900 1em Barlow,sans-serif;color:#d0def0;text-transform:uppercase;flex:1;
+  padding:.62em .4em;border-radius:.5em;background:#0c1932;border:1px solid var(--line)}
+#vaultHub .pediaTabs [aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:#ffd94d;filter:none}
+.pediaSpread{display:flex;gap:1em;flex:1;min-height:0}
+.pediaList{display:flex;flex-direction:column;gap:.65em;flex:1;min-width:0}
+.pediaGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(7.6em,100%),1fr));gap:.58em;align-content:start}
+.pediaTile{padding:.45em;min-height:7.8em;flex-direction:column;text-align:center;gap:.32em;justify-content:flex-start}
+.pediaTile span{font-size:.86em;line-height:1.1;display:flex;align-items:center;flex:1}
+.pediaTile:is(:hover,[aria-pressed=true]){color:white}
+.pediaTile img,.pediaTile svg{height:4.55em;width:100%;object-fit:contain}
+.pediaTile img{border-radius:.42em}
+.pediaTile svg,.mapLine svg{stroke-width:1.65}
+.pediaDetail{flex:0 0 46%;min-width:0;background:#0a152be0;padding:1.12em 1.28em}
+.pediaDetail>*+*{margin-top:.78em!important}
+.pediaDetail h3{font-size:2em}
+.pediaMeta{font-size:.84em}
+.pediaArt{height:clamp(9em,24dvh,16em);display:grid;place-items:center;overflow:hidden;border-radius:.64em;background:radial-gradient(#284468,#132547 65%) center/cover}
+.pediaArt>img,.pediaArt canvas{height:100%;width:100%;min-height:0;object-fit:contain}
+.pediaArt.arenaArt{height:auto;aspect-ratio:16/9}
+.pediaArt.arenaArt img{object-fit:cover}
+.pediaArt svg{width:6em;height:6em}
+#vaultHub .pediaText p{margin-top:.22em;font-size:.97em}
+.mapLine img,.mapLine svg{width:5.4em;height:3.2em;flex:none;object-fit:cover;border-radius:.38em}
+.mapLine small{font-size:.9em}
+.companionList{flex-wrap:wrap}
+.companionList button{background:var(--panel);border-radius:.6em;flex-direction:column;flex:1;min-width:6em;padding:.5em;gap:.3em;font-size:.88em}
+.companionList canvas{width:100%;max-width:7em}
+.soundRoom{height:100%;display:grid;grid-template-columns:minmax(0, .88fr) minmax(0,1.26fr);gap:1.3em}
+.soundPlayer{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:.8em;text-align:center;padding:1.25em 1.55em;
+  background:linear-gradient(140deg,#312548,#14203e 68%,#0b172b);border-color:#72578b}
+.soundPlayer h3{font-size:2em;line-height:1}
+.soundPlayer input{min-width:0;accent-color:var(--gold);width:100%;cursor:pointer}
+.soundTime{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.8em}
+.soundControls{justify-content:center;gap:.6em}
+.soundControls button{white-space:nowrap;padding:.6em .75em;font-size:.94em}
+.soundControls a{color:var(--muted);font-size:.88em}
+.soundArt{flex:1;min-height:5em;position:relative;isolation:isolate;background:center/cover;overflow:hidden;display:grid;place-items:center;
+  border-radius:.64em;container-type:size}
+.soundArt:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#1422523d,#15062e8a);z-index:-1}
+.soundVinyl{width:min(77cqw,84cqh);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:2px solid #49547d;
+  background:radial-gradient(circle,#fa934c 0 26%,#090e22 26% 31%,transparent 32%),conic-gradient(#0000,#b6ceef29,#0000,#0000,#b6ceef29,#0000),repeating-radial-gradient(#0d1223 0 2px,#161e38 3px 4px);
+  box-shadow:0 .5em 1.7em #090d24a6;animation:recordTurn 10s linear infinite;animation-play-state:paused}
+.spinning .soundVinyl{animation-play-state:running}
+.soundVinyl svg{width:18%;height:18%;stroke:#11162b}
+@keyframes recordTurn{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.soundVinyl{animation:none}}
+.soundList{display:flex;flex-direction:column;gap:.52em}
+.trackRow,.archiveTile{text-align:left;justify-content:flex-start;flex:none;gap:.86em;padding:.56em .83em}
+.trackRow img{height:3.2em;width:5.2em;border-radius:.32em;object-fit:cover}
+.trackRow i{margin-left:auto;color:#abc2e5}
+.trackRow b{color:#93b2de;font-variant-numeric:tabular-nums}
+.trackRow small{font-size:.88em}
+#vaultHub .trackRow[aria-pressed=true]{background:#3b2e2d;border-color:#ff994d}
+.archiveTile img,.archiveTile svg{width:5.4em;height:4em;border-radius:.5em;object-fit:cover;flex:none}
+.archiveTile svg{padding:1em;color:#7188ad}
+.archiveTile strong{font-size:1.17em;margin-top:.15em;line-height:1.25}
+.archiveTile:disabled{opacity:.76;cursor:default}
+.vaultMovie{display:grid;grid-template-columns:1.5fr 1fr;height:100%}
+.vaultMovie>img{object-fit:contain;width:100%;height:100%;min-height:0;background:#030b19}
+.movieText{min-height:0;display:flex;flex-direction:column;gap:1.1em;padding:1.45em}
+.movieText p{white-space:pre-wrap;overflow:auto;font-size:1.1em}
+.movieActions{margin-top:auto;justify-content:end}
+@media(orientation:landscape){
+  #home header{padding-inline:1.55vw}
+  #utilities .tool{font-size:min(1.16vw,2.08dvh,23px)}
+}
+@media(max-width:1020px) and (orientation:landscape){
+  #utilities #openVault svg,#shop span{display:none}
+  #utilities .tool{font-size:min(1.34vw,2.68dvh)}
+}
+@media(max-height:630px) and (orientation:landscape){
+  #vaultHub{font-size:clamp(12px,2.55dvh,15px)}
+  #libraryBody{padding:.7em}
+  .libraryHead{padding:.45em .9em}
+  .libraryHead h2{font-size:1.86em}
+  .vaultBanner{min-height:20em}
+  .vaultLinks{gap:.44em;grid-template-rows:repeat(5,minmax(3.75em,1fr))}
+  .vaultLink{padding:.45em .6em;gap:.6em}
+  .vaultLink strong{font-size:1.29em}
+  .vaultLink svg{width:1.65em;height:1.65em}
+  .vaultLink small{font-size:.79em}
+  .soundPlayer{padding:.75em;gap:.4em;overflow:auto;justify-content:flex-start}
+  .soundArt{min-height:3.8em}
+  .soundControls button{font-size:.84em}
+  .soundPlayer h3{font-size:1.55em}
+  .movieText{padding:.8em;gap:.58em}
+}
+@media(orientation:portrait){
+  #utilities{gap:.7vw}
+  #utilities .tool{font-size:clamp(9px,2.72vw,18px);padding-inline:.29em;min-width:2.28em}
+  #utilities #openVault svg,#shop span{display:none}
+}
+@media(max-width:740px) and (orientation:portrait),(max-width:660px){
+  #vaultHub{width:97vw;max-width:97vw;height:96dvh;border-radius:.75em}
+  .libraryHead{padding:.62em .74em;gap:.5em}
+  .libraryHead h2{font-size:1.7em}
+  #vaultCount{font-size:.75em;letter-spacing:0}
+  #libraryBody{padding:.72em}
+  #libraryBody.show-hub{grid-template-columns:1fr;grid-template-rows:minmax(10em,1fr) auto;gap:.7em}
+  .vaultBanner{min-height:0}
+  .vaultBanner>img{height:95%;width:40%}
+  .bannerText{padding:.6em .7em .7em 39%;background:linear-gradient(95deg,transparent,#0c1734eb 46%);height:100%;display:flex;flex-direction:column;justify-content:center}
+  #vaultHub .bannerText h3{font-size:1.8em}
+  .bannerText p{min-height:0;font-size:.88em}
+  .vaultLinks{gap:.5em;grid-template-rows:repeat(5,minmax(5.1em,1fr))}
+  .vaultLink{padding:.68em .54em;gap:.5em;border-left-width:.21em}
+  .vaultLink svg{width:1.54em;height:1.54em}
+  .vaultLink strong{font-size:1.24em}
+  .vaultLink small{font-size:.74em}
+  .vaultToolbar{flex-wrap:wrap}
+  .noteGrid{grid-template-columns:1fr}
+  .fieldNote{padding:.72em .85em;gap:.75em}
+  .fieldNote img{width:3.4em}
+  .pediaTabs{gap:.25em}
+  .pediaTabs button{font-size:.78em;padding:.75em .3em}
+  .pediaSpread{flex-direction:column;gap:.6em}
+  .pediaList{flex:none;max-height:32%;min-height:0;gap:.42em}
+  .pediaGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.38em}
+  .pediaTile{min-height:5em;padding:.36em .28em;gap:.12em}
+  .pediaTile img,.pediaTile svg{height:3em;padding:0}
+  .pediaTile span{font-size:.76em}
+  .pediaDetail{flex:1;padding:.85em}
+  .pediaArt{height:10em}
+  .soundRoom{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(18em,auto) minmax(10em,1fr);gap:.5em}
+  .soundPlayer{padding:.87em 1em;gap:.48em}
+  .soundPlayer h3{font-size:1.5em}
+  .soundArt{min-height:5.1em;max-height:14dvh}
+  .soundControls button{font-size:.86em}
+  .trackRow{gap:.52em;padding:.56em}
+  .trackRow img{width:3.6em;height:2.5em}
+  .vaultMovie{grid-template-columns:1fr;grid-template-rows:36% 1fr}
+  .movieText{padding:.9em;gap:.7em}
+  .movieText p{font-size:1em}
+}

@@ -1,3 +1,4 @@
+import {recordFighters} from './fighter-records.js';
 import {story,classic,rush,swift,heavy,scenes,prologue,epilogue} from './episodes.js';
 import {isJourney,journeys,routePages,newRoutes,validRoutes,beginRoute,resolveRoute,turnRoute} from './adventure.js';
 import {newVault,upgradeVault,validVault,reconcile,buy,claim,equip,awards,earned} from './rewards.js';
@@ -53,15 +54,21 @@ export function pages(run){
   });
 }
 const fresh=()=>({version:1,coins:0,vault:newVault(),versus:newBattles(),adventure:newRoutes('adventure'),episodes:newRoutes('episodes'),
-  story:{cleared:[],recruits:[],runs:{},level:'normal',last:'dead_air'},
+  story:{seen:[],cleared:[],recruits:[],runs:{},level:'normal',last:'dead_air'},
   classic:{runs:{},records:{},last:'pigeon'},rush:{runs:{},records:{},last:'eagle'},flock:newFlock(),daily:newDaily()});
 const address=r=>r.mode==='story'?missions[r.index].id:r.hero;
 const bounded=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
+export function storySceneId(part,index){
+  if(part==='pre'||part==='post')return missions[index][part+'SceneId'];
+  return part==='after'?'s81_beyond_the_map':part;
+}
+const storyIds=new Set(['opening','epilogue','credits',...Object.keys(scenes)]);
 function verify(d){
   if(d?.version!==1||!bounded(d.coins,1e10)||!levels.includes(d.story.level))return false;
   if(!validVault(d.vault)||!validBattles(d.versus,d.vault)||!validRoutes('adventure',d.adventure,d.vault)||
     !validRoutes('episodes',d.episodes,d.vault)||!validDeveloper(d))return false;
   const s=d.story;
+  if(!Array.isArray(s.seen)||s.seen.length!==new Set(s.seen).size||s.seen.some(id=>!storyIds.has(id)))return false;
   if(!byId.has(s.last)||!Array.isArray(s.cleared)||!Array.isArray(s.recruits)||
       s.cleared.some((id,i)=>missions[i]?.id!==id)||s.recruits.some(x=>!Object.hasOwn(classic,x)))return false;
   for(const mode of modes){
@@ -107,6 +114,8 @@ export class Journal{
         if(d.vault===undefined)d.vault=newVault();
         // Daily Dynasty occupied slot 24 on the old desktop. Append it on
         // the web so Route Pioneer and all previously paid claims keep their IDs.
+        if(d.vault.fighters===undefined)d.vault.fighters={};
+        if(d.story.seen===undefined)d.story.seen=[];
         if(d.daily===undefined&&Array.isArray(d.vault.counts)&&d.vault.counts.length===35)d.vault.counts.push(0);
         if([1,2].includes(d.vault.version))upgradeVault(d.vault);
         for(const mode of ['adventure','episodes'])if(d[mode]===undefined)d[mode]=newRoutes(mode);
@@ -206,6 +215,7 @@ export class Journal{
     }
     if(finished){
       match.accounted=true;
+      changed=recordFighters(this.data.vault,match)||changed;
       if(match.humanWin??(match.winner===0||!match.solo&&match.mode==='local')){
         const winner=match.birds[match.winner],stage=match.arena.data.base;
         if(!match.escape&&!match.duel&&!match.job){
@@ -293,6 +303,10 @@ export class Journal{
   advanceScene(r){
     if(r.replay)return;
     if(isJourney(r.mode)){turnRoute(this.data,r);this.save();return;}
+    if(r.mode==='story'){
+      const id=storySceneId(r.part,r.index);
+      if(storyIds.has(id)&&!this.data.story.seen.includes(id))this.data.story.seen.push(id);
+    }
     const next={opening:'pre',pre:'fight',post:r.index===missions.length-1?'escape':null,epilogue:'credits',credits:'after'};
     if(next[r.part]){this.setPart(r,next[r.part]);return;}
     if(r.part==='ending'){this.finishRoute(r);return;}

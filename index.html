@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="src/flock.css">
   <link rel="stylesheet" href="src/daily.css">
   <link rel="stylesheet" href="src/profiles.css">
+  <link rel="stylesheet" href="src/library.css">
 </head>
 <body>
 <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -66,6 +67,7 @@
         <button data-mode="daily" aria-pressed="false" title="Daily Challenge">Daily</button>
       </nav>
       <nav id="utilities" aria-label="Rewards and settings">
+        <button class="tool" id="openVault" aria-label="Vault" title="Vault" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#bookIcon"/></svg>Vault</button>
         <button class="tool" id="shop" aria-haspopup="dialog"><img src="assets/vault/coin.png" alt=""><span>Shop</span><b id="wallet">0</b></button>
         <button class="tool" id="achievements" title="Achievements" aria-label="Achievements" aria-haspopup="dialog"><svg><use href="#cupIcon"/></svg><b id="pending" hidden></b></button>
         <button class="tool settingsButton" id="openSettings" title="Settings" aria-label="Settings" aria-haspopup="dialog"><svg><use href="#gear"/></svg></button>
@@ -324,6 +326,16 @@
     <ul id="unlockWays"></ul>
     <form method="dialog"><button id="unlockBack" autofocus class="primary">Back</button></form>
   </dialog>
+  <dialog id="vaultHub" aria-labelledby="vaultTitle">
+    <div class="libraryHead">
+      <button class="tool" id="vaultBack" aria-label="Back to Vault"><svg aria-hidden="true"><use href="#next"/></svg></button>
+      <h2 id="vaultTitle">Vault</h2>
+      <span id="vaultCount"></span>
+      <button class="tool" id="closeVault" aria-label="Close Vault"><svg aria-hidden="true"><use href="#x"/></svg></button>
+    </div>
+    <div id="libraryBody"></div>
+  </dialog>
+
   <dialog id="vault" aria-label="Shop and rewards">
     <div class="vaultHead">
       <nav aria-label="Collection" id="vaultTabs">

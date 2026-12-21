@@ -12,6 +12,8 @@ The 50 alternate costumes and 35 achievement icons in the shop are offscreen ren
 
 The 19 stage tracks are public-domain or CC0 music from the desktop soundtrack, including “Strength of the Titans” on Battlefield. The web edition uses the 22 original procedural WAV effects and the sound mixing routines from the desktop game. See the [desktop audio credits](https://github.com/Caleb-Guyer/BirdFight3/blob/26bbc033b8767460fc8e57ee2d82eae0b021a43e/CREDITS-AUDIO.md).
 
+The Vault uses the desktop game's original field notes, Featherpedia profiles, companions and 28-track soundtrack, including the Central Hub menu theme. The [desktop audio credits](https://github.com/Caleb-Guyer/BirdFight3/blob/26bbc033b8767460fc8e57ee2d82eae0b021a43e/CREDITS-AUDIO.md) list the music sources.
+
 Online play includes [PeerJS 1.5.5](https://github.com/peers/peerjs/releases/tag/v1.5.5), bundled locally from the published npm package. See the [library and dependency licenses](src/vendor/peerjs-LICENSES.txt).
 
 [Bangers](assets/fonts/bangers-OFL.txt) and [Barlow](assets/fonts/barlow-OFL.txt) are bundled under the SIL Open Font License. Font files are from the [Google Fonts repository](https://github.com/google/fonts).

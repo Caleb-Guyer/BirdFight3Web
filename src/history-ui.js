@@ -112,15 +112,21 @@ export function setupHistory(hooks){
     body.scrollTop=pos;
   }
   for(const id of sections)$(id).onclick=()=>{section=id;selected=confirming=null;render();};
-  $('openHistory').onclick=async()=>{
-    section='recent';selected=confirming=null;dialog.showModal();
+  $('openHistory').onclick=()=>show();
+  async function show(tab='recent'){
+    section=tab;selected=confirming=null;dialog.showModal();
     await library.refresh();render();
-  };
+  }
   $('exitHistory').onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>ticket++);
   $('watch').onclick=()=>watch($('watch').dataset.id,$('watch'));
   let recording;
   return {
+    show,
+    async counts(){
+      await library.refresh();
+      return {history:(profiles.managed?profiles.active.history:library.history).length,replays:library.replays.length};
+    },
     start(game){
       recording=game.training||game.flockRun?null:new Recording(game);
       $('watch').hidden=true;$('watch').dataset.id='';

@@ -212,7 +212,7 @@ export function setupTraining(book,storage,hooks){
       if(active.lesson)$('stats').textContent=hint(active.lesson);
     }
   }
-  return {update,pause,refreshInputs,
+  return {update,pause,refreshInputs,badges,
     restart(){active.reset(true);finishAt=0;hooks.reset();hooks.resume();},
     leave(){active=null;show();},
     key(event){

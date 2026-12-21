@@ -1,3 +1,4 @@
+import {setupLibrary} from './library.js';
 import {EffectPlayer} from './audio/player.js';
 import {fighterImages} from './art/images.js';
 import { setupTraining } from './training-ui.js';
@@ -42,7 +43,7 @@ let held=new Set(), touches=new Map(), taps=[0,0,0,0], messageTimer;
 const guide=$('guide');
 const music=new Audio();
 music.loop=true;
-let sceneSong=null,previewTimer;
+let sceneSong=null,previewTimer,librarySong;
 const sample=new Audio();
 const effects=new EffectPlayer();
 for(const event of ['pointerdown','keydown','touchend','click']){
@@ -60,7 +61,7 @@ function sound(kind){
 function audioState() {
   const result=state==='over'&&game.solo;
   music.loop=!result;
-  const song=result?(game.winner===0?'music-victory.mp3':'music-defeat.wav'):state==='play'?(game.solo?game.plan.song||game.arena.data.song:game.arena.data.song):
+  const song=librarySong!==undefined?librarySong:result?(game.winner===0?'music-victory.mp3':'music-defeat.wav'):state==='play'?(game.solo?game.plan.song||game.arena.data.song:game.arena.data.song):
     state==='solo'?sceneSong:null;
   const {muted}=settings;
   music.volume=sample.volume=.27*settings.music/100;
@@ -148,7 +149,7 @@ function frame(now) {
   frameHandle=requestAnimationFrame(frame);
 }
 function start() {
-  if(state!=='home'||!renderer||$('profiles').open||$('settings').open||$('practice').open||$('records').open||$('net').open||$('pick').open||$('battleLab').open||!playable(selection.pair,selection.stage))return;
+  if(state!=='home'||!renderer||$('vaultHub').open||$('profiles').open||$('settings').open||$('practice').open||$('records').open||$('net').open||$('pick').open||$('battleLab').open||!playable(selection.pair,selection.stage))return;
   if(guide.open)guide.close();
   const rules=rulesFor(book.data.versus);
   if(rules.wins>1&&book.data.versus.runs.battle){lab.open('battle');return;}
@@ -367,7 +368,7 @@ document.addEventListener('fullscreenchange',()=>{
 });
 
 window.addEventListener('keydown',event=>{
-  if($('profiles').open||$('flockPrompt').open||$('dailyPreview').open)return;
+  if($('vaultHub').open||$('profiles').open||$('flockPrompt').open||$('dailyPreview').open)return;
   if($('settings').open||$('practice').open||$('records').open||$('studio').open||$('net').open||$('confirmExit').open||$('battleLab').open||guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
   if(code==='F11'&&document.fullscreenEnabled){
@@ -519,7 +520,7 @@ const solo=setupSolo({
       fighterImages(outfits,fetchArt)
     ]);
     if(generation!==id||state!=='solo')return;
-    if($('vault').open){solo.present();return;}
+    if($('vault').open||$('vaultHub').open){solo.present();return;}
     if(guide.open)guide.close();
     game=next;
     renderer=new Renderer($('arena'),{art,island,outfits,names:next.birds.map(b=>b.title)});
@@ -534,6 +535,17 @@ const vault=setupVault(book,{
     else if(state==='solo')solo.refresh();
   },
   sound
+});
+setupLibrary(book,{
+  history:historyUI,shop:vault,badges:training.badges.done,music,settings,sound,
+  classic(key){solo.change('classic',key);},
+  mode:()=>solo.mode,
+  track(song){librarySong=song;audioState();},
+  volume(value){
+    if(value===undefined)settings.muted=!settings.muted;
+    else{settings.music=value;if(value)settings.muted=false;}
+    prefs.save();audioState();
+  }
 });
 const lab=setupBattles(book,{
   click:()=>sound('click'),cpu:()=>cpuLevel,
