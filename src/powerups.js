@@ -1,4 +1,4 @@
-import {profiles,UP} from './match.js';
+import {profiles} from './match.js';
 const buffs=['Speed','Rage','Shrink','Neon','Thermal','Vine','Overcharge','Titan'];
 
 // Versus and the Daily Challenge share item effects and neutral crows.
@@ -30,12 +30,6 @@ export function takeItem(game,b,kind){
 export function tickBuffs(game){
   for(const b of game.birds)if(!b.respawn){
     for(const k of buffs)if(b.buffs[k]&&!--b.buffs[k])applyBuffs(game,b);
-  }
-}
-export function useVine(game,b,mask){
-  if(b.buffs.Vine&&!b.floor&&!b.stun&&!b.held&&(mask&UP)&&!(b.last&UP)){
-    b.buffs.Vine=0;b.vy=-23;b.vx=b.facing*17;b.canRise=b.double=true;
-    game.emit('lift',b);
   }
 }
 export function tickCrows(game){

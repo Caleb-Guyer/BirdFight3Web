@@ -18,7 +18,6 @@ import { birds } from './catalog.js';
 import { Journal } from './progress.js';
 import { setupVault } from './vault.js';
 import { byKey,look,imageFor } from './rewards.js';
-import { battlefield } from './arena.js';
 
 const $ = id=>document.getElementById(id);
 let storage;
@@ -434,7 +433,7 @@ async function load(){
   const fight=$('fight'),title=fight.querySelector('span');
   fight.disabled=true;title.textContent='Loading…';renderer=null;
   try{
-    const images=await versusImages(pair.map(b=>b.key),outfits,stage.key);
+    const images=await versusImages(pair.map(b=>b.key),outfits);
     if(ticket!==generation)return;
     renderer=new Renderer($('arena'),images);
     title.textContent='Fight!';fight.onclick=start;
@@ -447,7 +446,7 @@ async function load(){
   if(ticket>1&&!guide.open&&!$('pick').open&&document.activeElement?.matches('.seat,#stage,body'))
     fight.focus({preventScroll:true});
 }
-async function versusImages(keys,outfits,stage){
+async function versusImages(keys,outfits){
   const pending=new Map();
   function image(path){
     if(!pending.has(path)){
@@ -461,7 +460,6 @@ async function versusImages(keys,outfits,stage){
   await Promise.all([
     fighterImages(outfits,image).then(art=>images.art=art),
     ...keys.map(async (key,i)=>images[i+'hero']=await image(imageFor(outfits[i],key,'heroes'))),
-    image(stage===battlefield?'island.png':'stages/'+stage+'.jpg').then(img=>images.island=img),
     document.fonts.ready
   ]);
   return images;
@@ -471,7 +469,7 @@ function leaveMatch(){
   state='solo';renderer=null;game=null;clearInput();audioState();
 }
 function matchImages(next){
-  return versusImages(next.keys,next.slots.map(s=>byKey.get(s.skin)||null),next.arena.key);
+  return versusImages(next.keys,next.slots.map(s=>byKey.get(s.skin)||null));
 }
 const training=setupTraining(book,storage,{
   inputs:()=>movePrompts(settings,0,inputKind),
@@ -514,7 +512,7 @@ const solo=setupSolo({
       await img.decode();return img;
     };
     const [island,art]=await Promise.all([
-      fetchArt(next.arena.classic?'island.png':'stages/'+next.arena.key+'.jpg'),
+      next.escape?fetchArt('stages/main-cave.jpg'):null,
       fighterImages(outfits,fetchArt)
     ]);
     if(generation!==id||state!=='solo')return;

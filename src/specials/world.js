@@ -140,10 +140,7 @@ class World extends S.Summons {
   rescueClassicRoosterChick(){return false;} // Classic's web course tracks the four command inputs.
   usesHealthDepletionKos(){return !!this.match.birds[0].hp;}
   hitFrostbiteSnowbankWithIce(x,y,r,dir,ultimate){
-    for(const bank of this.arena.banks)if(bank.hp>0&&Math.abs(x-3000-bank.x)<bank.w/2+r&&Math.abs(y-this.origin+bank.h/2)<bank.h/2+r){
-      bank.hp=Math.max(0,bank.hp-(ultimate?40:20));return true;
-    }
-    return false;
+    return this.arena.stage.hitFrostbiteSnowbankWithIce(x,y,r,dir,ultimate);
   }
   creditChickHit(a,dealt){meter(a.web,dealt*.35);}
   recordLoungeHealing(a){

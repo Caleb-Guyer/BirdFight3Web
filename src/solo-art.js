@@ -31,11 +31,6 @@ export function soloWorld(c,m,img,cam){
   c.save();
   const pulse=Math.sin(m.ticks*.085);
   if(m.escape)cave(c,m,img,cam);
-  if(m.rushIndex===2){
-    const p=m.arena.starts[0].floor;
-    if(p.left>-1250)box(c,-1250,-5,400,127,'#161630ed');
-    if(p.right<1250)box(c,850,-5,400,127,'#161630ed');
-  }
   for(const f of m.shocks){
     box(c,f.x-88,f.y-305,176,315,f.life<=8?'#ff7144dd':'#ff332c38');
     box(c,f.x-88,f.y-6,176,10,red);

@@ -9,7 +9,7 @@ const checkKeys=['x','y','vx','vy','stocks','percent','ult','shield','stun','res
   'dodgeWait','dodgeStale','dodgeDecay','airDodge','tumble','tech','meteor','downed','locks','regrab',
   'parry','guarding','shieldStun','shieldWait','shieldHold','lag','jump','dash','ledge','ledgeLock','regrabs',
   'cpu','flight','jumpBuffer','coyote','tap','tapTime','dashWait','fastFall','drop','momentum','momentumGrace',
-  'drowsy','stuffed','buffer','bufferTime','bufferMask','double','canRise','ambush'];
+  'drowsy','stuffed','buffer','bufferTime','bufferMask','double','canRise','ambush','vineFrames','nectarHover','nectarSpeed','nectarBoost'];
 export function stateCheck(game){
   // A diagnostic, not an authentication mechanism. Quantize fractional
   // values to tolerate harmless cross-engine floating point differences.
@@ -23,7 +23,7 @@ export function stateCheck(game){
   };
   const obj=o=>[o.id,o.kind,Math.round(o.x*100),Math.round(o.y*100),o.life,use(o.use)];
   return JSON.stringify([game.seed,game.ticks,game.time,game.freeze,game.winner,game.birds.map(actor),
-    specialCheck(game),game.stats,game.shots.map(obj),game.objects.filter(p=>!p.desktop).map(obj),game.items.map(obj),game.crows.map(obj)]);
+    specialCheck(game),game.arena.stage.check(),game.stats,game.shots.map(obj),game.objects.filter(p=>!p.desktop).map(obj),game.items.map(obj),game.crows.map(obj)]);
 }
 
 export class Lockstep{

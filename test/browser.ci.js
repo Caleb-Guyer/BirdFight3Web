@@ -669,14 +669,26 @@ try {
       for(let i=batch*12;i<Math.min(batch*12+12,stages.length);i++){
         const a=stages[i], pair=[birds[i%23],birds[(i+9)%23]];
         const m=new Match('normal',27,pair.map(b=>b.key),a.key);
-        const [lHero,rHero,island]=await Promise.all([
-          ...pair.map(b=>load(b.key+'-hero.png')),
-          load(m.arena.classic?'island.png':'stages/'+a.key+'.jpg')
-        ]);
+        const [lHero,rHero]=await Promise.all(pair.map(b=>load(b.key+'-hero.png')));
+        // Compare the full world at two simulation times without camera,
+        // fighter or HUD movement masking a static or missing background.
+        const board=document.createElement('canvas');
+        board.width=600;board.height=300;
+        const ink=board.getContext('2d',{willReadFrequently:true});
+        function stageFrame(t){
+          m.ticks=t-1;m.step();
+          const v={left:-3000,top:-m.arena.origin,width:600,height:300,scale:.1};
+          ink.save();ink.scale(.1,.1);ink.translate(3000,m.arena.origin);
+          m.arena.stage.draw(ink,m,v,true,true);
+          ink.restore();
+          return new Uint32Array(ink.getImageData(0,0,600,300).data.buffer);
+        }
+        const first=stageFrame(1),later=stageFrame(311);
+        if(!first.some((pixel,i)=>pixel!==later[i]))throw Error('Static stage '+a.key);
         const frame=document.createElement('canvas');
         frame.style.cssText='display:block;float:left;width:360px;height:202px';
         document.body.append(frame);
-        const renderer=new Renderer(frame,{'0hero':lHero,'1hero':rHero,island});
+        const renderer=new Renderer(frame,{'0hero':lHero,'1hero':rHero});
         renderer.draw(m,0,0);
         const c=frame.getContext('2d');
         c.fillStyle='#051122db';c.fillRect(0,0,141,18);
@@ -684,7 +696,7 @@ try {
         if(i<birds.length){
           const canvas=document.createElement('canvas');
           canvas.style.cssText=frame.style.cssText;
-          const render=new Renderer(canvas,{'0hero':lHero,'1hero':rHero,island},{width:720,height:405});
+          const render=new Renderer(canvas,{'0hero':lHero,'1hero':rHero},{width:720,height:405});
           for(const way of [0,RIGHT,AIM_UP,AIM_DOWN,'ultimate']){
             const duel=new Match('local',27,pair.map(b=>b.key),a.key);
             const player=duel.birds[0];
@@ -697,11 +709,12 @@ try {
             }
           }
         }
-        for(const image of new Set([lHero,rHero,island]))image.removeAttribute('src');
+        for(const image of new Set([lHero,rHero]))image.removeAttribute('src');
       }
     },batch);
     await capture(gallery,'arenas-'+batch);
   }
+  console.log('Verified animated Canvas frames on 47 stages in Chrome.');
   console.log('Rendered 92 directional specials and 23 Ultimates with the desktop animation layers in Chrome.');
   assert.deepEqual(errors,[]);
 } catch(error) {

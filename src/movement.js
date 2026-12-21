@@ -18,7 +18,7 @@ export function altitudeBonus(g,b){
 }
 function speedRatio(g,b){
   const bonus=altitudeBonus(g,b);
-  return Math.max(b.speedBoost||1,bonus===1.3?1.2:bonus===1.22?1.26:1)*haste(b);
+  return Math.max(b.speedBoost||1,b.nectarSpeed?b.nectarBoost:1,bonus===1.3?1.2:bonus===1.22?1.26:1)*haste(b);
 }
 export function inWater(g,b){
   const pool=g.arena.water;
@@ -40,10 +40,11 @@ function swim(g,b,up,down){
 }
 export function inVent(g,x,y){
   return g.arena.thermals&&g.rules?.hazards!==false&&g.arena.vents.some(v=>
-    ((x-v.x)/(v.w/2+50))**2+((y-v.y+35)/200)**2<=1);
+    !v.cool&&((x-v.x)/(v.w/2+50))**2+((y-v.y+35)/200)**2<=1);
 }
 export function thermals(g,b,prevX,prevY){
   if(!inVent(g,b.x,b.y)&&!inVent(g,prevX,prevY))return;
+  g.arena.stage.players[b.id]?.draft();
   if(!b.stun&&b.last&(DOWN|AIM_DOWN))b.vy*=.85;
   else {
     b.vy=Math.min(b.vy,-28);b.floor=null;
@@ -160,7 +161,7 @@ export function integrate(g,b,update){
         else if(b.vy<0)b.vy+=.3;
       }
       if(air&&up){
-        const limitedFlight=hasFuel(b),power=lift(b)+(thermal?1.2:0);
+        const limitedFlight=hasFuel(b),power=(lift(b)+(thermal?1.2:0))*(b.nectarHover?1.5:1);
         const scale=clamp(1+(speedRatio(g,b)-1)*.55,.8,1.45);
         const overflow=80*bodyScale(b)-g.arena.origin-b.y;
         if((!limitedFlight||b.flight<flightTicks||thermal)&&power>0){

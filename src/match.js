@@ -13,7 +13,6 @@ export const HZ = 60, LIMIT = 150 * HZ, STOCKS = 3;
 import {LEFT,RIGHT,UP,ATTACK,SPECIAL,DOWN,TAUNT,GRAB,CYCLE,AIM_UP,AIM_DOWN} from './buttons.js';
 export * from './buttons.js';
 const taunts=['Flipped off','Challenged','Mooned'];
-export const platforms=new Arena().floors;
 export const profiles=Object.fromEntries(birds.map(b=>[b.key,b]));
 export const clamp = (v, lo, hi) => Math.min(hi,Math.max(lo,v));
 const direction = mask => Number(!!(mask & RIGHT)) - Number(!!(mask & LEFT));
@@ -26,6 +25,7 @@ export function fighter(id,key,arena,side=id) {
   return {
     id,key,profile,side,...arena.starts[side],facing:sign, vx:0, vy:0,
     flying:key==='bat'||key==='pterodactyl',ice:key==='penguin',
+    nectarSpeed:0,nectarBoost:1,nectarHover:0,vine:null,vineFrames:0,
     resource:['opiumbird','heisenbird'].includes(key)?100:key==='goose'?28:0, cargo:0, followers:key==='rooster'?1:0, airCut:false,
     mark:0,slow:0,brittle:0,momentum:0,anchor:null,copy:null,haste:0,hang:0,
     portal:0,wind:0,shock:0,plate:0,plateWait:0,ledgeSide:0,skip:null,
@@ -62,9 +62,9 @@ export function meter(b,amount) {
   b.ult=Math.min(100,b.ult+amount*b.profile.ult);
 }
 export class Match {
-  constructor(mode='normal', seed=0x5b1d3, keys=['eagle','penguin'], stage=battlefield) {
+  constructor(mode='normal', seed=0x5b1d3, keys=['eagle','penguin'], stage=battlefield,style) {
     this.keys=[...keys];
-    this.arena=new Arena(stage);
+    this.arena=new Arena(stage,seed,style);
     this.forts=[null,null];this.objects=[];
     this.mode=mode;
     this.seed=seed>>>0;
@@ -170,6 +170,9 @@ export class Match {
       this.emit('call',b,taunts[b.taunt-1].toUpperCase());
     }
     if(pressed&actions){b.buffer=pressed&actions;b.bufferTime=8;b.bufferMask=mask;}
+    if(b.vine)return;
+    if(b.buffs?.Vine&&!b.floor&&!b.stun&&!b.held&&!b.move&&(pressed&SPECIAL)
+        &&this.arena.stage.players[b.id]?.grapple())return;
     if(b.held){mash(b,o,pressed);return;}
     if(b.ledge){ledgeTick(this,b,mask,dir);return;}
     if(b.downed){wake(this,b,pressed,dir);return;}
@@ -257,7 +260,7 @@ export class Match {
     if(m.t>=m.duration)release(b);
   }
   motion(b) {
-    if(b.ledge)return;
+    if(b.ledge||b.vine)return;
     const from=b.y,oldX=b.x,wasOn=b.floor;
     integrate(this,b,tickSpecial);
     if(this.arena.ceiling&&b.vy<0&&b.y+this.arena.origin-80*bodyScale(b)<this.arena.ceiling){
@@ -267,7 +270,7 @@ export class Match {
     b.floor=null;
     if(b.vy>=0) {
       const p=this.arena.landing(b,oldX,from);
-      if(p && b.y>=p.y && from<=p.y+.01) {
+      if(p && b.y>=p.y && from<=p.y+(p.bank?8:.01)) {
         const impact=b.vy;
         b.y=p.y; b.vy=0; b.floor=p;
         resetAir(b);
@@ -279,6 +282,9 @@ export class Match {
         }
       }
     }
+    const stage=this.arena.stage;
+    if(stage.frostbiteSnowbanks.length)stage.resolveFrostbiteSnowbankCollision(
+      stage.players[b.id],oldX+3000-40*bodyScale(b),from+this.arena.origin-80*bodyScale(b));
     if(!b.floor||b.move?.type!=='fall')thermals(this,b,oldX,from);
     if(wasOn && !b.floor && b.vy>=0){
       b.coyote=6;
@@ -341,7 +347,7 @@ export class Match {
     this.emit('ice',this.birds[id],'',this.forts[id].x,this.forts[id].y-38);
     breakFort(this,id);
   }
-  projectiles(){refreshViews(this,true);}
+  projectiles(){this.arena.stage.after(this);refreshViews(this,true);}
   ko(b) {
     interrupt(this,b);
     if(b.y+this.arena.origin>3300)this.record(b,7);

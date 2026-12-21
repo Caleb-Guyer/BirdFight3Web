@@ -67,14 +67,14 @@ export function shieldScale(b){
 export function block(g,b,o,damage,force,dir){
   if(o.parry){
     g.emit('parry',o);meter(o,12);
-    if(Math.abs(o.x-b.x)<175){release(b);b.stun=3;b.vx=-dir*4;}
+    if(b&&Math.abs(o.x-b.x)<175){release(b);b.stun=3;b.vx=-dir*4;}
     o.parry=0;g.freeze=Math.max(g.freeze,4);return true;
   }
   if(!o.guarding)return false;
   const size=bodyScale(o);
   if(o.shield<60*.38){
     const height=(80*size+58*(o.size||1))*shieldScale(o);
-    const dy=clamp(b.y-40*bodyScale(b)-o.y+40*size,-37.6*size,37.6*size);
+    const dy=b?clamp(b.y-40*bodyScale(b)-o.y+40*size,-37.6*size,37.6*size):0;
     if(Math.hypot(35.2*size/(height*.38),dy/(height*.5))>1)return false;
   }
   o.shield-=1.8+.78*damage;o.regen=60;

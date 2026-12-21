@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Match, platforms, LEFT, RIGHT, UP, DOWN, ATTACK, GRAB, SPECIAL, LIMIT} from '../src/match.js';
+import {Arena} from '../src/arena.js';
+import {Match, LEFT, RIGHT, UP, DOWN, ATTACK, GRAB, SPECIAL, LIMIT} from '../src/match.js';
 function run(m,n,mask=0,p2=0){for(let i=0;i<n;i++)m.step(mask,p2);}
 function pair(distance=86) {
   const m=new Match('local');
@@ -11,7 +12,7 @@ test('Battlefield uses the desktop spawn centers and four top surfaces',()=>{
   const m=new Match();
   assert.equal(m.time,9000);
   assert.deepEqual(m.birds.map(b=>b.x),[-134.4,134.4]);
-  assert.deepEqual(platforms.map(p=>[p.left,p.right,p.y]),[[-600,600,0],[-480,-120,-260],[120,480,-260],[-210,210,-420]]);
+  assert.deepEqual(new Arena().floors.map(p=>[p.left,p.right,p.y]),[[-600,600,0],[-480,-120,-260],[120,480,-260],[-210,210,-420]]);
 });
 test('rising through a perch, landing on it, and dropping through it',()=>{
   const m=pair(560), b=m.birds[0];

@@ -198,6 +198,10 @@ export function navigate(g,b,o,level){
         const align=abs(offset)>4?steer(offset):0;
         if(b.move||b.lag)return {mask:align};
         if(floor)return {force:align|(abs(offset)<240?b.jump?UP:freshJump(b):0)};
+        // Use the available lift before the recovery special on high
+        // branches. A short jump alone can leave the CPU below the lip.
+        if(hasFuel(b)&&b.flight<flightTicks&&b.y>shelf.y&&b.vy>=-6.4&&b.vy<0&&lift(b)>0)
+          return {force:align|UP};
         if(b.vy>=-1&&b.y>shelf.y&&upSpecial(b))return {force:align|upSpecial(b)};
         return {mask:align|(b.y>shelf.y&&!hasFuel(b)?UP:0)};
       }

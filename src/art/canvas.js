@@ -47,6 +47,7 @@ for(const [name,value] of Object.entries({
   MEDIUMPURPLE:'9370db',ORANGE:'ffa500',ORANGERED:'ff4500',PINK:'ffc0cb',PURPLE:'800080',RED:'ff0000',
   SADDLEBROWN:'8b4513',WHITE:'ffffff',YELLOW:'ffff00'
 }))Color[name]=Color.web('#'+value);
+Color.TRANSPARENT=Color.gray(0,0);
 
 export class Glow{constructor(level){this.level=level;}}
 export class DropShadow{constructor(radius,color){this.radius=radius;this.color=color;}}

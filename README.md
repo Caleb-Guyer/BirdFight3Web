@@ -226,7 +226,7 @@ Pigeon alone can jump again in midair. Hold Jump to fly or glide where the bird 
 
 Choose a CPU level from 1 to 9 in **Opponent** or use the arrows for Easy (3), Normal (5), Hard (7) and Player 2. The saved default comes from Versus rules. Reaction time ranges from 26 to 3 simulation frames and attack decision intervals from 18 to 4, each with up to three extra frames of seeded variation. Fighters consider their own abilities, the opponent’s reach, objectives and available routes back to the stage.
 
-The specials update uses replay revision 4 and online protocol BF3W-5. All players in a lobby should refresh to the same build. Earlier replays remain stored and need the previous game version to play. Campaign and unlock saves are unchanged.
+The stage update uses replay revision 5 and online protocol BF3W-6. All players in a lobby should refresh to the same build. Earlier replays remain stored and need the game version that recorded them. Campaign and unlock saves are unchanged.
 
 The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield after unlocking it through Story Keeper or a pack.
 
@@ -243,11 +243,24 @@ Hold Special to charge Eagle’s eggs or rush and Penguin’s slide. Up + Specia
 
 This standalone JavaScript and Canvas edition uses the desktop fighter stats, artwork, platform geometry, stage music and default keyboard layout. The web renderer draws the desktop vector bodies and attack effects with Canvas. It loads the original Premium Pigeon sheet and the Eagle and Turkey photographs only when their skins are equipped. The poses follow the simulation clock through hitstop, frame stepping and replay seeks. Particle randomness is separate from combat. Browser shadows and compositing approximate JavaFX glow and color filters.
 
-Each fighter has neutral, side, up and down specials and a neutral Ultimate. The 23 kits use the desktop combat code for charge and release, multi-hit sequences, throws, traps, summons, resources, counters, transformations, damage, launch vectors and cooldowns. Try the individual bird drills in Training or open **Settings → Help & language → Fighter move guide**. The simulation runs at 60 Hz independently of rendering. Movement and CPU decisions use desktop tuning with the web game’s collision geometry, seeded random stream, moves and campaign rules. Most backgrounds are snapshots of the desktop artwork with interactive elements drawn over them. Story, Boss Rush and Classic layouts can also be played individually as versus matches.
+Each fighter has neutral, side, up and down specials and a neutral Ultimate. The 23 kits use the desktop combat code for charge and release, multi-hit sequences, throws, traps, summons, resources, counters, transformations, damage, launch vectors and cooldowns. Try the individual bird drills in Training or open **Settings → Help & language → Fighter move guide**. The simulation runs at 60 Hz independently of rendering. Movement and CPU decisions use desktop tuning with the web game’s collision geometry, seeded random stream, moves and campaign rules. Story, Boss Rush and Classic layouts can also be played individually as versus matches.
 
 Campaigns use the desktop scripts, routes and encounter data. Illustrated panels with dialogue and music stand in for animated scenes. The web version adapts encounter balance, boss behavior, bonus objectives and item drops to this combat engine. Classic continues keep their web score penalty and are free. The shop uses in-game coins only. The web replay format cannot import desktop recordings.
 
+### Playing the stages
+
+All 47 arenas draw live in Canvas. Moving platforms, hazards and warnings follow the match clock, including freezes, Training frame steps and replay seeks. The Ambient Effects setting controls decorative motion. Warnings for active hazards remain visible with ambient effects off.
+
+- On Dock and Titan Dock, stand beside the lever and press Attack or Special. The cannon tracks an opponent for 72 ticks before firing. On Prison, either lever releases four prisoners from that side.
+- Land on a vine grip, steer left or right to pump the swing and press Jump to release. With a Vine Grapple pickup, press Special in midair beneath a platform to create a temporary swing.
+- On Frostbite Fjord, land on a snowbank, chip it away with normal attacks or shatter it with Penguin ice. In Resonance Hall, hold a plate for 38 ticks to launch.
+- Watch the warning lights on Signal Spire, Stormglass Refinery and Eye of the Supercell. Ride the moving trays on Sorting Floor and time the magnets, presses, crosswinds and eruption columns. Worldseam gates preserve the height of your approach within their exit limits.
+
+Competitive turns off stage hazards. Moving decks and traversal vines remain available. Classic arena changes use the web boss stamina phases in place of desktop stocks. The Still King uses the base zone and collapse timings because the web campaign does not track collectible bolts.
+
 ## Development
+
+Regenerate [stage art and hazards](src/stages/desktop.js) with `java tools/ImportStages.java ../BirdFight3` using JDK 25 or newer and desktop revision `26bbc03`. The importer shares the fighter importers’ Java parser and selects the stage sections of the desktop draw and fixed update loops. Check those source ranges when changing revisions. The adapters in [src/stages](src/stages) share platform positions between rendering, collisions and special moves. Scenery has its own seeded random stream, independent of stage physics and CPU decisions. The hosted Chrome test compares two frames of every stage without fighters or HUD, then captures match grids.
 
 To rebuild the [fighter animation and effect routines](src/art/desktop.js), run `java tools/ImportVisuals.java ../BirdFight3` after regenerating the special moves. This importer shares the Java parser in `tools/ImportSpecials.java`. The adapters in `src/art` map the desktop graphics calls to Canvas, bind movement and attack states, and keep the pose and particle clocks separate from the combat state. The isolated Chrome checks save review grids alongside the Training and replay captures.
 

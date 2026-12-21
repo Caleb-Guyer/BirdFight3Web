@@ -30,9 +30,9 @@ export function useItem(m,b,kind){
   switch(kind){
     case 'heal':b.percent=Math.max(0,b.percent-32);break;
     case 'speed':case 'neon':b.haste=195;break;
-    case 'thermal':case 'vine-grapple':
-      b.floor=null;b.vy=kind==='thermal'?-28:-17;b.double=b.canRise=true;
-      if(kind==='vine-grapple')b.vx=b.facing*14;
+    case 'vine-grapple':b.buffs??={};b.buffs.Vine=480;break;
+    case 'thermal':
+      b.floor=null;b.vy=-28;b.double=b.canRise=true;
       break;
     case 'shrink':case 'titan':
       b.size=kind==='titan'?1.4:.68;b.sizeTime=240;

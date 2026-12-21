@@ -109,10 +109,10 @@ try{
     assert.equal((await stored()).run.index,i+1);
   }
   await shot('medal');await reload();
-  assert.equal((await stored()).medals.pigeon,3);assert.equal((await stored()).best,1622);
+  assert.equal((await stored()).medals.pigeon,3);assert.equal((await stored()).best,1593);
   await click('#newFlock');assert.match(await page.textContent('.flockSelect .record'),/Gold/);
   await click('#begin');await click('#endFlock');await click('#confirmFlock');
-  assert.equal((await stored()).best,1622);
+  assert.equal((await stored()).best,1593);
   console.log('Verified Flock Run roster, skin, pausing, resume, both elite drafts, recovery, guardian and Gold after reload');
   await open(true);await page.tap(mode);await shot('mobile-select');
   await page.tap('#begin');await shot('mobile-opening');

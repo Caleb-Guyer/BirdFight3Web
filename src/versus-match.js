@@ -1,6 +1,6 @@
 import { positionHeld } from './grabs.js';
 import {Match,fighter,clamp,HZ} from './match.js';
-import {applyBuffs,takeItem,tickBuffs,tickCrows,useVine} from './powerups.js';
+import {applyBuffs,takeItem,tickBuffs,tickCrows} from './powerups.js';
 import {effects} from './moves.js';
 import {bout,mutators,entrantName,teamName,seriesScore} from './battles.js';
 
@@ -27,10 +27,7 @@ export class VersusMatch extends Match{
     // Replace the introductory web pickups with the selected drop schedule.
     a.boost=null;
     if(!r.items)a.nectar=[];
-    if(!r.hazards){
-      for(const k of ['fields','levers','gates','vents','plates','banks','magnets'])a[k]=[];
-      a.ice=false;
-    }
+    a.stage.configure(this);
     const order=plan.slots.map((_,i)=>i);
     if(run.teams)order.sort((i,j)=>plan.slots[i].team-plan.slots[j].team);
     const starts=[...a.starts];
@@ -130,7 +127,6 @@ export class VersusMatch extends Match{
       return;
     }
     if(b.cpu)mask=this.cpu(b);
-    useVine(this,b,mask);
     this.input(b,this.target(b),mask);
   }
   step(...masks){

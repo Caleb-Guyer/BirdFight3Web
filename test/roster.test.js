@@ -102,10 +102,10 @@ test('wind, magnets, launch plates, portals and presses follow stage-specific cy
   const plate=setup('main-resonance-hall'),b=plate.birds[0];
   b.x=0;tick(plate,37);assert.ok(b.floor);plate.step();assert.ok(!b.floor&&b.vy<0);
   const gate=setup('main-worldseam'),p=gate.birds[0];
-  p.x=-1550;gate.step();assert.equal(p.x,1385);assert.ok(p.portal);
+  p.x=-1550;gate.step();assert.equal(p.x,1550+165);assert.ok(p.portal);
   const press=setup('variant-obsidian-foundry'),v=press.birds[0];
   v.x=0;press.ticks=178;press.step();assert.equal(v.percent,0);
-  press.step();assert.equal(v.percent,8);assert.ok(v.vy<0);
+  press.step();assert.equal(v.percent,8*v.profile.taken);assert.ok(v.vy<0);
 });
 test('a rider follows a swinging platform and snowbanks break independently',()=>{
   const m=new Match('local',7,['pigeon','bat'],'variant-sorting-floor');
@@ -116,6 +116,9 @@ test('a rider follows a swinging platform and snowbanks break independently',()=
   const snow=new Match('local',7,['pigeon','bat'],'main-frostbite-fjord');
   const banks=snow.arena.banks;
   snow.birds[0].x=-164;
-  for(let i=0;i<4;i++){snow.step(ATTACK);tick(snow,38);}
+  for(let i=0;i<8;i++){
+    assert.equal(banks[1].hp,54-i*7);
+    snow.step(ATTACK);tick(snow,38);
+  }
   assert.ok(banks[1].hp<=0 && banks[0].hp>0 && banks[2].hp>0);
 });

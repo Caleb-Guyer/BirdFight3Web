@@ -11,7 +11,6 @@ import { challengeNames } from './challenges.js';
 import { combatSeed, prepareFighter } from './flock.js';
 import { roundSeed } from './daily.js';
 import { dailyFighter, prepareDaily, tickDaily } from './daily-match.js';
-import { useVine } from './powerups.js';
 
 const abs=Math.abs;
 const distance=(b,p)=>Math.hypot(b.x-p.x,b.y-p.y);
@@ -79,7 +78,7 @@ export class SoloMatch extends Match {
   constructor(run,seed=31){
     const plan=fightPlan(run),e=encounter(run);
     const flockRun=run.mode==='flock',daily=run.mode==='daily';
-    super(run.level,daily?roundSeed(run):flockRun?combatSeed(run):seed,[plan.hero],plan.stage);
+    super(run.level,daily?roundSeed(run):flockRun?combatSeed(run):seed,[plan.hero],plan.stage,run.mode==='classic'?e.style:undefined);
     this.daily=daily;
     this.solo=true;this.run={...run};this.plan=plan;this.e=e;
     this.journey=isJourney(run.mode);
@@ -459,8 +458,8 @@ export class SoloMatch extends Match {
       if(text.includes('Rebirth')){
         boss.percent=Math.max(0,boss.hp-100);boss.invuln=55;this.emit('spawn',boss);
       }else if(text.includes('rigging')){
-        const deck=this.arena.starts[0].floor;
-        if(text.startsWith('Port'))deck.left+=400;else deck.right-=400;
+        const stage=this.arena.stage,port=text.startsWith('Port');
+        stage.removePlatforms(p=>p.y<stage.battlefieldIslandY+140&&(port?p.x+p.w<=2740:p.x>=3260));
         this.emit('slam',boss);
       }else if(/wing|Sky King|Nova/i.test(text)){
         for(const f of [hero,...this.friends]){f.ult=Math.min(100,f.ult+39);f.percent=Math.max(0,f.percent-15);}
@@ -515,7 +514,6 @@ export class SoloMatch extends Match {
         if(b.side&&this.job&&this.job[2]==='defend'&&abs(b.x-this.arena.center)>154&&distance(b,hero)>125)
           mask=b.x>this.arena.center?LEFT:RIGHT;
       }
-      if(this.daily)useVine(this,b,mask);
       this.input(b,o,mask);
     }
     for(const b of this.birds)if(active(b)&&!b.held&&!(coreLocked&&b.side))this.motion(b);
