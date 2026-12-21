@@ -1,5 +1,4 @@
 import {Canvas,ColorAdjust} from '../art/canvas.js';
-
 import {LinearGradient} from '../stages/paint.js';
 
 export const mod=(a,b)=>((a%b)+b)%b;
@@ -58,18 +57,38 @@ export class FilmCanvas extends Canvas{
   fillText(text,x,y){
     // Keep long titles, reward lines and the credits inside the film frame
     // even when the OS substitutes a wider font.
-    const width=this.ctx.textAlign==='center'?1860:this.ctx.textAlign==='right'?x:1920-x;
+    const width=this.font.family==='Georgia'&&x===1035?680:
+      x===108&&y===164?510:this.ctx.textAlign==='center'?1860:this.ctx.textAlign==='right'?x:1920-x;
     this.ctx.fillText(text,x,y,Math.max(1,width));
   }
 }
 
 export class Projection{
   constructor(canvas,game){
-    this.canvas=canvas;this.game=game;
+    this.canvas=canvas;this.game=game;this.rows=new Map();
   }
   elapsedSeconds(){return this.elapsed;}
   usesRecordedVultureSilhouette(line){return /^\s*Recorded voice:/i.test(line?.text);}
+  // A browser may substitute a wider serif than the desktop. Keep the
+  // title above NARRATOR and the last line above the page number. Only
+  // compress lines if natural wrapping would run off the printed page.
+  layoutBook(){
+    const {PROSE_FONT}=this.constructor;
+    for(const page of this.activeBook.pages){
+      this.rows.set(page.title,[page.title]);
+      let width=680,paragraphs;
+      do{
+        paragraphs=page.paragraphs.map(text=>this.measure(text,PROSE_FONT,width));
+        width*=1.06;
+      }while(paragraphs.flat().length*34+(paragraphs.length-1)*20>500);
+      page.paragraphs.forEach((text,i)=>this.rows.set(text,paragraphs[i]));
+    }
+  }
   wrap(text,font,maxWidth){
+    if(!this.rows.has(text))this.rows.set(text,this.measure(text,font,maxWidth));
+    return this.rows.get(text);
+  }
+  measure(text,font,maxWidth){
     const g=this.canvas,ctx=g.ctx;
     g.save();g.setFont(font);
     const lines=[];let line='';

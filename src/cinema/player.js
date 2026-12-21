@@ -22,7 +22,9 @@ export function showCinema(run,data,{music,effects,checkpoint,finish,exit,choice
   canvas.width=1600;canvas.height=900;canvas.setAttribute('aria-hidden','true');
   const ctx=canvas.getContext('2d',{alpha:false});
   const readout=el('div','filmTranscript'),speaker=el('strong'),text=el('p','dialogue');
-  readout.setAttribute('aria-live','polite');readout.append(speaker,text);
+  const history=el('div','filmHistory');
+  history.setAttribute('aria-hidden','true');
+  readout.setAttribute('aria-live','polite');readout.append(history,speaker,text);
   const bar=el('div','filmBar'),controls=el('div','filmButtons'),info=el('div','filmInfo');
   const title=el('span'),count=el('b'),meter=el('div','filmProgress'),progress=el('i');
   meter.append(progress);info.append(count,title);
@@ -38,8 +40,8 @@ export function showCinema(run,data,{music,effects,checkpoint,finish,exit,choice
     document.removeEventListener('visibilitychange',visibility);
     dialog.close();dialog.remove();callback();
   }
-  function syncSound(){
-    music(film.paused||document.hidden?null:film.current.song,!film.credits);
+  function syncSound(restart=false){
+    music(film.paused||document.hidden?null:film.current.song,!film.credits,restart);
   }
   function pause(){
     film.paused=!film.paused;last=undefined;
@@ -71,7 +73,7 @@ export function showCinema(run,data,{music,effects,checkpoint,finish,exit,choice
     dialog.classList.toggle('filmPaused',film.paused);
     dialog.classList.toggle('filmManual',film.manual);
   }
-  function showLine(f){
+  function showLine(f,restart=false){
     const line=f.current;
     if(checkpoint&&run.line!==f.index)checkpoint(f.index);
     prev.disabled=!f.index;
@@ -81,8 +83,15 @@ export function showCinema(run,data,{music,effects,checkpoint,finish,exit,choice
     count.textContent=two(f.index+1)+' / '+two(f.script.length);
     speaker.textContent=line.title;
     text.textContent=line.text;
-    readout.scrollTop=0;dialog.dataset.line=f.index;
-    failed=false;labels();syncSound();
+    history.replaceChildren();
+    if(!f.automaticOnly&&!f.book){
+      for(const previous of f.script.slice(Math.max(f.index-3,0),f.index)){
+        history.append(el('strong','',previous.title),el('p','',previous.text));
+      }
+    }
+    readout.scrollTop=history.childElementCount?readout.scrollHeight:0;
+    dialog.dataset.line=f.index;
+    failed=false;labels();syncSound(restart);
   }
   function paint(){
     if(!failed){
@@ -106,7 +115,9 @@ export function showCinema(run,data,{music,effects,checkpoint,finish,exit,choice
     last=now;frame=requestAnimationFrame(animate);
   }
   function start(){
-    const skin=look(data,run.hero);
+    // The desktop ending gallery uses the base narrator. A live route
+    // keeps the fighter's costume.
+    const skin=run.replay&&run.part==='ending'?null:look(data,run.hero);
     film=new Film(run,ctx,{skin:skin?.key,effects,finish:()=>leave(finish)});
     film.onLine=showLine;
     const outfits=film.credits?[{key:'PREMIUM_PIGEON'},{key:'STOCK_PHOTO_TURKEY'},{key:'STOCK_PHOTO_EAGLE'}]:[skin];
@@ -120,7 +131,9 @@ export function showCinema(run,data,{music,effects,checkpoint,finish,exit,choice
     mode.hidden=film.automaticOnly;
     prev.hidden=forward.hidden=film.credits;
     skip.textContent=run.replay?'Return':film.credits?'Skip credits':film.ending?'Skip ending':'Skip scene';
-    last=undefined;showLine(film);paint();
+    // Books and credits share a theme, but the credits play it from
+    // the beginning once. Line changes and pause keep their position.
+    last=undefined;showLine(film,true);paint();
   }
   dialog.addEventListener('keydown',e=>{
     if(e.code==='F11')return;

@@ -49,7 +49,7 @@ export class Film{
     const cast=this.cast=new Cast(effects),canvas=new FilmCanvas(ctx);
     if(this.book){
       const p=this.player=new StorybookProloguePlayer(canvas,cast);
-      p.activeBook=storybook(run.part==='opening');
+      p.activeBook=storybook(run.part==='opening');p.layoutBook();
       this.title=p.activeBook.header;
     }else if(this.credits){
       this.player=new StillSkyCreditsPlayer(canvas,cast);

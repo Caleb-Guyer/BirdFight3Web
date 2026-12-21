@@ -33,7 +33,7 @@
 #cinema select{max-width:30vw;min-width:0;text-overflow:ellipsis}
 .filmTranscript{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
 #cinema .filmTranscript strong{color:var(--accent);font-weight:900;letter-spacing:.05em;text-transform:uppercase}
-#cinema .filmTranscript p{white-space:pre-wrap;color:#f5f7fa;margin:.45em 0 0;font:600 1em/1.39 Barlow,sans-serif}
+#cinema .filmTranscript p{max-height:none;overflow:visible;white-space:pre-wrap;color:#f5f7fa;margin:.45em 0 0;font:600 1em/1.39 Barlow,sans-serif}
 #cinema.filmFallback .filmTranscript{
   position:static;clip-path:none;width:auto;height:auto;flex:1;padding:1.25em;overflow:auto
 }
@@ -53,6 +53,9 @@
     position:static;clip-path:none;width:auto;height:auto;flex:1;min-height:0;overflow:auto;
     padding:1.25em;background:linear-gradient(145deg,#152844,#09101e 73%);font-size:clamp(16px,3.1vw,23px)
   }
+  #cinema .filmHistory{opacity:.68;font-size:.93em}
+  #cinema .filmHistory p{padding-bottom:.95em;margin-bottom:.95em;border-bottom:1px solid var(--rim)}
+  #cinema:not(.filmBook) .filmTranscript{font-size:clamp(18px,3.5vw,24px)}
   #cinema.filmBook .filmTranscript p{font:400 1em/1.5 Georgia,serif}
   #cinema[data-part=credits] .filmScreen{max-height:none}
   #cinema[data-part=credits] .filmTranscript{display:none}

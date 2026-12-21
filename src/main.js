@@ -58,7 +58,7 @@ function sound(kind){
     case 'start':effects.cue('playMatchIntroGoSfx');break;
   }
 }
-function audioState() {
+function audioState(restart=false) {
   const result=state==='over'&&game.solo;
   music.loop=librarySong!==undefined?libraryLoop:state==='solo'?sceneLoop:!result;
   const song=librarySong!==undefined?librarySong:result?(game.winner===0?'music-victory.mp3':'music-defeat.wav'):state==='play'?(game.solo?game.plan.song||game.arena.data.song:game.arena.data.song):
@@ -68,6 +68,7 @@ function audioState() {
   if(song&&!muted&&settings.music&&sample.paused) {
     const track='assets/audio/'+song;
     if(music.getAttribute('src')!==track)music.src=track;
+    if(restart)music.currentTime=0;
     music.play().catch(()=>{});
   } else music.pause();
   if(muted||!settings.music)sample.pause();
@@ -492,7 +493,7 @@ const solo=setupSolo({
   challenges:()=>vault.show('challenges'),
   awards:()=>vault.show('awards'),
   wardrobe:key=>vault.wardrobe(key,0,()=>solo.refresh()),
-  music(song,loop=true){sceneSong=song;sceneLoop=loop;audioState();},
+  music(song,loop=true,restart=false){sceneSong=song;sceneLoop=loop;audioState(restart);},
   change(next){
     generation++;clearInput();sound('click');
     sceneSong=null;renderer=null;game=null;
@@ -540,7 +541,7 @@ setupLibrary(book,{
   history:historyUI,shop:vault,badges:training.badges.done,music,settings,sound,effects,
   classic(key){solo.change('classic',key);},
   mode:()=>solo.mode,
-  track(song,loop=true){librarySong=song;libraryLoop=loop;audioState();},
+  track(song,loop=true,restart=false){librarySong=song;libraryLoop=loop;audioState(restart);},
   volume(value){
     if(value===undefined)settings.muted=!settings.muted;
     else{settings.music=value;if(value)settings.muted=false;}

@@ -61,9 +61,17 @@ try{
     const j=new Journal(localStorage);
     if(j.enterCode('FEATHERDEV')!=='enabled')throw Error('Could not prepare movie gallery');
     for(const k of Object.keys(classic))j.data.classic.records[k]={clears:1,best:220};
-    j.save();
+    const r=j.start('story',39,'pigeon');j.setPart(r,'epilogue');
   });
   await page.reload();await ready();
+  await click('[data-mode=story]');await click('#begin');await movie('epilogue');
+  await music('music-credits.mp3');
+  await page.waitForFunction(()=>window.players.some(a=>a.currentSrc.endsWith('music-credits.mp3')&&a.currentTime>2));
+  await click('#skipScene');await movie('credits');await music('music-credits.mp3',false);
+  assert.ok(await page.evaluate(()=>window.players.some(a=>a.currentSrc.endsWith('music-credits.mp3')&&a.currentTime<2)));
+  await click('#skipScene');await movie('after');await music('music-boss.mp3');
+  await click('#skipScene');await page.waitForSelector('#finishSolo');
+  assert.ok(JSON.parse(await saved()).story.seen.includes('s81_beyond_the_map'));
   const before=await saved();
   await click('#openVault');await click('[data-vault=movies]');
   await click('[data-scene=s03_harbor_alarm]');await movie('pre');
@@ -102,9 +110,32 @@ try{
     return sheet.toDataURL().split(',')[1];
   });
   await writeFile('studio-captures/cinema-grid.png',Buffer.from(gallery,'base64'));
+  const books=await page.evaluate(async()=>{
+    const {Film}=await import('./src/cinema/film.js');
+    const sheet=document.createElement('canvas'),c=document.createElement('canvas');
+    c.width=400;c.height=225;sheet.width=1600;sheet.height=1125;
+    const ctx=c.getContext('2d'),all=sheet.getContext('2d');
+    let n=0;
+    for(const part of ['opening','epilogue']){
+      const f=new Film({mode:'story',index:part==='opening'?0:39,hero:'pigeon',part,replay:true},ctx);
+      const text=ctx.fillText.bind(ctx);
+      ctx.fillText=(s,x,y,width)=>{
+        if(x===1035&&(y>885||y>302&&y<365))throw Error('Book text does not fit '+s);
+        text(s,x,y,width);
+      };
+      while(!f.ended){
+        f.tick(1.4);f.draw();all.drawImage(c,n%4*400,Math.floor(n/4)*225);
+        f.next();n++;
+      }
+      ctx.fillText=text;
+    }
+    return sheet.toDataURL().split(',')[1];
+  });
+  await writeFile('studio-captures/cinema-books.png',Buffer.from(books,'base64'));
   await page.close();await open(true);
   await page.tap('[data-mode=story]');await page.tap('#begin');await movie('opening');await shot('phone-book');
   await page.tap('#skipScene');await movie('pre');await page.waitForTimeout(860);await shot('phone');
+  await page.tap('#nextLine');await page.tap('#nextLine');await page.waitForTimeout(860);await shot('phone-text');
   await page.setViewportSize({width:844,height:390});await shot('landscape');
   assert.deepEqual(errors,[]);
   console.log('Verified campaign checkpoints, motion, music, credits, phone controls and all 23 Vault endings.');
