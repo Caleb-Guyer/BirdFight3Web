@@ -19,7 +19,7 @@ export function setupSolo(api,book){
   const ui=soloElements(data);
   const {getBird,getStage,image,picture,icon,el,block,note,label,heading,btn,buttons,roster,lineup}=ui;
   const trips=adventureScreens(api,book,ui,{mount,hub,controls,show(r){run=r;present();}});
-  const flock=flockScreens(api,book,ui,{mount,controls,change});
+  const flock=flockScreens(api,book,ui,{mount,controls});
   const daily=dailyScreens(api,book,ui,{mount,controls,change,show(r){run=r;present();}});
   function refresh(){
     if(mode==='daily'){if(run)present();else daily.refresh();return;}
@@ -363,6 +363,7 @@ export function setupSolo(api,book){
   function back(){
     if(mode==='flock')flock.back();
     else if(mode==='daily'&&!run)daily.back();
+    else if(!run&&root.querySelector('.routePane,.storyPane'))api.home();
     else hub();
   }
   function keys(event){

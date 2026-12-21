@@ -186,7 +186,7 @@ export function setupPicker(onChange,click,wardrobe,claws){
   }
   $('openClaws').onclick=()=>{
     const {profile}=selection,rules=rulesFor(profile.versus);
-    const slots=draft.map((b,i)=>fighterSlot(b.key,0,i,quickLook(b,i)?.key));
+    const slots=draft.map((b,i)=>({...fighterSlot(b.key,i?Number($('level').value):0,i,quickLook(b,i)?.key),rolled:random[i]}));
     claws.open({slots,stage:selection.stage.key},rules,(lineup,stage)=>{
       const pool=birds.filter(unlocked),maps=eligible(profile.vault,rules);
       const choose=list=>list[Math.floor(Math.random()*list.length)];
@@ -194,7 +194,7 @@ export function setupPicker(onChange,click,wardrobe,claws){
         const b=s.key?birds.find(b=>b.key===s.key):choose(pool);
         return isRock(s.key,s.skin)?rockBird(b):b;
       });
-      random=lineup.map(s=>!s.key);
+      random=lineup.map(s=>s.rolled||!s.key);
       commit(stage?stages.find(m=>m.key===stage):choose(maps));
     },{quick:true,stage:!fighter,active:slot});
   };

@@ -27,7 +27,7 @@ const claw=`<svg viewBox="0 0 48 48" aria-hidden="true">
 export function setupClaws(book,settings,pads,sound){
   const dialog=$('clawSelect'),secret=new RockSelector();
   const keys=new Set(),drags=new Map();
-  let slots,stage,items,board,active,arena,done,scale,rect,last,raf,pool,source;
+  let slots,stage,items,board,active,arena,done,scale,rect,last,raf,pool,source,tabbing;
   let dockNodes,tokens,hands,cards,preview,placed,quick,stageFirst;
   const blocked=()=>!dialog.open||$('unlockInfo').open;
   const slotName=i=>slots[i].key===null?'Choose a bird':labelFor({...slots[i],name:''});
@@ -69,6 +69,7 @@ export function setupClaws(book,settings,pads,sound){
       if(card){stage=card.item.key;inspect(card.item);}
     }else{
       const slot=slots[i],key=card?card.item.key:null;
+      if(quick)slot.rolled=false;
       if(slot.key!==key){
         slot.key=key;
         slot.skin=key?look(book.data,key,i%2)?.key||'':'';
@@ -142,6 +143,7 @@ export function setupClaws(book,settings,pads,sound){
       tokens[i].classList.toggle('shared',!!token.small);
       tokens[i].classList.toggle('dragging',!!board.owner(i));
       hands[i].classList.toggle('closed',h.holding!==null);
+      hands[i].classList.toggle('edge',h.x>board.width-80);
       const card=board.under(i);
       if(h.hover!==card){
         h.hover=card;
@@ -165,7 +167,7 @@ export function setupClaws(book,settings,pads,sound){
   }
   function build(next){
     if(board)reset();
-    arena=next;board=null;preview=null;secret.reset();
+    arena=next;board=null;preview=null;tabbing=false;secret.reset();
     placed=slots.map(()=>null);
     items=arena?[random,...stages]:[...birds,random];
     dialog.classList.toggle('arenas',arena);
@@ -198,6 +200,9 @@ export function setupClaws(book,settings,pads,sound){
       b.dataset.id=item.key;b.title=item.name;
       b.innerHTML=(item.key?`<img alt="" draggable="false" src="assets/${cardArt(item.key)}">`:'<b>?</b>')+'<span></span>';
       b.lastChild.textContent=item.name;
+      // Cap the label by its widest word, as in the desktop wrapped-label fitter.
+      const longest=Math.max(...item.name.toUpperCase().split(' ').map(w=>w.replace(/[IL]/g,'').length+.64*(w.match(/[IL]/g)?.length||0)));
+      b.style.setProperty('--word-size',141/longest+'cqw');
       b.onpointerenter=b.onfocus=()=>inspect(item);
       if(item.key&&!owns(book.data.vault,item.key))lockCard(b,item.key);
       b.onclick=()=>tap(active,board.cards[j]);
@@ -243,13 +248,15 @@ export function setupClaws(book,settings,pads,sound){
   function direction(i,key){
     const slot=slots[i];
     if(arena||board.owner(i))return;
-    secret.direction(i,key[0].toUpperCase(),slot.skin!==rockSkin&&canSelectRock(book.data.vault,slot.key),()=>{
+    secret.direction(i,key[0].toUpperCase(),!slot.rolled&&slot.skin!==rockSkin&&canSelectRock(book.data.vault,slot.key),()=>{
       slot.skin=rockSkin;status();sound('ready');
     });
   }
   dialog.onkeydown=e=>{
-    if(e.altKey||e.ctrlKey||e.metaKey||e.code==='Escape'||e.code==='Tab')return;
-    if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
+    if(e.code==='Tab'){tabbing=true;return;}
+    if(e.altKey||e.ctrlKey||e.metaKey||e.code==='Escape')return;
+    if(tabbing&&e.code==='Enter'&&e.target.tagName==='BUTTON')return;
+    tabbing=false;
     const code=physicalKey(e.code);
     for(const i of slots.keys()){
       const n=settings.keys[i].indexOf(code);
@@ -296,6 +303,7 @@ export function setupClaws(book,settings,pads,sound){
     drags.set(e.pointerId,{i,p,moved:false,previous});
     dialog.setPointerCapture(e.pointerId);
   }
+  dialog.onpointerdown=()=>{tabbing=false;};
   dialog.onpointermove=e=>{
     const drag=drags.get(e.pointerId);
     if(!drag)return;

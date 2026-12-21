@@ -9,7 +9,7 @@ A browser port of [Bird Fight 3](https://github.com/Caleb-Guyer/BirdFight3) for 
 Press a key, tap the title screen or press a controller button. Each profile gets one invitation to the eight Academy lessons. Both **Start Academy** and **Not now** save the decision. **Games & More → Academy** opens the lessons again.
 
 - **Fight** opens Bird Battle, Flock Strike (Squad Strike), Roost Bracket, Wild Rules and [Quick Versus](https://caleb-guyer.github.io/BirdFight3Web/?menu=versus). The direct link skips the title without answering the Academy invitation.
-- **Story** opens The Still Sky. **Games & More** includes Legacy Stories, Classic, challenges, Boss Rush, Training, Flock Run and Daily Challenge.
+- **Story** opens the title card for The Still Sky. Press a button to enter the campaign. **Games & More** includes Legacy Stories, Classic, challenges, Boss Rush, Training, Flock Run and Daily Challenge.
 - **Vault** holds the collection and match history. **Network Play** opens the lobby browser. The arrow on the right opens Shop, Settings, Profiles and Exit. Exit returns to the title.
 - Use arrows or WASD and Enter, a controller, or tap a tile. Escape or controller Back goes up a level. The Bird Fight 3 logo returns from a campaign or Quick Versus to the central hub.
 

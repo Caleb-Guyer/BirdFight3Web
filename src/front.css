@@ -25,6 +25,12 @@
 .titleVersion{position:absolute;top:4.8%;right:3%;font:700 max(10px,calc(1.02 * var(--u))) monospace;color:#686970;letter-spacing:.04em}
 .startRibbon,.titleFoot{position:absolute;left:0;width:100%;display:flex;align-items:center;justify-content:center}
 .startRibbon{bottom:9.05%;height:7.37%;background:linear-gradient(90deg,#e21d2d,#ff5260,#e21d2d);font-size:calc(1.82 * var(--u));letter-spacing:.07em}
+#front[data-page=story] .titleBackdrop path:first-child{fill:#e9e7e1}
+#front[data-page=story] .titleBackdrop path:nth-child(2){fill:#e1dfd8}
+#front[data-page=story] .titleMark{width:calc(47.5 * var(--u));top:28%}
+#front[data-page=story] .startRibbon{bottom:0;height:8.64%;background:linear-gradient(90deg,#111318,#2a2d34,#111318);color:#f7cf73}
+.campaignMark{position:absolute;top:58%;text-align:center;color:#111318;font:700 calc(3.65 * var(--u))/1.25 Georgia,serif}
+.campaignMark small{display:block;font:700 max(10px,calc(1.07 * var(--u))) monospace;letter-spacing:.55em;color:#94712c;margin:.35em 0 0 .55em}
 .startRibbon b{animation:pressPrompt .9s ease-in-out infinite alternate}
 @keyframes pressPrompt{to{opacity:.68}}
 .titleFoot{
@@ -142,6 +148,8 @@
 @media(max-aspect-ratio:1/1){
   #front{font-size:clamp(12px,3.3vw,24px)}
   #pressStart .titleMark{width:92%;top:37%}
+  #front[data-page=story] .titleMark{width:85%;top:33%}
+  .campaignMark{font-size:7.5vw;top:54%}
   .titleFoot{flex-direction:column;justify-content:center;gap:1em;font-size:clamp(9px,2.55vw,16px)}
   .titleFoot span{max-width:100%}
   .startRibbon{font-size:4.7vw}
@@ -163,6 +171,8 @@
   .hubGrid .highlight span:before{display:none}
   .hubDisc{top:35%;left:48%;width:26vw;font-size:2vw}
   #hubToggle{top:90%;height:10%;width:98%;font-size:7vw!important}
+  #hubToggle:after{content:'Shop   ·   Settings   ·   Profiles';font-size:3.3vw;letter-spacing:.04em}
+  .expanded #hubToggle:after{content:'Close menu'}
   #hubDrawer{width:55%;bottom:11%}
   #hubDrawer button{font-size:4.1vw}
   .expanded #hubToggle{transform:none}

@@ -3,14 +3,15 @@ import {navigate} from './menu-input.js';
 import {tips} from './vault-data.js';
 
 // The 1020 × 340 feather mark and number plate from the desktop title canvas.
-const title=`
-  <button id="pressStart" aria-label="Bird Fight 3 — Press any button">
+const title=campaign=>`
+  <button id="pressStart" aria-label="${campaign?'Enter The Still Sky campaign':'Bird Fight 3 — Press any button'}">
     <svg class="titleBackdrop" viewBox="0 0 1600 950" preserveAspectRatio="none" aria-hidden="true">
       <path fill="#eeece6" d="M0 0H470L260 690 0 820Z"/>
       <path fill="#e7e4dd" d="M1600 0H1160L1375 670 1600 810Z"/>
       <path fill="#18191c" d="M0 10H1600V18H0Z"/>
     </svg>
-    <span class="titleVersion">BIRD FIGHT 3 / VER. 0.25.0</span>
+    ${campaign?'<span class="campaignMark">The Still Sky<small>Adventure</small></span>':
+      '<span class="titleVersion">BIRD FIGHT 3 / VER. 0.25.0</span>'}
     <svg class="titleMark" viewBox="0 0 1020 340" aria-hidden="true">
       <path fill="#111216" d="M8 170L148 86 185 117 66 185ZM20 243L150 194 180 225 77 261Z"/>
       <path fill="#d92332" d="M0 209L151 143 187 176 50 227ZM888 126H1010L992 280H870Z"/>
@@ -19,7 +20,7 @@ const title=`
       <path fill="#111216" d="M190 308H1010V319H190Z"/><path fill="#d92332" d="M190 308H395V319H190Z"/>
     </svg>
     <span class="startRibbon"><b>PRESS ANY BUTTON</b></span>
-    <span class="titleFoot"><span id="titleProfile"></span><span>© 2026 CALEB GUYER &nbsp; • &nbsp; BIRD FIGHT 3</span></span>
+    ${campaign?'':'<span class="titleFoot"><span id="titleProfile"></span><span>© 2026 CALEB GUYER &nbsp; • &nbsp; BIRD FIGHT 3</span></span>'}
   </button>`;
 
 const lessons=['Movement','Normal attacks','Knockouts','Recovery','Defense + grabs','Specials','Ultimates','Practice match'];
@@ -114,6 +115,7 @@ export function setupFront(book,storage,api){
   const find=selector=>root.querySelector(selector);
   const focus=id=>find('[data-route="'+id+'"]')?.focus({preventScroll:true});
   let page,preview,expanded=false;
+  const titleCard=()=>page==='title'||page==='story';
   function highlight(to){
     if(page!=='hub'||!destinations[to]||preview===to)return;
     preview=to;
@@ -135,12 +137,13 @@ export function setupFront(book,storage,api){
   function show(next='hub',target){
     page=next;preview=null;expanded=false;
     root.dataset.page=page;root.hidden=false;home.hidden=true;
-    root.innerHTML=page==='title'?title:page==='invite'?invitation:page==='hub'?hub():page==='exit'?exitPrompt:submenu(page);
+    root.innerHTML=titleCard()?title(page==='story'):page==='invite'?invitation:page==='hub'?hub():page==='exit'?exitPrompt:submenu(page);
     if(page==='title'){
       const name=storage.active.name.toUpperCase();
       find('#titleProfile').textContent=(name.startsWith('PROFILE ')?name:'PROFILE  '+name)+'   •   '+balanceText(book.data)+' BIRD COINS';
-      find('#pressStart').focus({preventScroll:true});
-    }else{
+    }
+    if(titleCard())find('#pressStart').focus({preventScroll:true});
+    else{
       hints();
       const first=target||({invite:'academy',hub:'fight',exit:'back'})[page]||menus[page][0][0];
       highlight(first);focus(first);
@@ -164,6 +167,7 @@ export function setupFront(book,storage,api){
   }
   function choose(to){
     api.sound();
+    if(page==='story'){api.open('story');return;}
     if(page==='title'){show(book.data.guidedTutorialPromptResolved?'hub':'invite');return;}
     if(page==='invite'){
       book.resolveAcademyPrompt();
@@ -174,12 +178,12 @@ export function setupFront(book,storage,api){
     }
     if(to==='back')back();
     else if(to==='drawer')drawer(!expanded);
-    else if(menus[to]||to==='exit'||to==='title')show(to);
+    else if(menus[to]||to==='exit'||to==='title'||to==='story')show(to);
     else api.open(to);
   }
   function action(key){
-    if(page==='title'){choose();return;}
-    if(key==='back'){back();return;}
+    if(key==='back'&&page!=='title'){back();return;}
+    if(titleCard()){choose();return;}
     if(key==='pause')key='ok';
     if(page==='hub'){
       if(expanded&&key==='left'){drawer(false);return;}
@@ -195,17 +199,20 @@ export function setupFront(book,storage,api){
   root.addEventListener('focusin',e=>highlight(e.target.dataset.route));
   root.onpointerover=e=>{
     const button=e.target.closest('[data-route]');
-    if(page==='hub'&&button&&e.pointerType==='mouse')highlight(button.dataset.route);
+    if(page==='hub'&&button&&e.pointerType==='mouse'&&destinations[button.dataset.route]){
+      button.focus({preventScroll:true});
+    }
   };
   return {
     show,hints,action,
     get visible(){return !root.hidden;},
-    get title(){return page==='title';},
+    get title(){return titleCard();},
     hide(){root.hidden=true;home.hidden=false;},
     key(e){
       const code=e.code;
-      if(page==='title'){
-        if(!['Escape','ShiftLeft','ShiftRight','F11','CapsLock','Tab','AltLeft','AltRight','MetaLeft','MetaRight','ControlLeft','ControlRight'].includes(code)){
+      if(titleCard()){
+        if(code==='Escape'){e.preventDefault();if(!e.repeat)back();return;}
+        if(!['ShiftLeft','ShiftRight','F11','CapsLock','Tab','AltLeft','AltRight','MetaLeft','MetaRight','ControlLeft','ControlRight'].includes(code)){
           e.preventDefault();if(!e.repeat)choose();
         }
         return;

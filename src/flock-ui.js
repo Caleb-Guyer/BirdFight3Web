@@ -16,7 +16,7 @@ function symbol(id){
   return svg;
 }
 
-export function flockScreens(api,book,ui,{mount,controls,change}){
+export function flockScreens(api,book,ui,{mount,controls}){
   const {getBird,getStage,image,picture,el,block,note,label,heading,btn,roster}=ui;
   const {data}=book,flock=data.flock;
   let hero,picking=false;
@@ -26,7 +26,7 @@ export function flockScreens(api,book,ui,{mount,controls,change}){
   }
   function back(){
     if(picking&&flock.run)map();
-    else change('versus');
+    else api.home();
   }
   function select(key=flock.run?.hero||'pigeon'){
     picking=true;

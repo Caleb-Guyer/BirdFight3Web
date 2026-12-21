@@ -69,7 +69,8 @@ try{
   await click('#closeSettings');await key('Escape');
   await click(route('vault'));await click('#closeVault');
   await click(route('network'));await click('#closeOnline');
-  await click(route('story'));await page.waitForSelector('#home.solo');await click('#hubHome');
+  await click(route('story'));await shot('story-title');await key('Escape');
+  await click(route('story'));await key('Enter');await page.waitForSelector('#home.solo');await key('Escape');
   await click(route('games'));await click(route('legacy'));await key('Escape');await key('Escape');
   await click(route('fight'));await click(route('battle'));
   await page.selectOption('#fighterCount','4');
@@ -88,6 +89,8 @@ try{
   await pads([0],[0]);assert.equal(await hands.count(),2);
   await pads([],null);assert.equal(await hands.count(),0);
   await click(card('falcon'));await page.waitForSelector('#unlockInfo[open]');await key('Escape');
+  await page.locator('.clawToken[data-seat="0"] b').dragTo(page.locator(card('turkey')));
+  assert.match(await page.textContent(dock(0)),/turkey/i);
   for(const [i,name] of ['pigeon','pigeon','eagle','penguin'].entries()){
     await click(dock(i));await page.click(card(name),{position:{x:16,y:28}});
   }

@@ -121,5 +121,5 @@ export function dailyScreens(api,book,ui,{mount,controls,show,change}){
     detail.append(actions);mount(detail,back,true);
   }
   return {open,refresh(){if(!changed())render();},changed,briefing,result,summary,
-    back(){if(replacing)open();else change('versus');}};
+    back(){if(replacing)open();else api.home();}};
 }

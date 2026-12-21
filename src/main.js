@@ -516,7 +516,7 @@ const historyUI=setupHistory({load:matchImages,message,effects,profiles:storage,
 setupProfiles(storage);
 const solo=setupSolo({
   effects,
-  error:message,
+  error:message,home:hubHome,
   flockMap(){if(game?.flockRun)leaveMatch();solo.hub();},
   challenges:()=>vault.show('challenges'),
   awards:()=>vault.show('awards'),
@@ -634,10 +634,11 @@ front=setupFront(book,storage,{
     else solo.change(to);
   }
 });
-$('hubHome').onclick=()=>{
+$('hubHome').onclick=hubHome;
+function hubHome(){
   if(state==='solo')solo.change('versus');
   front.show();
-};
+}
 function applySettings(key){
   bindings=keyMaps(settings,humans());
   Object.assign(display,{fps:settings.fps,ambient:settings.ambient,particles:settings.particles,shake:settings.shake});
@@ -696,7 +697,7 @@ function pollControllers(now){
     if(!presses.length&&!nav.length&&!edges)continue;
     device('pad',player);
     if(front.visible&&!activeDialog()){
-      if(front.title&&presses.length)front.action('ok');
+      if(front.title&&presses.length)front.action(nav.includes('back')?'back':'ok');
       else if(!changed&&nav.length)front.action(nav[0]);
       return;
     }
