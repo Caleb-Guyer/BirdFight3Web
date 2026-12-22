@@ -16,8 +16,6 @@ const checkpoints=[1250,2350,3600,4650];
 const zones=[1650,3000,4350];
 
 export function updateEncounter(stage,g){
-  // Web Classic bosses fight on a single stamina bar. The same thirds that
-  // announce boss phases stand in for their three desktop stocks.
   const stocks=stage.enemyStockCount(),player=g.birds[0],t=g.ticks,x=player.x+3000;
   switch(g.e.style){
     case 'last-sun-boss':{
@@ -87,8 +85,13 @@ export function updateEncounter(stage,g){
       }
       break;
     case 'redline-run':
+      if(player.y+stage.origin-40>2580){
+        Object.assign(player,{x:Math.max(420,stage.classicRoadrunnerCheckpointX-90)-3000,y:g.arena.main.y,
+          vx:4.5,vy:0,facing:1,floor:g.arena.main});
+      }
       for(const mark of checkpoints)if(x>=mark&&stage.classicRoadrunnerCheckpointX<mark){
         stage.classicRoadrunnerCheckpointX=mark;
+        g.checkpoints=(g.checkpoints||0)+1;
         g.sounds.vary(clips.swingClip,.34,1.42,.014);
         stage.removePlatforms(p=>p.w<800&&p.x+p.w<mark-420);
       }
@@ -99,15 +102,19 @@ export function updateEncounter(stage,g){
       }
       break;
     case 'still-king-boss':{
-      const early=stocks===3;
-      if(early?Math.abs(x-(900+t*5%4200))<=190:zones.some(z=>Math.abs(x-z)<=330)){
+      const early=stocks===3,bolts=stage.classicRoadrunnerBoltCount();
+      const count=Math.max(0,3-Math.floor(bolts/2));
+      if(early?Math.abs(x-(900+t*5%4200))<=190:zones.some((z,i)=>i<count&&Math.abs(x-z)<=330)){
         player.vx*=early?.98:.955;
         player.momentum=Math.max(0,player.momentum-(early?.18:.55));
       }
-      if(stocks===1&&t>=(stage.nextFall||0)){
+      if(stocks===1&&(stage.collapsedRoads||0)<4&&t>=(stage.nextFall||0)){
         const ledge=stage.platforms.find(p=>p.w<800&&p.y<1900);
-        if(ledge)stage.removePlatforms(p=>p===ledge);
-        stage.nextFall=t+300;
+        if(ledge){
+          stage.removePlatforms(p=>p===ledge);
+          stage.collapsedRoads=(stage.collapsedRoads||0)+1;
+          stage.nextFall=t+300+bolts*24;
+        }
       }
       break;
     }

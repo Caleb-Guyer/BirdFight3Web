@@ -83,7 +83,7 @@ test('boss attack reach follows facing and CPU specials respect the shared timer
 });
 
 test('Void Shell gates incoming HP damage, summons reinforcements and ascends at 500 HP',()=>{
-  const g=solo('classic'),[b,o]=g.birds,w=world(g),actor=w.players[0],power=b.profile.dealt;
+  const g=solo('rush'),[b,o]=g.birds,w=world(g),actor=w.players[0],power=b.profile.dealt;
   assert.equal(b.hp,1000);
   for(const [hp,ticks,count] of [[840,135,2],[660,153,6],[500,220,11],[240,189,16]]){
     actor.nullRockInvincibilityTimer=0;
@@ -183,7 +183,7 @@ test('the first neutral pair can hit either fighter and later waves add giants, 
 });
 
 test('Classic ties reset to Smash while Boss Rush keeps its live combatants and health',()=>{
-  const g=solo('classic');g.birds[0].stocks=1;g.time=1;g.step();
+  const g=solo('classic');assert.equal(g.birds[0].hp,0);g.time=1;g.step();
   assert.ok(g.smashTie);assert.ok(g.birds.every(b=>!b.hp&&b.percent===300));
   const h=solo('rush'),[b]=h.birds;b.percent=19;h.time=1;h.step();
   assert.ok(h.overtime);assert.ok(!h.smashTie);assert.equal(h.freeze,30);

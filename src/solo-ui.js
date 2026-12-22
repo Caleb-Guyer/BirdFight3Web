@@ -2,6 +2,7 @@ import {showCinema} from './cinema/player.js';
 import {birds} from './catalog.js';
 import {story,classic,rush,swift,heavy,scenes} from './episodes.js';
 import {balanceText} from './developer.js';
+import {classicRules,needsAudition,auditionOrder,continuePrice,boltCount,blossomCount} from './classic.js';
 import {imageFor,look} from './rewards.js';
 import {challengeNames} from './challenges.js';
 import {missions,levels,encounter,clock,pages} from './progress.js';
@@ -25,7 +26,7 @@ export function setupSolo(api,book){
     if(mode==='daily'){if(run)present();else daily.refresh();return;}
     if(mode==='flock'){flock.refresh();return;}
     if(!run&&root.querySelector('.routePane,.storyPane')){hub();return;}
-    if(mode==='classic'&&run?.part==='fight'&&data.vault.developer){present();return;}
+    if(mode==='classic'&&(run?.part==='continue'||run?.part==='fight'&&data.vault.developer)){present();return;}
     if(mode==='adventure'&&run?.part==='fight'&&root.querySelector('.briefing')){present();return;}
     if(isJourney(mode)&&run?.part==='done'){trips.summary(run);return;}
     for(const img of root.querySelectorAll('img[data-outfit]')){
@@ -220,7 +221,8 @@ export function setupSolo(api,book){
       note(rushMode?'Six battles. Three lives. Reach the end without a loss to open the EX fight.':e.name+' • '+e.briefing),
       actions);
     if(saved)detail.append(el('div','checkpoint',rushMode?(3-saved.deaths)+' lives • '+clock(saved.elapsed):
-      saved.part==='ending'?'Continue ending':saved.score.toLocaleString()+' points • Intensity '+saved.intensity.toFixed(1)));
+      saved.part==='ending'?'Continue ending':(saved.part==='continue'?'Continue pending • ':'')+
+        saved.score.toLocaleString()+' points • Intensity '+saved.intensity.toFixed(1)));
     if(record){
       detail.append(el('div','record','Best  '+(rushMode?record.rank+' • '+clock(record.best)+(record.perfect?' • Perfect':''):record.best.toLocaleString()+' points')));
       if(!rushMode)detail.append(btn('Replay ending',()=>{run={mode,hero,index:7,part:'ending',line:0,replay:true};present();},'linkBtn'));
@@ -240,12 +242,64 @@ export function setupSolo(api,book){
     };
     field.append(select);return field;
   }
+  function continueScreen(){
+    api.music(null);
+    const dev=data.vault.developer,missing=dev?0:Math.max(0,continuePrice-data.coins);
+    const decide=accept=>{
+      if(!book.decideContinue(run,accept)){api.error(states[book.status]||'Unable to continue.');return;}
+      if(accept)present();else hub();
+    };
+    const pay=btn('Continue • '+continuePrice+' Bird Coins',()=>decide(true),'primary','payContinue');
+    pay.disabled=!!missing||book.status!=='saved';
+    const back=btn('Decide later',hub);
+    const card=block('confirmSolo continueCard',label('Classic Mode • Round '+(run.index+1)+' of 8'),
+      lineup([{type:run.hero,player:true}]),heading('Continue?'),
+      el('h3','',encounter(run).name),block('continueStats',
+        block('',label('Intensity'),el('strong','',run.intensity.toFixed(1))),
+        block('',label('Score'),el('strong','',Math.max(0,run.score-5000*run.continues).toLocaleString())),
+        block('',label('Continues'),el('strong','',String(run.continues)))),
+      note('Retry this round for '+continuePrice+' Bird Coins. Each continue deducts 5,000 points from your final score.'),
+      pay);
+    if(missing)card.append(el('p','warning','You need '+missing+' more Bird Coins. Your checkpoint is saved.'));
+    else if(dev)card.append(note('Infinite Bird Coins active. Your balance stays the same.'));
+    card.append(block('actions',back,btn('End run',()=>decide(false),'smallBtn danger','endClassic')));
+    mount(card,pay.disabled?back:pay,true);
+  }
+  function auditions(){
+    const options=block('trail auditions');
+    for(const id of auditionOrder(run).slice(run.index-1)){
+      const e=classic[run.hero].rounds[id];
+      const pick=btn(el('h3','',e.name),()=>{if(book.chooseAudition(run,id))present();},'path');
+      pick.dataset.audition=id;pick.append(lineup(e.enemies),note(getStage(e.stage).name));options.append(pick);
+    }
+    const panel=block('confirmSolo',label('Charles • Round '+(run.index+1)),heading('Choose an audition'),
+      note('Face each voice once. Your choice stays with this round if you continue.'),options,btn('Back',hub));
+    if(data.vault.developer)panel.append(roundPicker());
+    mount(panel,options.firstElementChild,true);
+  }
+  function classicBriefing(e,plan){
+    const rules=classicRules(run),stocks=rules.player.stocks;
+    const boss=rules.waves[0]?.find(b=>b.hp);
+    const parts=[clock(e.timerFrames)];
+    if(e.bonus)parts.push('Bonus round. Your run continues on timeout.');
+    else{
+      parts.push(rules.smash?stocks+(stocks===1?' stock':' stocks'):rules.player.hp+' HP');
+      if(plan.waves.length>1)parts.push(plan.waves.length+' waves');
+      if(boss)parts.push('Defeat the boss by draining its HP'+(rules.smash?' before time runs out.':'.'));
+      else parts.push('Launch rivals offstage to take their stocks.');
+    }
+    if(run.hero==='roadrunner')parts.push(boltCount(run)+' / 7 Redline Bolts');
+    if(run.hero==='hummingbird')parts.push(blossomCount(run)+' / 7 blossoms');
+    return note(parts.join(' • '));
+  }
   function present(){
     if(mode==='flock'){hub();return;}
     if(mode==='daily'&&run.part!=='fight'){api.music(null);daily.summary(run);return;}
     if(run.part==='done'||run.part==='out'){summary();return;}
+    if(mode==='classic'&&run.part==='continue'){continueScreen();return;}
     if(run.part!=='fight'&&run.part!=='escape'){scene();return;}
     api.music(null);
+    if(mode==='classic'&&needsAudition(run)){auditions();return;}
     if(mode==='classic'&&run.hero==='shoebill'&&run.index===3&&!run.trail){
       const options=block('trail');
       for(const [path,e] of [['swift',swift],['heavy',heavy]]){
@@ -279,6 +333,7 @@ export function setupSolo(api,book){
       el('div','goal',plan.goal));
     if(mode==='cup')details.append(lineup(...Array.from({length:run.bracket.length/2},(_,i)=>run.bracket.slice(2*i,2*i+2).map(type=>({type})))));
     if(!escape&&e.phases)details.append(note('Phase '+(run.phase+1)+' of '+e.phases.length+' • '+(e.phases[run.phase].objective==='survive'?'Keep one life until time runs out.':'Follow the gold arrows to your objective.')));
+    else if(mode==='classic')details.append(classicBriefing(e,plan));
     else if(!escape)details.append(note((plan.waves.length>1?plan.waves.length+' waves • ':'')+clock(e.timerFrames)+(e.bonus?' • Bonus round. Your run continues on timeout.':' • Knock out every rival or deplete their HP.')));
     if(isJourney(mode))details.append(trips.options(run,present));
     if(mode==='classic'&&data.vault.developer)details.append(roundPicker());
@@ -350,12 +405,13 @@ export function setupSolo(api,book){
     const lost=run.part==='out';
     if(book.status!=='saved')api.error(states[book.status]);
     if(mode==='daily')return daily.result(run,match);
+    if(mode==='classic'&&run.part==='continue')return {subtitle:'Defeat',info:match.reason+'  •  Intensity '+run.intensity.toFixed(1),next:'Continue options'};
     const subtitle=match.duel?'Duel unlocked':lost?'Run over':failed&&bonus?'Bonus ended':failed?'Try again':match.escape?'Escaped!':'Victory!';
     let info=match.reason;
     if(mode==='trial')info+='  •  '+(3-run.deaths)+' lives';
     else if(mode==='cup')info+=failed?'  •  Eliminated':'  •  Round '+(match.run.index+1);
     else if(mode==='rush')info+='  •  '+(3-run.deaths)+' lives  •  '+clock(run.elapsed);
-    else if(mode==='classic')info+=failed&&!bonus?'  •  −5,000 final score per continue':'  •  '+run.score.toLocaleString()+' points';
+    else if(mode==='classic')info+='  •  '+run.score.toLocaleString()+' points';
     else if(isJourney(mode))info+='  •  '+trips.subtitle(run);
     else if(failed&&!match.escape)info+='  •  Phase '+(run.phase+1);
     return {subtitle,info,next:lost?'Results':failed&&!bonus&&!isJourney(mode)?'Retry':'Continue'};
@@ -377,5 +433,6 @@ export function setupSolo(api,book){
       event.preventDefault();if(!event.repeat)root.querySelector('[data-default]')?.click();
     }
   }
-  return {hub,present,back,keys,checkpoint,resolve,change,refresh,confirmFlock:flock.confirm,get mode(){return mode;}};
+  return {hub,present,back,keys,checkpoint,resolve,change,refresh,forfeit:match=>book.forfeitClassic(run,match),
+    confirmFlock:flock.confirm,get mode(){return mode;}};
 }

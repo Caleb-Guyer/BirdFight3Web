@@ -1,17 +1,18 @@
 import {profiles} from './match.js';
 const buffs=['Speed','Rage','Shrink','Neon','Thermal','Vine','Overcharge','Titan'];
 
-// Versus and the Daily Challenge share item effects and neutral crows.
-// A daily fighter's base includes the encounter's own power and speed.
+// Versus, Classic and the Daily Challenge share item effects and neutral crows.
+// Classic roster data already includes Turbo Brawl's base stat multipliers.
 export function applyBuffs(game,b){
   const m=game.mutator,t=b.buffs,base=b.baseProfile||profiles[b.key];
   const titan=t.Titan||m==='Titan Rumble',rapid=t.Overcharge||m==='Overcharge Brawl';
   const power=Math.max(t.Rage?2:m==='Rage Frenzy'?1.6:1,titan?1.4:1,rapid?1.35:1,t.Neon?1.3:1);
-  const speed=(t.Neon?2.4:t.Speed?1.7:1)*(m==='Turbo Brawl'?(game.daily?1.12:1.14):1);
+  const turbo=m==='Turbo Brawl'&&!game.classic;
+  const speed=(t.Neon?2.4:t.Speed?1.7:1)*(turbo?(game.daily?1.12:1.14):1);
   b.speedBoost=speed;
-  b.size=b.nullRock?b.rockSize:t.Shrink?.65:titan?1.35:1;
+  b.size=b.nullRock?b.rockSize:(b.baseSize||1)*(t.Shrink?.65:titan?1.35:1);
   b.profile={...base,speed:base.speed*speed,rate:base.rate*(rapid?2:1),
-    dealt:base.dealt*(t.Shrink?.65:power)*(m==='Turbo Brawl'?(game.daily?1.10:1.12):1)};
+    dealt:base.dealt*(t.Shrink?.65:power)*(turbo?(game.daily?1.10:1.12):1)};
 }
 const pickupText={
   Health:'grabbed HEALTH! +40 HP',Speed:'got SPEED BOOST!',Rage:'is ENRAGED!',Shrink:'SHRANK + WEAKENED enemies!',

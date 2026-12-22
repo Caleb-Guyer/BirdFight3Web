@@ -1,4 +1,5 @@
 import {setupReleases} from './releases.js';
+import {continuePrice} from './classic.js';
 import {setupFront} from './front.js';
 import {setupClaws} from './claws-ui.js';
 import {showVictory} from './cinema/victory.js';
@@ -237,7 +238,8 @@ function panel(next) {
     $('stats').textContent=result?.info||game.goal;
     $('resume').textContent=result?.next||'Resume';
     $('menu').textContent=['cup','trial'].includes(solo.mode)?'Challenges':modeNames[solo.mode];
-    $('retry').textContent='Restart from checkpoint';
+    $('retry').textContent=game.classic?'Forfeit round':'Restart from checkpoint';
+    if(game.classic)delete $('retry').dataset.confirm;
     if(game.daily&&!over){
       $('outcome').textContent='Daily Challenge • Round '+(game.run.index+1)+' / 5';
       $('stats').textContent=game.plan.title+'  •  '+(3-game.run.deaths)+' lives left';
@@ -335,6 +337,15 @@ $('resume').onclick=()=>{
   beginMatch();
 };
 $('retry').onclick=()=>{
+  if(game.classic){
+    if(!$('retry').dataset.confirm){
+      $('stats').textContent='Forfeiting counts as a loss. A retry costs '+continuePrice+' Bird Coins and 5,000 points.';
+      $('retry').dataset.confirm='true';$('retry').textContent='Confirm forfeit';
+      $('resume').focus({preventScroll:true});return;
+    }
+    if(solo.forfeit(game)){leaveMatch();solo.present();}
+    return;
+  }
   if(game.flockRun){solo.confirmFlock(false);return;}
   if(game.training){training.restart();return;}
   if(game.online){online.lobby();return;}

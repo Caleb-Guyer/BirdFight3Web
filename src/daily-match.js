@@ -28,25 +28,31 @@ export function dailyFighter(b,f,r,cpuLevel){
   b.baseProfile=b.profile;
 }
 export function prepareDaily(m){
-  const {arena:a,e}=m,t=twists[e.twist];
-  m.mutator=ruleLabel(e.mutator);
+  m.mutator=ruleLabel(m.e.mutator);
   for(const b of m.birds)applyBuffs(m,b);
+  prepareTwist(m);
+}
+// Daily uses the same shared encounter twists as Classic. Fighter-specific
+// Classic twists have their own stage logic instead of a pickup layout.
+export function prepareTwist(m){
+  const {arena:a,e}=m,t=twists[e.twist];
+  m.crows=[];
+  if(!t)return;
   // Adapt the spread to the web game's compact Battlefield island.
   const dx=a.classic?.25:1,px=x=>(x-3000)*dx,py=y=>a.classic?(y-2400)*.27:y-a.origin;
   for(const [x,y,w] of t.vents||[])a.vents.push({x:px(x+w/2),y:py(y),w:w*dx});
   for(const [x,y,speed] of t.nectar||[])a.nectar.push({x:px(x),y:py(y),speed,cool:0});
   for(const [x,y,kind] of t.items)m.items.push({x:px(x),y:py(y),kind});
-  m.crows=[];
   if(e.twist==='crow-carnival')for(let i=0;i<6;i++){
     const x=px(700+m.random()*4600);
     m.crows.push({x,y:-52-m.random()*520,vx:x>0?-4:4,vy:.7,life:620});
   }
 }
-export function tickDaily(m){
+export function tickTwist(m){
   tickBuffs(m);
-  if(m.time<=0&&!m.overtime)startSwarm(m);
+  if(m.daily&&m.time<=0&&!m.overtime)startSwarm(m);
   m.items=m.items.filter(item=>{
-    const owner=m.birds.find(b=>b.stocks&&!b.held&&Math.hypot(b.x-item.x,b.y-42-item.y)<70);
+    const owner=m.birds.find(b=>b.stocks&&!b.respawn&&!b.held&&Math.hypot(b.x-item.x,b.y-42-item.y)<70);
     if(owner)takeItem(m,owner,item.kind);
     return !owner;
   });

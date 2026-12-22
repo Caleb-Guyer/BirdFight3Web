@@ -114,8 +114,11 @@ export function reconcile(d){
     progress(25+index,+(v.developer?earnedChapters(key,track).every(Boolean):complete(key,track)));
   }
   progress(34,v.developer?d.story.won.length:story);
+  // Every web release has paid the finale bonus immediately. Older saves
+  // may lack its receipt. Developer access alone never paid this reward.
+  if(!v.developer&&story===40&&!v.claimed.includes(34))v.claimed.push(34);
   progress(22,boss.length);
-  progress(23,+boss.some(b=>b.perfect||b.rank==='S'));
+  progress(23,+boss.some(b=>b.ex||b.perfect||b.rank==='S'));
   progress(29,v.cups);
   progress(35,+Object.values(d.daily?.days||{}).some(day=>day.bonusBird));
 }

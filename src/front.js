@@ -11,7 +11,7 @@ const title=campaign=>`
       <path fill="#18191c" d="M0 10H1600V18H0Z"/>
     </svg>
     ${campaign?'<span class="campaignMark">The Still Sky<small>Adventure</small></span>':
-      '<span class="titleVersion">BIRD FIGHT 3 / VER. 0.26.0</span>'}
+      '<span class="titleVersion">BIRD FIGHT 3 / VER. 0.27.0</span>'}
     <svg class="titleMark" viewBox="0 0 1020 340" aria-hidden="true">
       <path fill="#111216" d="M8 170L148 86 185 117 66 185ZM20 243L150 194 180 225 77 261Z"/>
       <path fill="#d92332" d="M0 209L151 143 187 176 50 227ZM888 126H1010L992 280H870Z"/>

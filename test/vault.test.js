@@ -49,7 +49,7 @@ test('legacy wallet, in-progress runs and records survive the shop upgrade with 
   for(const key of ['CITY_PIGEON','OLD_SPARROW','SKY_KING_EAGLE','CLASSIC_SKIN_PENGUIN','NULL_ROCK_VULTURE'])
     assert.ok(v.owned.includes(key),key);
   assert.ok(unclaimed(v).some(a=>a.id===23));
-  assert.deepEqual(j.trade(claim,34),[{coins:500}]);
+  assert.ok(v.claimed.includes(34)); // The campaign already paid this bonus before the shop existed.
   assert.equal(j.trade(claim,34),null);
   assert.ok(!v.owned.includes('BEACON_PIGEON'));
   for(const i of [20,21,25,26,27])assert.equal(v.counts[i],0);

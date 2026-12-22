@@ -61,7 +61,7 @@ export const awards=[
   {"id":6,"key":"POWER_UP_HOARDER","name":"Power-Up Hoarder","category":"Combat","goal":10,"text":"Pick up 10 power-ups in one match.","coins":350},
   {"id":7,"key":"FALL_GUY","name":"Fall Guy","category":"Combat","goal":3,"text":"Fall off the bottom of a stage three times.","coins":100},
   {"id":8,"key":"TAUNT_LORD","name":"Taunt Lord","category":"Combat","goal":10,"text":"Taunt 10 times. Press T or tap the taunt button.","skin":"FREEMAN_PIGEON","coins":260},
-  {"id":9,"key":"CLUTCH_GOD","name":"Clutch God","category":"Combat","goal":1,"text":"Win under 20 HP, or with one stock and at least 100% damage in Versus.","coins":400},
+  {"id":9,"key":"CLUTCH_GOD","name":"Clutch God","category":"Combat","goal":1,"text":"Win a fight with more than 0 and less than 20 HP.","coins":400},
   {"id":10,"key":"ROOFTOP_RUNNER","name":"Rooftop Runner","category":"Maps","goal":20,"text":"Make 20 jumps from the upper rooftops in the City.","skin":"CITY_PIGEON","coins":220},
   {"id":11,"key":"NEON_ADDICT","name":"Neon Addict","category":"Maps","goal":8,"text":"Pick up 8 Neon Boost power-ups across matches.","skin":"CIRCUIT_TITMOUSE","coins":280},
   {"id":12,"key":"URBAN_KING","name":"Urban King","category":"Maps","goal":5,"text":"Win 5 matches on Pigeon's Rooftops.","skin":"NOIR_PIGEON","coins":320},

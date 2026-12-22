@@ -260,7 +260,7 @@ test('Classic arena changes affect collisions, special moves and artwork togethe
   const battle=hero=>new SoloMatch({mode:'classic',index:7,hero,intensity:5,phase:0},12);
   for(const hero of ['penguin','hummingbird','turkey','rooster','phoenix','roadrunner']){
     const m=battle(hero),a=m.arena,s=a.stage,boss=m.foes[0],n=a.floors.length;
-    boss.percent=boss.hp*.75;m.ticks=419;m.step();frame(m);
+    boss.stocks=1;m.ticks=419;m.step();frame(m);
     if(hero==='rooster')assert.equal(s.classicDawnBells.length,3);
     else if(hero==='phoenix')assert.equal(a.vents.length,5);
     else{

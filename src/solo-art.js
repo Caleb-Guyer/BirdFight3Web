@@ -1,4 +1,5 @@
 import {clock} from './progress.js';
+import {boltCount,blossomCount} from './classic.js';
 const gold='#ffdf42',mint='#6efcbf',red='#ff624c',ink='#081426',ice='#7acfff';
 function box(c,x,y,w,h,fill){
   c.fillStyle=fill;c.fillRect(x,y,w,h);
@@ -47,11 +48,19 @@ export function soloWorld(c,m,img,cam){
       oval(c,p.x,p.y-40,40,43,'#a67434');text(c,String(i+1),p.x,p.y-39,32);
     }
   }
-  if(!m.daily)for(const p of m.items){
+  if(!m.daily&&!m.classic)for(const p of m.items){
     const col=p.kind==='heal'?mint:p.kind==='speed'?ice:gold;
     oval(c,p.x,p.y-47,36,36,ink);oval(c,p.x,p.y-47,33,33,col,4);
     const glyph={heal:'+',speed:'»',neon:'N',thermal:'↑','vine-grapple':'V',titan:'T',shrink:'S',rage:'!',overcharge:'⚡'};
     text(c,glyph[p.kind]||'★',p.x,p.y-49,37,col);
+  }
+  for(const cloud of m.pollen||[]){
+    const {x,y,r}=cloud;
+    oval(c,x,y,r,r,'#d265ff55');oval(c,x,y,r,r,'#efa3ff',4);
+    for(let i=0;i<6;i++){
+      const angle=m.ticks*.055+i*Math.PI/3;
+      oval(c,x+r*.6*Math.cos(angle),y+r*.6*Math.sin(angle),r*.12,r*.12,'#ffa6df');
+    }
   }
   const p=m.targetPoint;
   if(p){
@@ -60,7 +69,14 @@ export function soloWorld(c,m,img,cam){
     const faint=m.job?.[2]==='memory'&&m.ticks%240>85;
     if(faint)c.globalAlpha=.22;
     const zone=p.caption==='HOLD'||p.action==='safe';
-    if(zone){
+    if(p.action==='flower'){
+      const radius=m.job?82:74;
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4+m.ticks*.014;
+        oval(c,x+Math.cos(a)*radius,y-40+Math.sin(a)*radius,18,18,'#ff87c5');
+      }
+      oval(c,x,y-40,radius,radius,'#2e354950');oval(c,x,y-40,radius,radius,gold,7);
+    }else if(zone){
       box(c,x-145,y-184,290,184,col+'21');box(c,x-145,y-9,290,10,col);
       for(const u of [-145,145])box(c,x+u-3,y-187,6,187,col);
       const ratio=Math.min(1,m.charge/(m.hold||215));
@@ -80,7 +96,7 @@ export function soloWorld(c,m,img,cam){
 }
 
 export function soloHud(c,w,h,m,touch,cam){
-  const player=m.birds[0],target=m.target(player),spectator=(m.journey||m.daily)&&!player.stocks;
+  const player=m.birds[0],target=m.target(player),spectator=(m.journey||m.daily||m.classic)&&!player.stocks;
   const compact=touch||w<690||h<520,portrait=w<h;
   const size=Math.min(22,Math.max(12,Math.min(w/66,h/41)));
   const y=compact?(portrait?Math.max(86,h*.117):57):h-55;
@@ -88,16 +104,18 @@ export function soloHud(c,w,h,m,touch,cam){
   const head=portrait?Math.max(145,y+57):compact?19:34;
   c.save();
   function health(b,left){
-    if(!b.hp&&!m.smashTie)return;
+    if(b.id<0||!b.hp&&!m.classic?.smash&&!m.smashTie)return;
+    const smash=!b.hp;
     const x=left?margin:w-margin-width,color=left?mint:red;
-    const value=m.smashTie?Math.round(b.percent):Math.max(0,Math.ceil(b.hp-b.percent));
+    const value=smash?Math.round(b.percent):Math.max(0,Math.ceil(b.hp-b.percent));
     const bar=compact?9:13;
     box(c,x,y-size*1.28,width,size*2.42,'#06132bea');
     box(c,x+6,y+1,width-12,bar,'#364465');
-    box(c,x+6,y+1,(width-12)*(m.smashTie?Math.min(1,value/300):value/b.hp),bar,color);
-    text(c,(left?'P1  ':'')+b.title.toUpperCase(),x+7,y-size*.66,size,color,width*.68,'left');
-    text(c,value+(m.smashTie?'%':' HP'),x+width-7,y-size*.66,size,'white',width*.25,'right');
-    if(left){
+    box(c,x+6,y+1,(width-12)*(smash?Math.min(1,value/300):value/b.hp),bar,color);
+    const stocks=smash?' ×'+b.stocks:'';
+    text(c,(left?'P1  ':'')+b.title.toUpperCase()+stocks,x+7,y-size*.66,size,color,width*.68,'left');
+    text(c,value+(smash?'%':' HP'),x+width-7,y-size*.66,size,'white',width*.25,'right');
+    if(left&&!b.noUlt){
       box(c,x+6,y+bar+3,(width-12)*b.ult/100,4,gold);
       if(b.ult>=100)text(c,'ULT READY',x+width*.69,y+bar*.56,11,ink,width*.55);
     }
@@ -119,7 +137,16 @@ export function soloHud(c,w,h,m,touch,cam){
   if(m.job?.[2]==='defend'&&!m.foes.some(b=>b.stocks>0))
     detail='Next wave in '+Math.ceil(((m.wave+1)*720-m.ticks)/60)+'s';
   if(m.finalCore&&m.phase===2)detail='Echo '+(m.count+1)+' / '+m.total;
-  if(m.job?.[2]==='bells')detail='2 · 4 · 1 · 3';
+  if(m.job?.[2]==='bells')detail='1 · 3 · 2 · 4';
+  if(m.e.style==='redline-run')detail=(m.checkpoints||0)+' / 4 checkpoints';
+  if(m.classic&&m.run.hero==='hummingbird'){
+    detail=(m.targetPoint?'Gate '+(m.count+1)+' / '+m.total+' • ':'')+blossomCount(m.run)+' / 7 blossoms';
+  }
+  if(m.classic&&m.run.hero==='roadrunner'&&!m.job){
+    const bolts=boltCount(m.run)+' / 7 bolts';
+    const ready=m.run.bolts&(1<<m.run.index);
+    detail=m.run.index===7?bolts:bolts+' • Redline '+(ready?100:Math.floor((m.redline||0)/4.2))+'%';
+  }
   text(c,m.goal,w*.5,cy-size*.55,size,'white',mw-15);
   const lives=m.rush||m.daily||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
   const suffix=spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':'   •   '+lives+(lives===1?' life':' lives');

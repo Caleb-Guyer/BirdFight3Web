@@ -1,5 +1,6 @@
 import {recordFighters} from './fighter-records.js';
 import {story,classic,rush,swift,heavy,scenes,prologue,epilogue} from './episodes.js';
+import {classicIndex,needsAudition,auditionOrder,bankCollectibles,bonusRewards,continuePrice} from './classic.js';
 import {isJourney,journeys,routePages,newRoutes,validRoutes,beginRoute,resolveRoute,turnRoute} from './adventure.js';
 import {newVault,upgradeVault,validVault,reconcile,buy,claim,equip,awards,earned} from './rewards.js';
 import {challengePlan,challengeNames,createChallenge,resolveChallenge} from './challenges.js';
@@ -20,7 +21,7 @@ export function encounter(run){
   if(run.mode==='story')return missions[run.index];
   if(run.mode==='rush')return rush[run.index];
   if(run.hero==='shoebill'&&run.index===3&&run.trail)return run.trail==='swift'?swift:heavy;
-  return classic[run.hero].rounds[run.index];
+  return classic[run.hero].rounds[classicIndex(run)];
 }
 export function rankFor(ticks,deaths,ex){
   return !deaths&&ticks<=510*60&&ex?'S':deaths<=1&&ticks<=630*60?'A':deaths<=2&&ticks<=780*60?'B':'C';
@@ -78,7 +79,7 @@ function verify(d){
       if(!Object.hasOwn(classic,bucket.last))return false;
       for(const [key,r] of Object.entries(bucket.records)){
         if(!Object.hasOwn(classic,key)||!bounded(r.clears,1e8)||!bounded(r.best,1e10))return false;
-        if(mode==='rush'&&!['A','B','C','S'].includes(r.rank))return false;
+        if(mode==='rush'&&(!['A','B','C','S'].includes(r.rank)||r.ex!==undefined&&typeof r.ex!=='boolean'))return false;
       }
     }
     if(!bucket.runs||Array.isArray(bucket.runs)||typeof bucket.runs!=='object')return false;
@@ -87,16 +88,22 @@ function verify(d){
         ||address(r)!==key||!levels.includes(r.level))return false;
       if(!['phase','line','elapsed','score','deaths','continues','bonus','echo'].every(f=>bounded(r[f],1e10))
         ||r.intensity<1||r.intensity>9||!Number.isFinite(r.intensity))return false;
+      if(r.auditions!==undefined&&(mode!=='classic'||r.hero!=='mockingbird'||!Array.isArray(r.auditions)||
+        r.auditions.length>r.index||new Set(r.auditions).size!==r.auditions.length||
+        !r.auditions.every(id=>[1,2,3].includes(id))))return false;
+      if(r.bolts!==undefined&&(mode!=='classic'||r.hero!=='roadrunner'||!bounded(r.bolts,127)))return false;
+      if(r.blossoms!==undefined&&(mode!=='classic'||r.hero!=='hummingbird'||!bounded(r.blossoms,127)))return false;
       const e=encounter(r);
       if(mode==='story'&&(!e.choices.includes(r.hero)||r.index>s.cleared.length||r.phase>=e.phases.length))return false;
       const parts=mode==='story'?['opening','pre','fight','post','escape','epilogue','credits','after']:
-        mode==='classic'?['fight','ending']:['fight'];
+        mode==='classic'?['fight','continue','ending']:['fight'];
       if(!parts.includes(r.part))return false;
       if(r.trail!==undefined&&(!['swift','heavy'].includes(r.trail)||r.hero!=='shoebill'||mode!=='classic'))return false;
       if(r.part==='opening'&&r.index!==0||r.part==='ending'&&r.index!==7)return false;
       if(['escape','epilogue','credits','after'].includes(r.part)&&r.index!==39)return false;
       if(mode==='rush'&&r.deaths>=3||r.echo>=23)return false;
-      if(!['fight','escape'].includes(r.part)&&r.line>=pages(r).length)return false;
+      if(r.part==='continue'&&(r.line!==0||r.deaths===0))return false;
+      if(!['fight','escape','continue'].includes(r.part)&&r.line>=pages(r).length)return false;
     }
   }
   return true;
@@ -180,7 +187,48 @@ export class Journal{
     r.index=Math.max(0,Math.min(index,classic[r.hero].rounds.length-1));
     r.deaths=0;
     if(r.hero==='shoebill'&&r.index===3)delete r.trail;
+    if(r.hero==='mockingbird')delete r.auditions;
+    if(r.hero==='roadrunner')r.bolts=(1<<r.index)-1;
+    if(r.hero==='hummingbird')r.blossoms=(1<<r.index)-1;
     this.save();return true;
+  }
+  chooseAudition(r,id){
+    if(this.data.classic.runs[r.hero]!==r||r.part!=='fight'||!needsAudition(r))return false;
+    const order=auditionOrder(r);
+    if(!order.slice(r.index-1).includes(id))return false;
+    r.auditions=[...order.slice(0,r.index-1),id];this.save();return true;
+  }
+  classicAttempt(r,m){
+    const a=m.run;
+    return this.data.classic.runs[r.hero]===r&&r.part==='fight'&&!m.accounted&&
+      (!a||a.mode==='classic'&&a.hero===r.hero&&a.index===r.index&&a.continues===r.continues&&
+        a.deaths===r.deaths&&encounter(a)===encounter(r));
+  }
+  classicLoss(r){
+    r.deaths++;r.intensity=Math.max(1,r.intensity-.5);r.part='continue';r.line=0;
+    this.save();
+  }
+  forfeitClassic(r,m){
+    if(!m.classic||m.winner!==null||!this.classicAttempt(r,m))return false;
+    bankCollectibles(r,m);m.accounted=true;
+    r.elapsed+=m.ticks;this.classicLoss(r);return true;
+  }
+  // One save commits both the wallet and checkpoint. Repeated presses and
+  // older tabs cannot spend another 100 coins or resume a superseded run.
+  decideContinue(r,accept){
+    const d=this.data,route=d.classic;
+    if(r.part!=='continue'||route.runs[r.hero]!==r)return false;
+    const cost=accept&&!d.vault.developer?continuePrice:0;
+    if(d.coins<cost)return false;
+    const runs={...route.runs};
+    if(accept)runs[r.hero]={...r,part:'fight',continues:r.continues+1};
+    else delete runs[r.hero];
+    const next={...d,coins:d.coins-cost,classic:{...route,runs}};
+    if(!this.persist(next)){this.notify();return false;}
+    d.coins=next.coins;
+    if(accept)Object.assign(r,runs[r.hero]);
+    else delete route.runs[r.hero];
+    this.notify();return true;
   }
   // Write the cost and every resulting unlock together. Storage failures
   // and stale tabs leave the live wallet and pending claims unchanged.
@@ -224,7 +272,8 @@ export class Journal{
       if(match.humanWin??(match.winner===0||!match.solo&&match.mode==='local')){
         const winner=match.birds[match.winner],stage=match.arena.data.base;
         if(!match.escape&&!match.duel&&!match.job){
-          if(match.solo?match.remaining<20:winner.stocks===1&&winner.percent>=100)add(9,1);
+          const hp=winner.stocks&&winner.hp?winner.hp-winner.percent:0;
+          if(hp>0&&hp<20)add(9,1);
           const id={city:12,skycliffs:15,'vibrant-jungle':17}[stage];
           if(id)add(id,1);
           if(stage==='ashfall-cathedral'){
@@ -321,7 +370,10 @@ export class Journal{
     if(!s.cleared.includes(m.id)){
       s.cleared.push(m.id);this.data.coins+=50;
       if(m.recruit&&!s.recruits.includes(m.recruit))s.recruits.push(m.recruit);
-      if(s.cleared.length===missions.length)this.data.coins+=500;
+      if(s.cleared.length===missions.length&&!this.data.vault.claimed.includes(34)){
+        this.data.coins+=awards[34].coins;
+        this.data.vault.claimed.push(34);
+      }
     }
     s.last=missions[Math.min(this.data.vault.developer?r.index+1:s.cleared.length,missions.length-1)].id;
     r.part='done';this.save();
@@ -329,6 +381,7 @@ export class Journal{
   resolve(r,match){
     if(r.part!=='fight'&&r.part!=='escape')return;
     if(match.accounted)return;
+    if(r.mode==='classic'&&(!this.classicAttempt(r,match)||match.winner===null))return;
     if(r.mode==='daily'){
       if(this.data.daily.run!==r||!match.daily||match.winner===null||match.run.day!==r.day||
         match.run.index!==r.index||match.run.hero!==r.hero||match.run.deaths!==r.deaths)return;
@@ -363,18 +416,18 @@ export class Journal{
         this.finishRoute(r);return;
       }else r.index++;
     }else{
-      if(!e.bonus)r.intensity=Math.min(9,Math.max(1,r.intensity+(won?.5:-.5)));
-      if(!won&&!e.bonus){
-        r.deaths++;r.continues++;
-      }else{
-        if(e.style==='harvest-defense'){
-          if(won){r.bonus+=75;r.score+=5000+match.feast*25;}
-        }else if(e.bonus){r.bonus+=match.count*5;r.score+=match.count*500;}
-        if(won)r.score+=2000+Math.floor(Math.max(0,match.time)/6)+Math.round(match.remaining*8)+
-          Math.round(r.intensity*300)+Math.max(0,3-r.deaths)*750;
-        if(r.index===7){this.setPart(r,'ending');return;}
-        r.index++;
-      }
+      bankCollectibles(r,match);
+      if(!won&&!e.bonus){this.classicLoss(r);return;}
+      if(e.bonus){
+        const {points,coins}=bonusRewards(e.style,match);
+        r.bonus+=coins;r.score+=points;
+        if(won&&e.style==='redline-run')r.bolts|=64;
+        if(won&&e.style==='nectar-dash')r.blossoms|=64;
+      }else r.intensity=Math.min(9,r.intensity+.5);
+      if(won)r.score+=2000+Math.floor(Math.max(0,match.time)/6)+Math.round(match.remaining*8)+
+        Math.round(r.intensity*300)+Math.max(0,3-r.deaths)*750;
+      if(r.index===7){this.setPart(r,'ending');return;}
+      r.index++;
     }
     this.save();
   }
@@ -388,7 +441,8 @@ export class Journal{
       r.rank=rankFor(r.elapsed,r.deaths,r.index===6);
       const better=!prev||r.rank==='S'&&prev.rank!=='S'||prev.rank!=='S'&&r.rank<prev.rank||
         r.rank===prev.rank&&r.elapsed<prev.best;
-      bucket.records[r.hero]={clears,rank:better?r.rank:prev.rank,best:better?r.elapsed:prev.best,perfect:!r.deaths||!!prev?.perfect};
+      bucket.records[r.hero]={clears,rank:better?r.rank:prev.rank,best:better?r.elapsed:prev.best,
+        perfect:!r.deaths||!!prev?.perfect,ex:r.index===6||!!prev?.ex};
       this.data.coins+=260+(r.index===6?180:0);
     }
     delete bucket.runs[r.hero];r.part='done';this.save();

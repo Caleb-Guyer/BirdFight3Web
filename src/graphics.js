@@ -139,7 +139,7 @@ function flockLabels(c,alive){
   const placed=[];
   for(const b of alive){
     const color=b.side?'#ff6651':b.id?'#6dcaff':'#68f4be';
-    const name=b.id?b.title:'P1';
+    const name=(b.id?b.title:'P1')+(b.hp?'':' ×'+b.stocks);
     const width=Math.max(57,Math.min(180,name.length*12+16));
     let y=b.y-(b.guarding||Math.abs(b.vy)>2?171:145)-(b.boss?32:0);
     if(b.skinKey==='NULL_ROCK_VULTURE')y=b.y-((b.size||1)*136+34);
@@ -150,7 +150,7 @@ function flockLabels(c,alive){
     placed.sort((a,b)=>b.y-a.y);
     c.fillStyle=ink;c.fillRect(b.x-width/2,y-20,width,41);
     label(c,name,b.x,y-6,Math.min(22,260/name.length),color,'center','Barlow',0);
-    c.fillStyle=color;c.fillRect(b.x-width/2+3,y+10,(width-6)*(b.hp?Math.max(0,1-b.percent/b.hp):1),7);
+    c.fillStyle=color;c.fillRect(b.x-width/2+3,y+10,(width-6)*(b.hp?Math.max(0,1-b.percent/b.hp):Math.min(1,b.percent/300)),7);
   }
 }
 function crystal(c,x,y,r,h){

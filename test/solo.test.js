@@ -98,13 +98,16 @@ test('40 mission clears save all recruits, the escape, closing pages and credits
   }
   const j=new Journal(disk);assert.equal(j.data.story.cleared.length,40);
   assert.ok(j.data.story.recruits.includes('vulture'));assert.equal(j.data.coins,2500);
+  assert.equal(j.trade(claim,34),null);assert.equal(j.data.coins,2500);
 });
 test('Classic saves individual runs and both trail branches, adapts, skips a missed bonus, then records the ending',()=>{
   const disk=memory(),j=new Journal(disk);
   const r=j.start('classic',0,'shoebill');
   j.data.vault.counts[16]=8;j.trade(claim,16);
   const other=j.start('classic',0,'bat'),boss=j.start('rush',0,'bat');
+  j.data.coins=100;j.save();
   j.resolve(r,loss);assert.equal(r.intensity,4.5);assert.equal(r.index,0);
+  assert.equal(r.part,'continue');assert.ok(j.decideContinue(r,true));assert.equal(j.data.coins,0);
   for(let i=0;i<8;i++){
     assert.equal(r.index,i);
     if(i===3){
@@ -192,6 +195,15 @@ test('all 23 bonus courses can be cleared with player controls alone',()=>{
       if(pt&&m.arena.thermals&&!(mask&UP))mask|=AIM_DOWN;
       if(pt&&p.y>pt.y+120&&p.floor||p.jump)mask|=UP;
       if(pt&&p.y>pt.y+120&&!p.floor&&p.vy>0&&p.canRise)mask|=UP|SPECIAL;
+      if(pt?.action==='flower'){
+        // Steer ahead of the bird's inertia. Release jump before landing
+        // so the next input can take off or drop through a higher petal.
+        const dx=pt.x-p.x-5*p.vx,dy=p.y-pt.y+p.vy*8;
+        mask=dx>13?RIGHT:dx<-13?LEFT:0;
+        if(dy>0&&(p.y>pt.y||p.vy<0)||p.jump)mask|=UP;
+        if(p.floor&&p.y<pt.y-82)mask|=UP|DOWN;
+        if(p.floor&&!p.jump&&(p.last&UP))mask&=~UP;
+      }
       m.step(mask);
     }
     assert.equal(m.winner,0,key+' • '+m.goal);

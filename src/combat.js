@@ -10,7 +10,7 @@ import { LEFT, RIGHT, UP, DOWN, ATTACK, AIM_DOWN, AIM_UP, clamp, start, release 
 // Only the first connection (including shield contact) enters the queue.
 const weights=[.090,.085,.075,.065,.055,.045,.035,.025,.015];
 export function scaledCombat(g){
-  return !g.solo || g.story || g.run?.mode==='classic'&&!g.job&&g.e.style!=='null-rock-boss';
+  return !g.solo || g.story || !!g.classic?.smash;
 }
 export function useMoveName(g,b,name){
   if(!scaledCombat(g))return {name,scale:1,committed:true};

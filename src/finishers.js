@@ -29,7 +29,7 @@ export function predictKo(arena,b){
 }
 
 export function projectLaunch(game,b,speed,scaled,extra){
-  const alive=b.stocks&&!b.respawn&&(!b.hp||b.percent+extra<b.hp);
+  const alive=b.stocks&&!b.respawn&&!b.staminaBoss&&(!b.hp||b.percent+extra<b.hp);
   const ko=b.projectedKo=scaled&&alive?predictKo(game.arena,b):null;
   if(!ko)return;
   game.emit('projected',b,{...ko,vx:b.vx,vy:b.vy,speed},b.x,b.y-40*bodyScale(b));

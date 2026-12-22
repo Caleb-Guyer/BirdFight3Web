@@ -47,7 +47,9 @@ Select a mode across the top of the main menu. Use the P1 controls below or the 
 - **Story Mode** follows The Still Sky through 40 missions across 12 acts. Choose Easy, Normal or Hard, pick a lead from the mission roster, and protect allies, capture objectives, fight bosses and escape the collapsing cave. The prologue and epilogue are animated storybooks. All 81 dialogue scenes use the desktop camera shots, actors, effects and music. The full credits run for 76 seconds.
 - **Adventure** has two routes. Follow Pigeon through the nine chapters of **Main Adventure** or lead Pelican through the four chapters of **Tempest Run**. Each chapter has three battles. Wins recruit birds for that route, and some fights require a specific lead. Choose a difficulty and use **Skin** to change your P1 outfit.
 - **Episodes** tells three shorter stories. Play four chapters as Pigeon, three as Bat and five as Pelican. Pigeon and Pelican are open from the start. Unlock Bat to play the Bat Episode. Finishing the Pelican Episode is one way to do that. In team fights, allies can finish the battle if you fall.
-- **Classic Mode** has an eight-round route for each of the 23 fighters, including a bonus game and a six-part animated ending. Intensity rises on wins and falls on losses. You can retry a fight for a 5,000-point deduction from your final score. A missed bonus still advances the run.
+- **Classic Mode** has an eight-round route for each of the 23 fighters, including a bonus game and a six-part animated ending. Most battles use Smash percentage and stocks. Seven bosses must be defeated by draining their HP before time expires. Pigeon's Null Rock duel uses HP on both sides.
+- Classic wins raise intensity by 0.5. Losing or confirming **Forfeit round** lowers it by 0.5. Choose **Continue** to pay 100 Bird Coins and deduct 5,000 points from your final score, **Decide later** to save the choice, or **End run** to clear only that fighter's checkpoint. Infinite Bird Coins preserves your wallet. A missed bonus still advances the run and keeps earned objective points.
+- Pick Charles's auditions in any order or choose Shoebill's trail. Fly through Hummingbird's flower gates to add recovery vents to Heartbloom Sanctuary. Build Roadrunner's Redline meter at speed to collect bolts that weaken the Still King's control field. Earn the seventh collectible in the bonus round.
 - **Boss Rush** starts with three lives. Defeat the six bosses without a loss to unlock an EX fight. Your best rank and time are recorded for each fighter.
 
 ### Flock Run
@@ -353,7 +355,7 @@ This standalone JavaScript and Canvas edition uses the desktop fighter stats, ar
 
 Each fighter has neutral, side, up and down specials and a neutral Ultimate. The 23 kits use the desktop combat code for charge and release, multi-hit sequences, throws, traps, summons, resources, counters, transformations, damage, launch vectors and cooldowns. Try the individual bird drills in Training or open **Settings → Help & language → Fighter move guide**. The simulation runs at 60 Hz independently of rendering. Movement and CPU decisions use desktop tuning with the web game’s collision geometry, seeded random stream, moves and campaign rules. Story, Boss Rush and Classic layouts can also be played individually as versus matches.
 
-Campaigns use the desktop scripts, routes and encounter data. Story and Classic use the desktop animation routines with browser fonts and Canvas drawing. Adventure and Episodes keep their illustrated dialogue. The web version adapts encounter balance, boss behavior, bonus objectives and item drops to this combat engine. Classic continues keep their web score penalty and are free. The shop uses in-game coins only. The web replay format cannot import desktop recordings.
+Campaigns use the desktop scripts, routes and encounter data. Story and Classic use the desktop animation routines with browser fonts and Canvas drawing. Adventure and Episodes keep their illustrated dialogue. Some encounter scripts, boss attacks, bonus objectives and item drops still use web adaptations. The shop uses in-game coins only. The web replay format cannot import desktop recordings.
 
 ### Playing the stages
 
@@ -364,7 +366,9 @@ All 47 arenas draw live in Canvas. Moving platforms, hazards and warnings follow
 - On Frostbite Fjord, land on a snowbank, chip it away with normal attacks or shatter it with Penguin ice. In Resonance Hall, hold a plate for 38 ticks to launch.
 - Watch the warning lights on Signal Spire, Stormglass Refinery and Eye of the Supercell. Ride the moving trays on Sorting Floor and time the magnets, presses, crosswinds and eruption columns. Worldseam gates preserve the height of your approach within their exit limits.
 
-Competitive turns off stage hazards. Moving decks and traversal vines remain available. Classic arena changes use the web boss stamina phases in place of desktop stocks. The Still King uses the base zone and collapse timings because the web campaign does not track collectible bolts.
+Competitive turns off stage hazards. Moving decks and traversal vines remain available. Classic arena changes follow enemy stock losses. Each pair of Redline Bolts disables one of the Still King's three control zones. Each bolt extends the interval between collapsing platforms by 24 frames.
+
+To regenerate the [Classic rosters](src/classic-data.js), run `node tools/import-classic.mjs ../BirdFight3 ../classic-scratch` with Node 22 and the built desktop distribution at revision `26bbc03`. The headless helper reads the desktop match setup for every round and both Shoebill trails with in-memory preferences. It checks the roster order and intensity scaling at levels 1, 5 and 9.
 
 ## Development
 

@@ -6,6 +6,7 @@ import {Vine,Snowbank} from './objects.js';
 import {SceneryRandom,StageCanvas} from './paint.js';
 import {normalBox} from '../hitboxes.js';
 import {scaledCombat} from '../combat.js';
+import {boltCount} from '../classic.js';
 import {world} from '../specials/world.js';
 import {LEFT,RIGHT,ATTACK,SPECIAL,UP} from '../buttons.js';
 
@@ -111,8 +112,11 @@ export class ArenaStage extends Stage{
   isNullRockCampaign(){return !!this.match?.finalCore;}
   isNullRockDuelPhase(){return this.match?.phase===4;}
   firstClassicEnemyWithStocks(){return this.players.find(p=>p.web.side&&p.health>0)??null;}
-  enemyStockCount(){return Math.ceil((this.bossRatio??1)*(this.isClassicBlightwingEncounter()?2:3));}
-  classicRoadrunnerBoltCount(){return 0;} // Web Classic has no collectible bolt inventory.
+  enemyStockCount(){
+    if(this.match?.classic?.smash)return this.match.foes.reduce((n,b)=>n+b.stocks,0);
+    return Math.ceil((this.bossRatio??1)*(this.isClassicBlightwingEncounter()?2:3));
+  }
+  classicRoadrunnerBoltCount(){return boltCount(this.match?.run||{});}
   beaconCrownBossHealthRatio(){return this.bossRatio??1;}
   longWinterThawProgress(){
     if(this.classicEncounter?.style!=='LONG_WINTER_BOSS')return .32;
@@ -156,7 +160,7 @@ export class ArenaStage extends Stage{
       this.isAI[b.id]=!!this.fx.getCpuLevel(b.id);
       if(b.wind)b.wind--;
       if(b.haste)b.haste--;
-      if(!g.rules&&!g.daily&&b.buffs?.Vine)b.buffs.Vine--;
+      if(!g.rules&&!g.daily&&!g.classic&&b.buffs?.Vine)b.buffs.Vine--;
       if(b.shock)b.shock--;
       if(b.nectarSpeed&&!--b.nectarSpeed)b.nectarBoost=1;
       if(b.nectarHover)b.nectarHover--;
@@ -223,7 +227,8 @@ export class ArenaStage extends Stage{
     this.campaignMissionController??={phaseIndex:()=>g.phase||0};
     if(g.foes?.length){
       const boss=g.foes[0];
-      this.bossRatio=boss.stocks?Math.max(0,Math.min(1,1-boss.percent/boss.hp)):0;
+      this.bossRatio=!boss.stocks?0:boss.hp?Math.max(0,Math.min(1,1-boss.percent/boss.hp)):
+        boss.stocks/boss.initialStocks;
     }
   }
   removePlatforms(test){
