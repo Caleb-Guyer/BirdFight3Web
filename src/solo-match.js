@@ -222,7 +222,7 @@ export class SoloMatch extends Match {
     super.ko(b);
     if(!b.stocks)b.respawn=Infinity;
     else if(this.classic&&b.side&&b.boss){
-      const name=this.e.style==='phoenix-rebirth'?'Phoenix • Rebirth':b.title+' • '+b.stocks+' stocks left';
+      const name=this.e.style==='phoenix-rebirth'?'Phoenix • Rebirth':b.title+' • '+b.stocks+(b.stocks===1?' stock left':' stocks left');
       this.alerts.add(name);this.announce(name);
     }
   }

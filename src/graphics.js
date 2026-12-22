@@ -139,9 +139,10 @@ function flockLabels(c,alive){
   const placed=[];
   for(const b of alive){
     const color=b.side?'#ff6651':b.id?'#6dcaff':'#68f4be';
-    const name=(b.id?b.title:'P1')+(b.hp?'':' ×'+b.stocks);
+    const title=b.hp?b.title:b.title.split(': ').at(-1);
+    const name=(b.id?title:'P1')+(b.hp?'':' ×'+b.stocks);
     const width=Math.max(57,Math.min(180,name.length*12+16));
-    let y=b.y-(b.guarding||Math.abs(b.vy)>2?171:145)-(b.boss?32:0);
+    let y=b.y-(b.guarding||Math.abs(b.vy)>2?171:145)*Math.max(1,b.size||1)-(b.boss?32:0);
     if(b.skinKey==='NULL_ROCK_VULTURE')y=b.y-((b.size||1)*136+34);
     for(const p of placed){
       if(Math.abs(b.x-p.x)<(p.width+width)/2+5&&Math.abs(y-p.y)<46)y=p.y-46;
@@ -481,7 +482,9 @@ export class Renderer {
     const order=game.solo?alive.slice().reverse():alive;
     for(const b of order)if(b.floor)circle(c,'#05112161',b.x,b.y,49,8);
     drawFighters(c,game,order,images,display.particles,display.particles&&!this.quiet,viewport);
-    for(const b of order)drawTag(c,b,game.mode);
+    // Solo already draws a stacked nameplate for each fighter, including
+    // Classic fighters that use percentage instead of a stamina bar.
+    if(!game.solo)for(const b of order)drawTag(c,b,game.mode);
     if(game.boxes)trainingArt(c,game,alive);
     if(game.solo)flockLabels(c,alive.length>8?alive.filter(b=>!b.id||b.side):alive);
     if(!display.particles)this.fx.length=0;

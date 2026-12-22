@@ -260,7 +260,8 @@ export function setupSolo(api,book){
         block('',label('Continues'),el('strong','',String(run.continues)))),
       note('Retry this round for '+continuePrice+' Bird Coins. Each continue deducts 5,000 points from your final score.'),
       pay);
-    if(missing)card.append(el('p','warning','You need '+missing+' more Bird Coins. Your checkpoint is saved.'));
+    if(book.status!=='saved')card.append(el('p','warning',states[book.status]));
+    else if(missing)card.append(el('p','warning','You need '+missing+' more Bird Coins. Your checkpoint is saved.'));
     else if(dev)card.append(note('Infinite Bird Coins active. Your balance stays the same.'));
     card.append(block('actions',back,btn('End run',()=>decide(false),'smallBtn danger','endClassic')));
     mount(card,pay.disabled?back:pay,true);
