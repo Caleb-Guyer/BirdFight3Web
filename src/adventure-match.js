@@ -104,6 +104,7 @@ export class AdventureBattle{
     if(e.finale)this.finale=new Finale(g,this);
   }
   get crows(){return world(this.game).crowMinions.length;}
+  get shieldFrames(){return world(this.game).players[this.game.foes[0].id].nullRockInvincibilityTimer;}
   resetSpecial(b){world(this.game).players[b.id].specialCooldown=0;}
   get event(){return this.finale?.event;}
   drop(x,y,kind){this.game.items.push({x:x-3000,y:y-this.game.arena.origin,kind});}

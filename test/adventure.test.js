@@ -230,7 +230,8 @@ test('Tempest uses the six alternate arenas, including the working Titan Dock ca
   g.step(ATTACK);
   assert.ok(s.dockLeverCooldown>0);assert.equal(s.dockShipBomb.ownerPlayerIndex,p.id);
   assert.ok(g.foes.some(b=>b.id===s.dockShipBomb.targetPlayerIndex));
-  assert.match(objectiveStatus(g)[1],/Cannonball/);
+  assert.match(objectiveStatus(g)[1],/Cannon locked on/);
+  g.ko(g.foes[0]);assert.equal(objectiveStatus(g)[0],'Defeat Dreadnought Pelican');
 });
 
 test('Abyss Lockdown targets Pelican, the convoy gets allied crows and unowned swarms stay neutral',()=>{
@@ -279,6 +280,7 @@ test('Tempest Run wakes the forge, opens the lane, overloads the king and rallie
   assert.equal(g.items.filter(p=>p.kind==='Titan').length,1);
   assert.equal(g.arena.vents.length,n+2);assert.equal(g.alerts.size,5);
   assert.equal(g.winner,null);
+  g.ko(g.friends[0]);assert.equal(objectiveStatus(g)[0],'Defeat the Stormglass King');
 });
 
 test('Beacon Crown widens for the original cast and the full Null Rock shell sequence',()=>{
@@ -297,12 +299,15 @@ test('Beacon Crown widens for the original cast and the full Null Rock shell seq
   for(const [i,hp] of [840,660,500,240].entries()){
     hit();assert.equal(b.hp-b.percent,hp);assert.equal(b.rockPhase,i+1);
     assert.equal(actor.nullRockInvincibilityTimer,[135,153,220,189][i]);
+    if(i===2)assert.match(objectiveStatus(g)[0],/Divine shell.*3\.7s/);
     assert.equal(g.arena.stage.players[b.id].receiveExternalDamage(100,null),0);
     assert.equal(b.ascended,i>=2);
     if(i===2)assert.equal(g.remaining,108);
     g.freeze=0;g.step();
   }
   assert.equal(b.title,'True Null Rock');assert.equal(b.size,3.6*1.18);
+  actor.nullRockInvincibilityTimer=0;
+  assert.equal(objectiveStatus(g)[0],'Strike the exposed core');
   const reinforcements=()=>w.chickMinions.filter(c=>c.owner===w.players[0]).length;
   assert.equal(reinforcements(),3);
   b.percent=855;g.freeze=0;g.step();

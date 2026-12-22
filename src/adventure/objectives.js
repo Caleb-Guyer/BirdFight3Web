@@ -64,24 +64,36 @@ export function battleAdvice(e){
 }
 
 export function objectiveStatus(g){
-  const stage=g.arena.stage;
-  const left=g.foes.filter(b=>b.stocks>0).length,team=g.friends.filter(b=>b.stocks>0).length;
+  const stage=g.arena.stage,playing=!!g.birds[0].stocks;
+  const rivals=g.foes.filter(b=>b.stocks>0),left=rivals.length,team=g.friends.filter(b=>b.stocks>0).length;
+  let goal=g.goal;
+  if(playing&&left===1&&g.foes.length>1)
+    goal='Defeat '+rivals[0].title.replace(/^(Enemy|Rival): /,'');
+  else if(playing&&left&&g.friends.length&&!team)
+    goal='Defeat '+rivals.map(b=>b.title.replace(/^(Enemy|Rival): /,'')).join(' and ');
   if(g.e.finale==='united'){
-    return [g.foes[0].ascended?'True Null Rock':'All wings engaged',
-      'Allies airborne '+team+' / '+g.friends.length+'  •  '+g.adventure.event];
+    const boss=g.foes[0],shield=g.adventure.shieldFrames;
+    if(playing){
+      if(shield>0)goal=(boss.ascended?'Divine shell':'Void shell')+'  •  Dodge for '+(Math.ceil(shield/6)/10).toFixed(1)+'s';
+      else goal=boss.ascended?'Strike the exposed core':'Break through the armor';
+    }
+    return [goal,'Allies airborne '+team+' / '+g.friends.length+'  •  '+g.adventure.event];
   }
-  if(g.e.finale==='stormglass')return [g.goal,g.adventure.event];
+  if(g.e.finale==='stormglass')return [playing&&!team?'Defeat the Stormglass King':goal,g.adventure.event];
   if(g.arena.data.base==='dock'){
-    const tip=stage.dockShipBomb?'Cannonball in flight':stage.dockLeverCooldown>0?
-      'Cannon reloading '+Math.ceil(stage.dockLeverCooldown/60)+'s':'Top lever • Attack or Special';
-    return [g.goal,tip+(g.foes.length>1?'  •  '+left+' enemies':'')];
+    const tip=stage.dockShipBomb?(stage.dockShipBomb.fired?'Cannonball in flight':'Cannon locked on'):
+      stage.dockLeverCooldown>0?'Cannon reloading '+Math.ceil(stage.dockLeverCooldown/60)+'s':'Top lever • Attack or Special';
+    return [goal,tip+(g.foes.length>1?'  •  '+left+(left===1?' enemy':' enemies'):'')];
   }
   if(g.foes.length>1){
     const target=g.run.route==='pelican'&&g.run.index===4?'Bosses':'Opponents';
-    return [g.goal,target+' left '+left+' / '+g.foes.length+
-      (g.friends.length?'  •  Team '+(team+Number(!!g.birds[0].stocks))+' / '+(1+g.friends.length):'')];
+    return [goal,target+' left '+left+' / '+g.foes.length+
+      (g.friends.length?'  •  Team '+(team+Number(playing))+' / '+(1+g.friends.length):'')];
   }
-  if(g.run.route==='pelican'&&g.run.index===3)return [g.goal,'Abyss Lockdown  •  '+g.adventure.crows+' crows'];
-  if(g.friends.length)return [g.goal,'Allies airborne '+team+' / '+g.friends.length];
-  return [g.goal,null];
+  if(g.run.route==='pelican'&&g.run.index===3){
+    const count=g.adventure.crows;
+    return [playing?'Defeat the Swarm Warden':goal,'Abyss Lockdown  •  '+count+(count===1?' crow':' crows')];
+  }
+  if(g.friends.length)return [goal,'Allies airborne '+team+' / '+g.friends.length];
+  return [goal,null];
 }
