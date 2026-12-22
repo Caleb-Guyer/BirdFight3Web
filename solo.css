@@ -300,6 +300,17 @@
 .skySelection .soloGrid{grid-template-columns:repeat(auto-fit,minmax(min(4.6em,23%),1fr))}
 .skySelection .birdCard img{height:clamp(40px,7dvh,100px)}
 .skySelection .birdCard{max-width:10em}
+@media(min-width:851px) and (orientation:landscape){
+  #journey:has(.skyBoard){padding-block:2dvh;gap:.72em}
+  #journey .skyBoard{gap:.68em 1em}
+  .skyDossier{gap:.48em}
+  .skyArt{height:clamp(82px,13dvh,178px)}
+  .skyHandoff:has(.coalitionRoster){grid-template-columns:minmax(0,.65fr) minmax(0,1.35fr);gap:3vw}
+  .skySelection .coalitionRoster{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .skySelection .birdCard{min-height:clamp(68px,10dvh,125px)}
+  .skySelection .birdCard span{font-size:clamp(10px,.95vw,18px)}
+  .skySelection:has(.coalitionRoster){gap:.52em}
+}
 @media(max-width:850px),(orientation:portrait){
   #journey .skyBoard{grid-template:"head" auto "file" auto "chart" auto "rail" auto/minmax(0,1fr)}
   .skyProgress{width:100%}
@@ -312,6 +323,12 @@
   .actNode b{height:74%}
   .actMap svg{height:100%;top:-1%}
   .skySelection .soloGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .skyHandoff:has(.coalitionRoster) .skyPortrait{display:grid;grid-template-columns:42% 1fr;gap:.25em .55em;text-align:center;padding:.65em}
+  .skyHandoff:has(.coalitionRoster) .skyPortrait img{grid-row:1/4;height:14dvh}
+  .skySelection .coalitionRoster{order:1}
+  .skySelection .coalitionRoster .birdCard{min-height:66px}
+  .skySelection .coalitionRoster .birdCard img{height:42px}
+  .skySelection .coalitionRoster .birdCard span{font-size:clamp(10px,2.7vw,15px)}
 }
 @media(max-height:600px) and (orientation:landscape){
   .skyHandoff{grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr)}

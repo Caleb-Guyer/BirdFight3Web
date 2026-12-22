@@ -113,7 +113,12 @@ export function storyScreens(book,ui,{mount,choose,change,hub}){
         run.hero=key;run.skin=null;book.save();redraw();
         document.querySelector('#storyHero [aria-pressed=true]')?.focus({preventScroll:true});
       });
-      grid.id='storyHero';side.append(grid);
+      grid.id='storyHero';
+      if(m.choices.length>12)grid.classList.add('coalitionRoster');
+      const selected=grid.querySelector('[aria-pressed=true] img');
+      selected.removeAttribute('data-outfit');
+      selected.src='assets/'+imageFor(outfit,run.hero,'icons');
+      side.append(grid);
     }else side.append(note(m.briefing));
     action.textContent='Deploy';
     side.append(block('actions',action,btn('Mission board',hub)));

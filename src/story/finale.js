@@ -38,11 +38,14 @@ export function openFinale(g){
   a.stage.shakeIntensity=Math.max(a.stage.shakeIntensity,18+g.phase*5);
   if(g.phase!==2){rotate(g);return;}
   for(const b of [p,...g.friends]){
-    if(!b.stocks)continue;
+    // The counter-pulse restores the whole coalition once, before the
+    // first assault. Losses during the relay itself are permanent.
+    if(!b.stocks){b.stocks=1;b.respawn=0;b.percent=b.hp;}
     b.percent=Math.min(b.percent,b.hp*.30);
     if(!b.id)position(a,b,a.main.left+(a.main.right-a.main.left)*.43);
     else {b.reserve=true;b.respawn=Infinity;b.frontline=false;}
   }
+  g.addToKillFeed('COUNTERPART ASSAULT: reinforcements await beyond the arena.');
   // Older saves may be in the middle of a trio. Resume at the first
   // undefeated reflection and deploy the reinforcements due by this wave.
   g.count=g.echo;g.assault=Math.floor(g.echo/width);
@@ -83,7 +86,6 @@ export function relayCleared(g){
   const base=g.friends.length+1;
   for(const list of [g.birds,g.stats,g.keys,g.forts])list.length=base;
   g.foes.length=0;
-  g.shots=g.shots.filter(s=>s.owner<base);
   for(const b of g.birds)if(b.lock>=base){b.lock=null;b.held=0;}
   world(g).sync();
   if(g.echo>=birds.length)return true;

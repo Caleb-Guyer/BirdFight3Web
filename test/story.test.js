@@ -114,7 +114,9 @@ test('the coalition rotates, takes signature assists and faces timed shadow wing
   g.ticks=430;g.campaign.before();assert.equal(world(g).crowMinions.length,2);
   for(let i=0;i<4;i++)capture(g);
   assert.equal(g.phase,1);assert.equal(world(g).crowMinions.length,0);
+  g.ko(g.friends[1]);
   for(let i=0;i<6;i++)capture(g);
+  assert.equal(g.friends[1].stocks,1);assert.equal(g.friends[1].percent,g.friends[1].hp*.3);
   assert.equal(g.assault,1);assert.equal(g.foes.length,3);
   assert.equal(g.friends.filter(b=>!b.reserve).length,3);
   const ally=g.friends[0];

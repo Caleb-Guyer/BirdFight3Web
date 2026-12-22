@@ -37,12 +37,11 @@ export function soloWorld(c,m,img,cam){
     box(c,f.x-88,f.y-6,176,10,red);
     text(c,'!',f.x,f.y-216,56,gold);
   }
-  if(!m.daily&&!m.classic)for(const p of m.items){
-    const kind=p.kind==='Health'?'heal':p.kind.toLowerCase();
-    const col=kind==='heal'?mint:kind==='speed'?ice:gold;
+  if(!m.daily&&!m.classic&&!m.story)for(const p of m.items){
+    const col=p.kind==='heal'?mint:p.kind==='speed'?ice:gold;
     oval(c,p.x,p.y-47,36,36,ink);oval(c,p.x,p.y-47,33,33,col,4);
     const glyph={heal:'+',speed:'»',neon:'N',thermal:'↑','vine-grapple':'V',titan:'T',shrink:'S',rage:'!',overcharge:'⚡'};
-    text(c,glyph[kind]||'★',p.x,p.y-49,37,col);
+    text(c,glyph[p.kind]||'★',p.x,p.y-49,37,col);
   }
   for(const cloud of m.pollen||[]){
     const {x,y,r}=cloud;
@@ -139,7 +138,14 @@ export function soloHud(c,w,h,m,touch,cam){
     detail=m.run.index===7?bolts:bolts+' • Redline '+(ready?100:Math.floor((m.redline||0)/4.2))+'%';
   }
   const [goal,info]=m.route?.hud()??[];
-  text(c,goal||m.goal,w*.5,cy-size*.55,size,'white',mw-15);
+  let objective=goal||m.goal;
+  if(m.campaign){
+    const progress=m.objective==='survive'||m.objective==='protect'?m.phaseTime/m.tuning.ticks[m.phase]:
+      m.objective==='capture'||m.objective==='hold-zone'?(m.count+m.charge/m.hold)/m.total:null;
+    objective=(m.phase+1)+'/'+m.e.phases.length+'   '+m.goal+(progress===null?'':'   '+Math.round(progress*100)+'%');
+    if(m.contested)detail='Contested • '+detail;
+  }
+  text(c,objective,w*.5,cy-size*.55,size,'white',mw-15);
   if(info)detail=info;
   const lives=m.rush||m.daily||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
   const suffix=spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':m.story?

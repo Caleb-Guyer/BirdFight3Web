@@ -57,6 +57,7 @@ try{
     await click('#begin');await click('#storyHero [data-bird=pigeon]');await click('#changeSkin');
     assert.equal((await saved()).story.runs.the_null_rock.skin,'CITY_PIGEON');
     await shot('choices');
+    assert.ok(await page.locator('#launchSolo').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
     // Supply a one-tick setup at the end of each objective. Leave the game
     // loop, actual transitions, checkpoint writer and cinema controls intact.
     await page.evaluate(async()=>{
@@ -98,4 +99,5 @@ try{
     assert.deepEqual(errors,[]);
     await page.close();
   }
+  console.log('Verified the Story board, wardrobe, phase movies, echo waves, duel and reload on desktop and phone.');
 }finally{await browser.close();}

@@ -276,10 +276,6 @@ export function setupSolo(api,book){
     if(mode==='story')hero=run.hero;
     const plan=fightPlan(run),e=encounter(run),escape=run.part==='escape';
     controls(plan);
-    const stage=getStage(plan.stage),foes=plan.waves.flat();
-    const player=mode==='daily'?{type:plan.hero,skinKey:run.skin}:{type:plan.hero,player:true};
-    const lead=block('arenaLead',image((plan.stage==='main-battlefield'?'thumbs/':'stages/')+stage.key+(plan.stage==='main-battlefield'?'.png':'.jpg')),
-      lineup([player,...plan.allies],foes.slice(0,4)),label(escape?'The Still Sky':stage.name));
     const action=btn('Fight!',async()=>{
       if(mode==='daily'&&daily.changed())return;
       action.disabled=true;action.textContent='Loading…';
@@ -287,6 +283,10 @@ export function setupSolo(api,book){
       catch{if(!action.isConnected)return;action.disabled=false;action.textContent='Retry';api.error('Could not load this encounter. Check your connection and retry.');}
     },'primary','launchSolo');
     if(mode==='story'&&!escape){sky.handoff(run,action,present);return;}
+    const stage=getStage(plan.stage),foes=plan.waves.flat();
+    const player=mode==='daily'?{type:plan.hero,skinKey:run.skin}:{type:plan.hero,player:true};
+    const lead=block('arenaLead',image((plan.stage==='main-battlefield'?'thumbs/':'stages/')+stage.key+(plan.stage==='main-battlefield'?'.png':'.jpg')),
+      lineup([player,...plan.allies],foes.slice(0,4)),label(escape?'The Still Sky':stage.name));
     if(mode==='daily'){daily.briefing(run,e,lead,action,hub);return;}
     if(escape)action.textContent='Run!';
     const extra=isJourney(mode)?trips.subtitle(run):Object.hasOwn(challengeNames,mode)?'Round '+(run.index+1)+' of 3'+(mode==='trial'?'  /  '+(3-run.deaths)+' lives':''):mode==='story'?levels.find(l=>l===run.level):mode==='rush'?

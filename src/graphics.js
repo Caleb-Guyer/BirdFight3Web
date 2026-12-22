@@ -238,6 +238,7 @@ export function matchFeed(c,w,h,game,small){
   const x=Math.round(beside?w*.58:Math.max(8,w*.02)),width=Math.min(w*(beside?.34:portrait?.43:.26),size*20);
   let y=portrait?game.solo?Math.max(190,h*.117+103):112+Math.ceil(game.birds.length/2)*Math.min(105,w*.18):
     compact?small?Math.min(157,74+h*.16):86:Math.max(62,h*.09);
+  if(portrait&&game.campaign)y=h*.56;
   if(game.training&&!beside){
     // Leave the live telemetry and practice controls unobscured.
     const hud=c.canvas.ownerDocument?.getElementById('telemetry');
@@ -434,7 +435,20 @@ export class Renderer {
     if(!w||!h)return;
     const mobile=w<h, small=mobile||this.touch;
     const alive=game.birds.filter(b=>!b.respawn);
-    const xs=alive.map(b=>b.x),ys=alive.map(b=>b.y);
+    // In portrait the coalition can span more than 5,000 world units.
+    // Follow P1 and nearby fighters, keeping the direction to the next
+    // objective visible in the HUD. Spectators see the whole battle.
+    const lead=game.birds[0];
+    const focusGroup=mobile&&game.finalCore&&game.phase<4&&!lead.respawn?
+      alive.filter(b=>Math.abs(b.x-lead.x)<850):alive;
+    const xs=focusGroup.map(b=>b.x),ys=focusGroup.map(b=>b.y);
+    if(focusGroup!==alive){
+      const goal=game.targetPoint||game.target(lead);
+      if(goal&&goal!==game.ghost){
+        xs.push(lead.x+clamp(goal.x-lead.x,-850,850));
+        ys.push(goal.y);
+      }
+    }
     if(!finish)game.route?.frame(xs,ys,mobile);
     const a=game.arena;
     const focusX=xs.length?(Math.min(...xs)+Math.max(...xs))/2:a.center;
