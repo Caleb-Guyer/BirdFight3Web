@@ -13,7 +13,8 @@ import { encounter } from './progress.js';
 import { classicRules, tuneClassic, nextClassicWave, classicCourse, hummingbirdTick, redlineTick, redlineRank } from './classic.js';
 import {bodyScale} from './hitboxes.js';
 import { isJourney } from './adventure.js';
-import { prepareBattle, useItem, finaleTick } from './adventure-match.js';
+import { AdventureBattle, prepareBattle, useItem, tuneAdventure } from './adventure-match.js';
+import { objectiveFor } from './adventure/objectives.js';
 import { challengeNames } from './challenges.js';
 import { combatSeed, prepareFighter } from './flock.js';
 import { roundSeed, ruleLabel } from './daily.js';
@@ -72,14 +73,15 @@ export function fightPlan(run){
   const bossSong={'seamreaver-boss':'razorbill-seamreaver','bellkeeper-boss':'grinch-bellkeeper','debt-engine-boss':'vulture-debt-engine'}[e.style];
   const song=e.id===nullCore||e.finale==='united'?'music-null-rock.mp3':bossSong?'music-'+bossSong+'.mp3':
     run.mode==='rush'||e.bossFight?'music-boss.mp3':null;
-  const goal=run.mode==='daily'?e.name:run.mode==='flock'?e.name+' • Defeat '+e.enemies[0].title.replace(/^.*?: /,'')+(e.enemies.length>1?' and the Seer':''):
+  const goal=isJourney(run.mode)?objectiveFor(run):run.mode==='daily'?e.name:run.mode==='flock'?e.name+' • Defeat '+e.enemies[0].title.replace(/^.*?: /,'')+(e.enemies.length>1?' and the Seer':''):
     e.bonus?jobs[e.style][1]:e.phases?.[run.phase].label||'Defeat the opposing flock';
   if(e.id===nullCore&&run.phase<4)return {title:e.title,goal,hero:run.hero,stage,song,
     style:'story-coalition',waves:[[]],allies:coalition(e,run.hero)};
   const allies=e.finale==='united'?e.allies.filter(b=>b.type!==run.hero).slice(0,20):e.allies||[];
   const teams=encounterRoster(e);
   const waves=run.mode==='classic'?teams.map(team=>team.slice(0,3)):teams;
-  return {title:e.title||e.name,goal,hero:run.hero,stage,song,waves,allies};
+  const style=isJourney(run.mode)&&stage==='main-beacon-crown'&&e.finale!=='united'?'adventure-crown':undefined;
+  return {title:e.title||e.name,goal,hero:run.hero,stage,song,waves,allies,style};
 }
 
 // Stamina combat shares move execution, AI, collisions, projectiles and input
@@ -105,8 +107,10 @@ export class SoloMatch extends Match {
     this.ghost={id:-1,respawn:1,stocks:0,x:this.arena.center+400,y:0,invuln:1,key:'pigeon',vx:0,vy:0};
     this.birds=[];this.forts=[];this.stats=[];
     const user=this.add({type:plan.hero},0,0);
+    const allies=()=>plan.allies.map((f,i)=>this.add(f,0,i+1));
+    if(this.journey)this.friends=allies();
     this.waves=plan.waves.map((team,k)=>team.map((f,i)=>this.add(f,1,i,k)));
-    this.friends=plan.allies.map((f,i)=>this.add(f,0,i+1));
+    if(!this.journey)this.friends=allies();
     this.keys=this.birds.map(b=>b.key);
     if(this.escape){this.buildCave();return;}
     if(isRock(user.key,flockRun||daily?user.skinKey:skin)){
@@ -114,6 +118,7 @@ export class SoloMatch extends Match {
       if(!flockRun&&!daily&&!this.classic?.smash)user.hp=user.bossHealth;
     }
     if(this.story){this.campaign=new StoryBattle(this);return;}
+    if(this.journey){this.adventure=new AdventureBattle(this);return;}
     if(this.job){
       this.total=this.job[0];this.feast=100;
       if(this.job[2]==='defend')this.positionRaiders();
@@ -135,23 +140,15 @@ export class SoloMatch extends Match {
     }
     if(this.rush||this.e.bossFight&&!this.classic)for(const b of this.foes)if(b.boss)b.ult=24;
     if(this.e.mutator==='overcharge-brawl')for(const b of this.birds)if(!b.noUlt)b.ult=65;
-    if(this.journey||flockRun)prepareBattle(this);
+    if(flockRun)prepareBattle(this);
 
   }
   add(f,side,order,wave=0){
     const id=this.birds.length,e=this.e,user=id===0;
     const b=fighter(id,f.type,this.arena,side);
     const boss=!!side&&(identity(f,order)||this.rush&&order===0);
-    const easy=this.run.level==='easy', hard=this.run.level==='hard';
-    let stamina=user?(this.rush?195:145):f.health*(side&&this.rush?.72:1);
-    let force=user?1.16:(f.power||f.powerMult)*(side?(this.rush?.71:.68):.76);
-    if(this.journey){
-      // Preserve encounter-relative stamina and power on the web combat scale.
-      if(user){
-        stamina=(e.player?.health||100)*(easy?1.85:hard?1.2:1.45);
-        force*=e.player?.powerMult||1;
-      }else if(side)force*=easy?.72:hard?1.15:1;
-    }
+    const stamina=user?(this.rush?195:145):f.health*(side&&this.rush?.72:1);
+    const force=user?1.16:(f.power||f.powerMult)*(side?(this.rush?.71:.68):.76);
     const size=boss?1.34:e.style==='miniature-flock'&&side?.76:e.mutator==='titan-rumble'?1.14:1;
     const lives=user?e.stocks||1:1;
     Object.assign(b,{hp:Math.round(stamina),stocks:lives,boss,size,wave,order,skinKey:f.skinKey,
@@ -162,6 +159,7 @@ export class SoloMatch extends Match {
       tuneClassic(this,b);
       if(side&&this.job?.[2]==='hit')b.classicTarget=true;
     }
+    else if(this.journey)tuneAdventure(this,b,f);
     else if(this.daily)dailyFighter(b,f,this.run,e.cpuLevel);
     else if(this.flockRun)prepareFighter(b,f,this.run,e.cpuLevel);
     else{
@@ -182,7 +180,7 @@ export class SoloMatch extends Match {
   get foes(){return this.waves[this.wave]||[];}
   get remaining(){
     const b=this.birds[0];
-    if(this.classic&&!b.stocks)return 0;
+    if((this.classic||this.journey)&&!b.stocks)return 0;
     return this.classic&&!b.hp?112:Math.max(0,b.hp-b.percent);
   }
   target(b,point=b){
@@ -241,12 +239,11 @@ export class SoloMatch extends Match {
     if(o===this.ghost||b.side===o.side)return;
     if(b.rage)damage*=1.35;
     if(b.sizeTime&&b.size>1){damage*=1.18;force*=1.2;}
-    if(this.e.finale==='united'&&o.boss&&b.id)force*=.52;
     if(b.hp&&!this.daily&&this.e.mutator==='rage-frenzy')damage*=1+.38*b.percent/b.hp;
     const before=o.percent;
     const boss=o.staminaBoss&&this.route?.players[o.id];
     if(boss)damage*=this.route.classicStaminaBossIncomingDamageScale(boss);
-    super.hit(b,o,damage,this.classic?force:force*(o.boss?.75:.91),angle,type,source);
+    super.hit(b,o,damage,this.classic||this.journey?force:force*(o.boss?.75:.91),angle,type,source);
     if(boss&&o.percent>before)this.route.onClassicStaminaBossDamaged(boss,this.route.players[b.id],o.percent-before);
     this.stats[b.id].damage+=Math.max(0,Math.round(o.percent-before));
   }
@@ -350,7 +347,6 @@ export class SoloMatch extends Match {
       return --p.life>0;
     });
     if(!boss||this.classic&&!boss.hp)return;
-    if(this.e.finale){finaleTick(this,boss);return;}
     const live=this.foes.reduce((n,b)=>n+(living(b)?Math.max(0,b.hp-b.percent):0),0);
     const ratio=live/this.foes.reduce((n,b)=>n+b.hp,0);
     const rebirth=this.e.style==='phoenix-rebirth';
@@ -426,6 +422,7 @@ export class SoloMatch extends Match {
     }
     if(this.flockRun&&this.time<=0){this.finish(false,'Time up');return;}
     this.arena.tick(this);
+    this.adventure?.before();
     if(this.daily||this.classic)tickTwist(this);
     effects(this);
     const hero=this.birds[0];
@@ -472,6 +469,7 @@ export class SoloMatch extends Match {
     // Route projectiles share the stage impact queue. Process them before
     // the stage flushes hit effects and refreshes fighter views.
     if(this.route&&!this.smashTie)this.route.tick(input);
+    this.adventure?.tick();
     this.projectiles();
     if(this.winner!==null)return;
     if(this.classic&&redlineTick(this,hero))this.sounds.vary(clips.steamAchievementClip,.50,1.32,.014);
@@ -482,7 +480,7 @@ export class SoloMatch extends Match {
     if(this.flockRun&&(hero.percent>=hero.hp||this.arena.outside(hero))){
       this.ko(hero);this.finish(false,'Out of stamina');return;
     }
-    if(!this.campaign&&!this.route&&!this.daily&&!this.smashTie)this.challenge();
+    if(!this.campaign&&!this.adventure&&!this.route&&!this.daily&&!this.smashTie)this.challenge();
     for(const b of live)if((b.hp&&b.percent>=b.hp)||!b.classicTarget&&this.arena.outside(b))this.ko(b);
     if(this.campaign){this.campaign.tick();return;}
     if(this.e.style==='brood-recruitment')

@@ -157,6 +157,7 @@ export function adventureScreens(api,book,ui,solo){
       const skin=last?{main:'NULL_ROCK_VULTURE',tempest:'IRONCLAD_PELICAN',pigeon:'NOIR_PIGEON'}[r.route]:
         r.route==='main'&&e.chapter===4&&e.end?'BEACON_PIGEON':null;
       if(skin)screen.append(block('heroRow',image(imageFor(byKey.get(skin),null,'icons')),note(byKey.get(skin).name+' is in your wardrobe.')));
+      if(last&&r.route==='pelican')screen.append(block('heroRow',icon('bat'),note('Bat and the Bat Episode are available.')));
       const award=last?episodeAwards[r.route]??(r.route==='main'?21:null):
         r.route==='main'&&e.chapter===1&&e.end?20:null;
       if(award&&!data.vault.claimed.includes(award))screen.append(btn('Claim '+awards[award].name+' in Achievements ›',api.awards,'linkBtn'));

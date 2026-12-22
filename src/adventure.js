@@ -39,10 +39,11 @@ export function routePages(r){
     if(r.part==='intro')return narration('Episode briefing',route.opening);
     if(r.part==='lose')return narration('Defeat','You were knocked out in '+e.title+'.');
     if(r.part==='win'){
-      if(r.repeat)return narration('Replay complete','Chapter clear. Choose another unlocked chapter or return to episodes.');
       const next=route.battles[r.index+1];
+      if(r.repeat)return narration('Replay Complete',next?'Chapter clear. Choose another unlocked chapter or return to episodes.':
+        'Chapter clear. Episode is already complete, so this was a replay victory.');
       return next?narration('Victory','You won the duel.\nNext chapter: '+next.title+' ('+next.enemies.map(b=>b.title).join(' & ')+').'):
-        narration('Episode complete',r.route==='pelican'?'Bat and the Bat Episode are now available. Check Achievements for your reward.':'Episode clear. Check Achievements for your reward.');
+        narration('Episode Complete','Episode clear. A new achievement reward is now waiting in Achievements.');
     }
   }
   const subtitle={intro:chapter.title,pre:e.title,win:'Victory',lose:'Defeat',outro:'Chapter complete'}[r.part];
@@ -93,7 +94,7 @@ export function resolveRoute(data,r,won){
 }
 export function turnRoute(data,r){
   const track=data[r.mode][r.route],route=journeys[r.route],e=route.battles[r.index];
-  const next={intro:'pre',pre:'fight',lose:'fight',win:e.end&&r.mode==='adventure'?'outro':null};
+  const next={intro:'pre',pre:'fight',lose:'fight',win:!r.repeat&&e.end&&r.mode==='adventure'?'outro':null};
   r.line=0;r.part=next[r.part]||'done';
   if(r.part==='done'){
     delete track.runs[r.index];

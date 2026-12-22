@@ -35,7 +35,8 @@ export class Arena {
     this.origin=spawn[0][1];
     this.floors=floors.map(([x,y,w,h,...swing],i)=>({surface:stage.surfaces.indexOf(floors[i]),left:x-3000,right:x+w-3000,y:y-this.origin,
       base:x-3000,rest:y-this.origin,h,swing:swing.length?[swing[0],7*Math.PI/180,...swing.slice(2)]:null}));
-    const [index,island,left,right,x,y,w]=style==='story-coalition'?[0,true,180,5820]:stagePhysics[key];
+    const [index,island,left,right,x,y,w]=style==='story-coalition'?[0,true,180,5820]:
+      style==='adventure-crown'?[0,true,768,5232]:stagePhysics[key];
     this.island=island;this.bounds=[island?left-3000:-3000,island?right-3000:3000];
     this.water=w?{left:x-3000,right:x+w-3000,y:y-this.origin}:null;
     this.ceiling=stage.surfaces.find(([x,y,w,h])=>y===0&&h>=60&&w>=5990)?.[3];

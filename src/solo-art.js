@@ -1,4 +1,5 @@
 import {clock} from './progress.js';
+import {objectiveStatus} from './adventure/objectives.js';
 import {boltCount,blossomCount} from './classic.js';
 const gold='#ffdf42',mint='#6efcbf',red='#ff624c',ink='#081426',ice='#7acfff';
 function box(c,x,y,w,h,fill){
@@ -37,7 +38,7 @@ export function soloWorld(c,m,img,cam){
     box(c,f.x-88,f.y-6,176,10,red);
     text(c,'!',f.x,f.y-216,56,gold);
   }
-  if(!m.daily&&!m.classic&&!m.story)for(const p of m.items){
+  if(!m.daily&&!m.classic&&!m.story&&!m.journey)for(const p of m.items){
     const col=p.kind==='heal'?mint:p.kind==='speed'?ice:gold;
     oval(c,p.x,p.y-47,36,36,ink);oval(c,p.x,p.y-47,33,33,col,4);
     const glyph={heal:'+',speed:'»',neon:'N',thermal:'↑','vine-grapple':'V',titan:'T',shrink:'S',rage:'!',overcharge:'⚡'};
@@ -101,6 +102,10 @@ export function soloHud(c,w,h,m,touch,cam){
     box(c,x,y-size*1.28,width,size*2.42,'#06132bea');
     box(c,x+6,y+1,width-12,bar,'#364465');
     box(c,x+6,y+1,(width-12)*(smash?Math.min(1,value/300):value/b.hp),bar,color);
+    if(!left&&m.journey&&m.e.finale){
+      const gates=b.nullRock?[.84,.66,.50,.24]:[.74,.46,.24,.10];
+      for(const f of gates)box(c,x+5+(width-12)*f,y,2,bar+2,value/b.hp>f?'#fff7b7':ink);
+    }
     const stocks=smash?' ×'+b.stocks:'';
     text(c,(left?'P1  ':'')+b.title.toUpperCase()+stocks,x+7,y-size*.66,size,color,width*.68,'left');
     text(c,value+(smash?'%':' HP'),x+width-7,y-size*.66,size,'white',width*.25,'right');
@@ -137,7 +142,7 @@ export function soloHud(c,w,h,m,touch,cam){
     const ready=m.run.bolts&(1<<m.run.index);
     detail=m.run.index===7?bolts:bolts+' • Redline '+(ready?100:Math.floor((m.redline||0)/4.2))+'%';
   }
-  const [goal,info]=m.route?.hud()??[];
+  const [goal,info]=m.journey?objectiveStatus(m):m.route?.hud()??[];
   let objective=goal||m.goal;
   if(m.campaign){
     const progress=m.objective==='survive'||m.objective==='protect'?m.phaseTime/m.tuning.ticks[m.phase]:
@@ -148,10 +153,11 @@ export function soloHud(c,w,h,m,touch,cam){
   text(c,objective,w*.5,cy-size*.55,size,'white',mw-15);
   if(info)detail=info;
   const lives=m.rush||m.daily||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
-  const suffix=spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':m.story?
+  const suffix=m.journey&&info?'':spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':m.story?
     (m.friends.length?'   •   '+m.friends.filter(b=>b.stocks&&!b.respawn).length+' allies':''):'   •   '+lives+(lives===1?' life':' lives');
   text(c,time+'   •   '+detail+suffix,w*.5,cy+size*.56,size*.93,m.time<600?red:gold,mw-16);
-  const markers=m.targetPoint?[m.targetPoint]:(m.route?.landmarks()??[]).map(a=>({x:a.x-3000}));
+  const markers=m.e.finale==='united'&&!spectator&&target.id>=0?[target]:
+    m.targetPoint?[m.targetPoint]:(m.route?.landmarks()??[]).map(a=>({x:a.x-3000}));
   const shown=new Set();
   for(const p of markers){
     if(m.job?.[2]==='memory'&&!m.route?.classicTitmouseMemoryRevealFrames)continue;

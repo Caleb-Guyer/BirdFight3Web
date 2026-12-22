@@ -6,9 +6,9 @@ const buffs=['Speed','Rage','Shrink','Neon','Thermal','Vine','Overcharge','Titan
 export function applyBuffs(game,b){
   const m=game.mutator,t=b.buffs,base=b.baseProfile||profiles[b.key];
   const titan=t.Titan||m==='Titan Rumble',rapid=t.Overcharge||m==='Overcharge Brawl';
-  const power=Math.max(t.Rage?2:m==='Rage Frenzy'?1.6:1,titan?1.4:1,rapid?1.35:1,t.Neon?1.3:1);
+  const power=Math.max(t.Rage?t.power??2:m==='Rage Frenzy'?1.6:1,titan?1.4:1,rapid&&!game.journey?1.35:1,t.Neon?1.3:1);
   const turbo=m==='Turbo Brawl'&&!game.classic;
-  const speed=(t.Neon?2.4:t.Speed?1.7:1)*(turbo?(game.daily?1.12:1.14):1);
+  const speed=(t.Neon?2.4:t.Speed?t.haste??1.7:1)*(turbo?(game.daily?1.12:1.14):1);
   b.speedBoost=speed;
   b.size=b.nullRock?b.rockSize:(b.baseSize||1)*(t.Shrink?.65:titan?1.35:1);
   b.profile={...base,speed:base.speed*speed,rate:base.rate*(rapid?2:1),
@@ -26,7 +26,15 @@ export function takeItem(game,b,kind){
     for(const o of game.birds)if((game.canHit?game.canHit(b,o):b.side!==o.side)&&!o.respawn&&!o.nullRock){o.buffs.Shrink=360;applyBuffs(game,o);}
   }else{
     b.buffs[kind]=({Speed:480,Rage:420,Neon:360,Thermal:600,Vine:480,Overcharge:300,Titan:420})[kind];
-    if(kind==='Overcharge')b.cooldown={};
+    if(game.journey){
+      if(kind==='Rage')b.buffs.power=2;
+      if(kind==='Speed')b.buffs.haste=1.7;
+      if(kind==='Overcharge'){
+        b.buffs.power=Math.max(b.buffs.Rage?b.buffs.power:1,1.35);
+        b.buffs.Rage=Math.max(b.buffs.Rage||0,260);
+        game.adventure.resetSpecial(b);
+      }
+    }else if(kind==='Overcharge')b.cooldown={};
     if(kind==='Neon'){b.vy=-18;b.vx=b.facing*24;b.floor=null;}
     if(kind==='Thermal'){b.vy=-27;b.floor=null;b.canRise=b.double=true;}
     applyBuffs(game,b);

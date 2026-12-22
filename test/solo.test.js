@@ -339,7 +339,11 @@ test('play both Adventure routes and all three Episodes through saved victories 
         journal=new Journal(storage);
         assert.equal(journal.status,'saved');
         run=journal.data[route.mode][key].runs[i];
-        const match=playEncounter(new SoloMatch(run,seed),[tilt,jab,special][seed%3]);
+        // Stay out of Harbor Razorbill's side special and charge a close
+        // smash against the faster Razorbill on the cliffs.
+        const style=key==='tempest'&&i===0?{range:200,approach:0}:
+          key==='pigeon'&&i===2?{smash:true,range:110,charge:12,approach:0}:[tilt,jab,special][seed%3];
+        const match=playEncounter(new SoloMatch(run,seed),style);
         journal.resolve(run,match);
         if(match.winner===0){
           const bonus=route.mode==='episodes'?30:40;

@@ -44,6 +44,7 @@ function shift(g,b){
     ascend(g,b);
     actor.nullRockInvincibilityTimer=220;actor.carrionSwarmTimer=Math.max(320,actor.carrionSwarmTimer);
   }
+  g.adventure?.shell(b,phase);
   g.freeze=Math.max(g.freeze,phase===2?18:10+phase*2);
   const stage=g.arena.stage;
   stage.shakeIntensity=Math.max(stage.shakeIntensity,phase===2?44:24+phase*4);

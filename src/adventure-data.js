@@ -100,8 +100,7 @@ export const routes={
        [3000,1500,"rage"],
        [3600,1640,"health"]
       ],
-      "crows": 4,
-      "alliedCrows": true
+      "crows": 4
      }
     ],
     "outro": [
@@ -960,7 +959,7 @@ export const routes={
      {
       "title": "Battle 1: Take The Lever",
       "briefing": "Raiders hold Broken Harbor's top lever and are using the pirate ship to pin the dock. Fight across the flooded piers, seize the cannon lane, and make Razorbill choose the harbor over the payout.",
-      "stage": "main-dock",
+      "stage": "variant-titan-dock",
       "timerFrames": 4800,
       "required": "pelican",
       "recruit": "razorbill",
@@ -978,11 +977,6 @@ export const routes={
       ],
       "enemies": [
        {"type":"razorbill","title":"Rival: Harbor Razorbill","health":124,"powerMult":1.04,"speedMult":1.06}
-      ],
-      "vents": [
-       [970,2180,260],
-       [2790,1900,420],
-       [4770,2180,260]
       ],
       "items": [
        [2550,1640,"health"],
@@ -1021,7 +1015,7 @@ export const routes={
      {
       "title": "Battle 3: Storm Pilot",
       "briefing": "Falcon owns the cliff weather lane above the harbor. Win there, and the crew gains a pilot who can cut a supercell instead of waiting for it.",
-      "stage": "main-skycliffs",
+      "stage": "variant-skybreak-spires",
       "timerFrames": 5400,
       "allowed": ["shoebill","razorbill","pelican"],
       "recruit": "falcon",
@@ -1039,11 +1033,6 @@ export const routes={
       ],
       "enemies": [
        {"type":"falcon","title":"Rival: Gale Falcon","health":132,"powerMult":1.08,"speedMult":1.18}
-      ],
-      "vents": [
-       [510,2100,320],
-       [2500,2040,620],
-       [5150,2100,320]
       ],
       "items": [
        [1760,1460,"speed"],
@@ -1071,7 +1060,7 @@ export const routes={
      {
       "title": "Battle 1: Beacon Fraud",
       "briefing": "A mockingbird saboteur is repainting the harbor distress grid across the city skyline. Shut him down and turn the real route back on.",
-      "stage": "main-city",
+      "stage": "variant-parliament-rooftops",
       "timerFrames": 9000,
       "allowed": ["falcon","shoebill","razorbill","pelican"],
       "recruit": "mockingbird",
@@ -1090,11 +1079,6 @@ export const routes={
       "enemies": [
        {"type":"mockingbird","title":"Rival: Smoke Mockingbird","health":120,"powerMult":1,"speedMult":1.2}
       ],
-      "vents": [
-       [1760,2060,420],
-       [2790,1590,420],
-       [3810,2060,420]
-      ],
       "items": [
        [3000,1280,"neon"]
       ],
@@ -1103,7 +1087,7 @@ export const routes={
      {
       "title": "Battle 2: Canopy Handoff",
       "briefing": "The engine is being winched across jungle vines and relay perches toward a hidden sea exit. Break the handoff before it disappears back toward the bay.",
-      "stage": "main-vibrant-jungle",
+      "stage": "variant-carrion-throne",
       "timerFrames": 6000,
       "allowed": ["falcon","shoebill","mockingbird","razorbill","pelican"],
       "pre": [
@@ -1126,15 +1110,6 @@ export const routes={
        {"type":"hummingbird","title":"Enemy: Relay Scout","health":104,"powerMult":0.98,"speedMult":1.16,"skinKey":"SUNFLARE_HUMMINGBIRD"},
        {"type":"vulture","title":"Enemy: Canopy Warden","health":168,"powerMult":1.16,"speedMult":0.98,"skinKey":"TIDE_VULTURE"}
       ],
-      "vents": [
-       [2140,1300,300],
-       [3680,1300,300]
-      ],
-      "nectar": [
-       [1200,1780,true],
-       [3000,860,false],
-       [4820,1780,true]
-      ],
       "items": [
        [3000,860,"vine-grapple"],
        [4820,1780,"health"]
@@ -1143,7 +1118,7 @@ export const routes={
      {
       "title": "Battle 3: Harbor Ice Lock",
       "briefing": "The convoy beats the smugglers back to Broken Harbor, where Penguin has sealed the stormglass inside refrigerated freight beneath the pirate ship's shadow. Crack the cargo line and reopen your home pier.",
-      "stage": "main-dock",
+      "stage": "variant-titan-dock",
       "timerFrames": 5100,
       "allowed": ["falcon","shoebill","mockingbird","razorbill","pelican"],
       "recruit": "penguin",
@@ -1161,11 +1136,6 @@ export const routes={
       ],
       "enemies": [
        {"type":"penguin","title":"Rival: Cold Freight Penguin","health":150,"powerMult":1.12,"speedMult":1.02}
-      ],
-      "vents": [
-       [970,2180,260],
-       [2790,1900,420],
-       [4770,2180,260]
       ],
       "items": [
        [2550,1640,"shrink"],
@@ -1192,7 +1162,7 @@ export const routes={
      {
       "title": "Battle 1: Needle Run",
       "briefing": "A courier on the relay needles keeps flipping the air lanes that feed the harbor guns. Catch them before the whole counterattack scatters.",
-      "stage": "main-skycliffs",
+      "stage": "variant-skybreak-spires",
       "timerFrames": 4680,
       "allowed": ["falcon","penguin","shoebill","mockingbird","razorbill","pelican"],
       "pre": [
@@ -1209,11 +1179,6 @@ export const routes={
       ],
       "enemies": [
        {"type":"hummingbird","title":"Enemy: Relay Hummingbird","health":114,"powerMult":0.98,"speedMult":1.24}
-      ],
-      "vents": [
-       [510,2100,320],
-       [2500,2040,620],
-       [5150,2100,320]
       ],
       "items": [
        [1710,1480,"speed"],
@@ -1252,7 +1217,7 @@ export const routes={
      {
       "title": "Battle 3: Sink The Dreadnought",
       "briefing": "The dreadnought Pelican is dragging the engine past Broken Harbor's guns on a fortress barge. Break the escort, turn the dock lever against him, and leave the flagship dead in your own tide.",
-      "stage": "main-dock",
+      "stage": "variant-titan-dock",
       "timerFrames": 6300,
       "allowed": ["falcon","penguin","shoebill","mockingbird","razorbill","pelican"],
       "pre": [
@@ -1275,11 +1240,6 @@ export const routes={
        {"type":"pelican","title":"Boss: Dreadnought Pelican","health":223.72,"powerMult":1.3774,"speedMult":0.9604}
       ],
       "bossFight": true,
-      "vents": [
-       [970,2180,260],
-       [2790,1900,420],
-       [4770,2180,260]
-      ],
       "items": [
        [2300,1540,"speed"],
        [2600,1540,"titan"],
@@ -1307,7 +1267,7 @@ export const routes={
      {
       "title": "Battle 1: Crown Breach",
       "briefing": "A crown raven screens the climb while Harbor Razorbill's signal flares mark the only safe line up.",
-      "stage": "main-beacon-crown",
+      "stage": "variant-null-roc-ascending",
       "timerFrames": 5700,
       "allowed": ["falcon","penguin","shoebill","mockingbird","razorbill","pelican"],
       "pre": [
@@ -1325,11 +1285,6 @@ export const routes={
       "enemies": [
        {"type":"raven","title":"Enemy: Crown Raven","health":170,"powerMult":1.16,"speedMult":1.12}
       ],
-      "vents": [
-       [1420,1640,260],
-       [2780,1990,440],
-       [4200,1520,260]
-      ],
       "items": [
        [1700,1500,"speed"],
        [4300,1500,"neon"]
@@ -1338,7 +1293,7 @@ export const routes={
      {
       "title": "Battle 2: Floodline Choir",
       "briefing": "The last seer chorus tries to lock the eye in place long enough to drown every harbor under the storm.",
-      "stage": "main-beacon-crown",
+      "stage": "variant-void-crown",
       "timerFrames": 6900,
       "allowed": ["falcon","penguin","shoebill","mockingbird","razorbill","pelican"],
       "pre": [
@@ -1357,11 +1312,6 @@ export const routes={
        {"type":"opiumbird","title":"Boss: Floodline Seer","health":197.4,"powerMult":1.2416,"speedMult":1.0976}
       ],
       "bossFight": true,
-      "vents": [
-       [1050,2040,340],
-       [2780,1840,440],
-       [4610,2040,340]
-      ],
       "items": [
        [3000,1280,"overcharge"],
        [3000,1500,"health"]
@@ -1371,7 +1321,7 @@ export const routes={
      {
       "title": "Battle 3: Stormglass King",
       "briefing": "Heisenbird drops into the open forge and tries to crown himself over the whole coast. End the route here.",
-      "stage": "main-beacon-crown",
+      "stage": "variant-void-crown",
       "timerFrames": 8700,
       "allowed": ["falcon","penguin","shoebill","mockingbird","razorbill","pelican"],
       "pre": [
@@ -1394,11 +1344,6 @@ export const routes={
        {"type":"heisenbird","title":"Boss: Stormglass Heisenbird","health":253.8,"powerMult":1.4744,"speedMult":1.1368}
       ],
       "bossFight": true,
-      "vents": [
-       [1050,2040,340],
-       [2780,1840,440],
-       [4610,2040,340]
-      ],
       "items": [
        [1700,1500,"speed"],
        [3000,1280,"thermal"],
@@ -1674,8 +1619,7 @@ export const routes={
        [3000,1500,"rage"],
        [3600,1750,"health"]
       ],
-      "crows": 7,
-      "alliedCrows": true
+      "crows": 7
      }
     ]
    },

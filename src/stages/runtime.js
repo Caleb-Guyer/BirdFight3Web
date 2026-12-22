@@ -160,7 +160,7 @@ export class ArenaStage extends Stage{
       this.isAI[b.id]=!!this.fx.getCpuLevel(b.id);
       if(b.wind)b.wind--;
       if(b.haste)b.haste--;
-      if(!g.rules&&!g.daily&&!g.classic&&b.buffs?.Vine)b.buffs.Vine--;
+      if(!g.rules&&!g.daily&&!g.classic&&!g.journey&&b.buffs?.Vine)b.buffs.Vine--;
       if(b.shock)b.shock--;
       if(b.nectarSpeed&&!--b.nectarSpeed)b.nectarBoost=1;
       if(b.nectarHover)b.nectarHover--;

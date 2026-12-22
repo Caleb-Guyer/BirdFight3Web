@@ -13,6 +13,7 @@ import {fightPlan,modeNames} from './solo-match.js';
 import {updateGuide} from './selection.js';
 import {isJourney} from './adventure.js';
 import {adventureScreens} from './adventure-ui.js';
+import {battleAdvice} from './adventure/objectives.js';
 import {soloElements} from './solo-elements.js';
 import {flockScreens} from './flock-ui.js';
 import {dailyScreens} from './daily-ui.js';
@@ -297,6 +298,7 @@ export function setupSolo(api,book){
       el('div','goal',plan.goal));
     if(mode==='cup')details.append(lineup(...Array.from({length:run.bracket.length/2},(_,i)=>run.bracket.slice(2*i,2*i+2).map(type=>({type})))));
     if(mode==='classic')details.append(classicBriefing(e,plan));
+    else if(isJourney(mode))details.append(note(clock(e.timerFrames)+' • '+battleAdvice(e)));
     else if(!escape)details.append(note((plan.waves.length>1?plan.waves.length+' waves • ':'')+clock(e.timerFrames)+(e.bonus?' • Bonus round. Your run continues on timeout.':' • Knock out every rival or deplete their HP.')));
     if(isJourney(mode))details.append(trips.options(run,present));
     if(mode==='classic'&&data.vault.developer)details.append(roundPicker());
