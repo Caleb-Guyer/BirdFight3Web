@@ -1,8 +1,8 @@
 import {awaken} from './null-rock.js';
-import {overlaps} from './hitboxes.js';
 import {world} from './specials/world.js';
-import {applyBuffs,takeItem,tickBuffs} from './powerups.js';
-import {Finale,spawnSupport,swarm} from './adventure/finale.js';
+import {applyBuffs} from './powerups.js';
+import {formation,spawnSupport,swarm,collectSupplies} from './solo-support.js';
+import {Finale} from './adventure/finale.js';
 
 const callouts={
   main:{
@@ -52,23 +52,6 @@ export function tuneAdventure(g,b,f){
   }
   b.tag=b.id?b.title:'P1';
 }
-function formation({birds,arena:a}){
-  const line=(team,left,right,y)=>{
-    team.forEach((b,i)=>{
-      const x=left+(right-left)*(team.length===1?.5:i/(team.length-1));
-      const floor=a.surface(x,y);
-      Object.assign(b,{x,y:floor?.y??y,floor,vx:0,vy:0,facing:b.side?-1:1});
-    });
-  };
-  if(a.island){
-    const {left,right,y}=a.main;
-    const margin=Math.max(120,Math.min(220,(right-left)*.15));
-    const span=right-left-2*margin;
-    const inset=margin+(birds.length<=2?span*.34:Math.min(180,span*.04));
-    line(birds,left+inset,right-inset,y);
-  }else line(birds,-825.6,825.6,2400-a.origin);
-}
-
 function setupCrows(g){
   const {e,run:{route,index}}=g;
   if(e.alliedCrows)return spawnSupport(g,e.crows);
@@ -105,24 +88,13 @@ export class AdventureBattle{
   }
   get crows(){return world(this.game).crowMinions.length;}
   get shieldFrames(){return world(this.game).players[this.game.foes[0].id].nullRockInvincibilityTimer;}
-  resetSpecial(b){world(this.game).players[b.id].specialCooldown=0;}
   get event(){return this.finale?.event;}
   drop(x,y,kind){this.game.items.push({x:x-3000,y:y-this.game.arena.origin,kind});}
   addVents(points){
     vents(this.game,points);
     this.game.arena.stage.syncNodes();
   }
-  before(){
-    const g=this.game;
-    tickBuffs(g);
-    g.items=g.items.filter(item=>{
-      const box={x:item.x,y:item.y,w:40,h:40};
-      const bird=g.birds.find(b=>b.stocks&&!b.respawn&&overlaps(box,b));
-      if(!bird)return true;
-      takeItem(g,bird,item.kind);
-      return false;
-    });
-  }
+  before(){collectSupplies(this.game);}
   tick(){this.finale?.tick();}
   shell(b,phase){this.finale?.shell(b,phase);}
 }

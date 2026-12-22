@@ -60,7 +60,10 @@ Select a mode across the top of the main menu. Use the P1 controls below or the 
 - Watch the bosses' attack cues. Disengage when the Seamreaver raises its guard, break the Still King's certainty seals, and hit the Blue Sky Engine while it overheats. Look for optional cyan rift anchors on Razorbill's route. Seals and morale are saved with the run at round boundaries.
 - Classic wins raise intensity by 0.5. Losing or confirming **Forfeit round** lowers it by 0.5. Choose **Continue** to pay 100 Bird Coins and deduct 5,000 points from your final score, **Decide later** to save the choice, or **End run** to clear only that fighter's checkpoint. Infinite Bird Coins preserves your wallet. A missed bonus still advances the run and keeps earned objective points.
 - Pick Charles's auditions in any order or choose Shoebill's trail. Fly through Hummingbird's flower gates to add recovery vents to Heartbloom Sanctuary. Build Roadrunner's Redline meter at speed to collect bolts that weaken the Still King's control field. Earn the seventh collectible in the bonus round.
-- **Boss Rush** starts with three lives. Defeat the six bosses without a loss to unlock an EX fight. Your best rank and time are recorded for each fighter.
+- **Boss Rush** gives you three repair stocks. Defeat six bosses without losing a fight to face the **Void Sovereign** on Void Crown. Each loss or confirmed forfeit spends a repair, including during EX. You can retry EX with the repairs you have left. If your bird falls, a surviving ally can still win the fight for you.
+  - Gold marks on the enemy team's health bar show when the next phase begins. Watch for Phoenix's rebirth, Titan Dock's collapsing rigging and Parliament's crows. Null Roc and the EX boss each have five phases with different reinforcements, attacks and supply drops.
+  - The run clock includes briefings, pauses and time between fights. Returning to the menu banks that time and suspends the clock until you continue. A clear pays 260 bonus Bird Coins, plus 180 for EX.
+  - Earn S with a perfect EX clear in 8:30 or less, A with at most one loss in 10:30, or B with at most two losses in 13:00. Other clears earn C. Each bird keeps its best rank and fastest time at that rank, plus its EX and perfect clears.
 
 ### Flock Run
 

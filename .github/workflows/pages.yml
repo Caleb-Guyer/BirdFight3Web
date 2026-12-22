@@ -93,6 +93,7 @@ jobs:
           node test/classic.ci.js
           node test/story.ci.js
           node test/adventure.ci.js
+          node test/boss-rush.ci.js
       - name: Save studio playtest captures
         if: always()
         uses: actions/upload-artifact@v4

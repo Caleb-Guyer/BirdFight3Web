@@ -27,6 +27,16 @@ export function encounter(run){
 export function rankFor(ticks,deaths,ex){
   return !deaths&&ticks<=510*60&&ex?'S':deaths<=1&&ticks<=630*60?'A':deaths<=2&&ticks<=780*60?'B':'C';
 }
+export function rushTime(ticks){
+  const cs=Math.floor(ticks*100/60);
+  return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+'.'+String(cs%100).padStart(2,'0');
+}
+function compareRush(a,b){
+  return 'SABC'.indexOf(a.rank)-'SABC'.indexOf(b.rank)||a.best-b.best;
+}
+export function bestRush(records){
+  return Object.entries(records).sort((a,b)=>compareRush(a[1],b[1]))[0];
+}
 export function clock(ticks){
   const seconds=Math.max(0,Math.ceil(ticks/60));
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
@@ -80,7 +90,8 @@ function verify(d){
       if(!Object.hasOwn(classic,bucket.last))return false;
       for(const [key,r] of Object.entries(bucket.records)){
         if(!Object.hasOwn(classic,key)||!bounded(r.clears,1e8)||!bounded(r.best,1e10))return false;
-        if(mode==='rush'&&(!['A','B','C','S'].includes(r.rank)||r.ex!==undefined&&typeof r.ex!=='boolean'))return false;
+        if(mode==='rush'&&(!['A','B','C','S'].includes(r.rank)||r.ex!==undefined&&typeof r.ex!=='boolean'||
+          r.perfect!==undefined&&typeof r.perfect!=='boolean'))return false;
       }
     }
     if(!bucket.runs||Array.isArray(bucket.runs)||typeof bucket.runs!=='object')return false;
@@ -219,6 +230,19 @@ export class Journal{
     bankCollectibles(r,m);m.accounted=true;
     r.elapsed+=m.ticks;this.classicLoss(r);return true;
   }
+  rushAttempt(r,m){
+    const a=m.run;
+    return this.data.rush.runs[r.hero]===r&&r.part==='fight'&&!m.accounted&&
+      (!a||a.mode==='rush'&&a.hero===r.hero&&a.index===r.index&&a.deaths===r.deaths);
+  }
+  rushLoss(r){
+    if(++r.deaths>=3){delete this.data.rush.runs[r.hero];r.part='out';}
+    this.save();
+  }
+  forfeitRush(r,m,ticks=m.ticks){
+    if(!m.rush||m.winner!==null||!this.rushAttempt(r,m))return false;
+    m.accounted=true;r.elapsed+=ticks;this.rushLoss(r);return true;
+  }
   // One save commits both the wallet and checkpoint. Repeated presses and
   // older tabs cannot spend another 100 coins or resume a superseded run.
   decideContinue(r,accept){
@@ -288,7 +312,7 @@ export class Journal{
         }
         if(!match.story){
           const players=match.solo?1+match.friends.length+Math.max(0,...match.waves.map(w=>w.filter(b=>!b.classicTarget).length)):2;
-          const bonus=match.solo?({adventure:40,episodes:30,cup:0}[match.run.mode]??60):0;
+          const bonus=match.solo?({adventure:40,episodes:30,rush:80,cup:0}[match.run.mode]??60):0;
           match.coinsWon=40+10*(match.slots?.length||players)+bonus+(match.rules?.wins>1?20:0);
           this.data.coins+=match.coinsWon;changed=true;
         }
@@ -395,10 +419,11 @@ export class Journal{
     s.last=missions[Math.min(this.data.vault.developer?r.index+1:s.cleared.length,missions.length-1)].id;
     r.part='done';this.save();
   }
-  resolve(r,match){
+  resolve(r,match,rushTicks=match.ticks){
     if(r.part!=='fight'&&r.part!=='escape')return;
     if(match.accounted)return;
     if(r.mode==='classic'&&(!this.classicAttempt(r,match)||match.winner===null))return;
+    if(r.mode==='rush'&&(!this.rushAttempt(r,match)||match.winner==null))return;
     if(r.mode==='daily'){
       if(this.data.daily.run!==r||!match.daily||match.winner===null||match.run.day!==r.day||
         match.run.index!==r.index||match.run.hero!==r.hero||match.run.deaths!==r.deaths)return;
@@ -425,13 +450,13 @@ export class Journal{
       else this.save();
       return;
     }
-    r.elapsed+=match.ticks;
+    r.elapsed+=r.mode==='rush'?rushTicks:match.ticks;
     if(r.mode==='rush'){
-      if(!won){
-        if(++r.deaths>=3){delete this.data.rush.runs[r.hero];r.part='out';}
-      }else if(r.index===6||(r.index===5&&r.deaths>0)){
+      if(!won){this.rushLoss(r);return;}
+      if(r.index===6||(r.index===5&&r.deaths>0)){
         this.finishRoute(r);return;
-      }else r.index++;
+      }
+      r.index++;
     }else{
       bankCollectibles(r,match);
       if(!won&&!e.bonus){this.classicLoss(r);return;}
@@ -458,11 +483,13 @@ export class Journal{
       this.data.coins+=100+Math.round(r.intensity*20)+r.bonus;
     }else{
       r.rank=rankFor(r.elapsed,r.deaths,r.index===6);
-      const better=!prev||r.rank==='S'&&prev.rank!=='S'||prev.rank!=='S'&&r.rank<prev.rank||
-        r.rank===prev.rank&&r.elapsed<prev.best;
+      const result={rank:r.rank,best:r.elapsed},top=bestRush(bucket.records)?.[1];
+      const better=!prev||compareRush(result,prev)<0;
+      r.newRecord=!top||compareRush(result,top)<0;
       bucket.records[r.hero]={clears,rank:better?r.rank:prev.rank,best:better?r.elapsed:prev.best,
-        perfect:!r.deaths||!!prev?.perfect,ex:r.index===6||!!prev?.ex};
-      this.data.coins+=260+(r.index===6?180:0);
+        perfect:r.index===6&&!r.deaths||!!prev?.perfect,ex:r.index===6||!!prev?.ex};
+      r.payout=260+(r.index===6?180:0);
+      this.data.coins+=r.payout;
     }
     delete bucket.runs[r.hero];r.part='done';this.save();
   }

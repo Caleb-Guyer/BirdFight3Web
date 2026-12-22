@@ -8,6 +8,7 @@ import {Journal,SAVE_KEY,missions,encounter,pages,levels,rankFor} from '../src/p
 import {claim} from '../src/rewards.js';
 import {journeys} from '../src/adventure.js';
 import {SoloMatch,fightPlan} from '../src/solo-match.js';
+import {world} from '../src/specials/world.js';
 import {ATTACK,UP,RIGHT,LEFT,SPECIAL,DOWN,AIM_DOWN,GRAB} from '../src/match.js';
 const memory=()=>{
   const entries=new Map();
@@ -267,12 +268,16 @@ test('a raider takes one bite and retires until the next scheduled pair',()=>{
 });
 test('Parliament summons scout crows and a single reinforcement wave at 60% HP',()=>{
   const m=new SoloMatch(spec('rush',3,'eagle'));
-  assert.equal(m.objects.length,3);
+  m.step();
+  assert.equal(world(m).crowMinions.length,3);
   for(const b of m.foes)b.percent=b.hp*.43;
-  m.challenge();m.challenge();
-  assert.equal(m.objects.length,7);
-  assert.ok(m.items.some(p=>p.kind==='heal'));
-  for(const b of m.foes)assert.equal(b.percent,b.hp*.43+10);
+  m.step();m.step();
+  assert.equal(world(m).crowMinions.length,7);
+  assert.ok(m.items.some(p=>p.kind==='Health'));
+  for(const b of m.foes){
+    const defense=world(m).players[b.id].incomingDamageMultiplier();
+    assert.equal(b.percent,b.hp*.43+10*defense*b.profile.taken);
+  }
 });
 test('occupying vents advances the checkpoint, contested vents stall, and reaching the exit wins',()=>{
   const m=new SoloMatch(spec('story')),p=m.birds[0];
@@ -388,9 +393,10 @@ test('a full Pigeon Boss Rush run reaches EX and saves the personal record',()=>
   for(let index=0;index<7;index++){
     const j=new Journal(storage),run=j.data.rush.runs.pigeon;
     assert.equal(run.index,index);
-    const style=index===3||index===6?special:tilt;
-    const m=playEncounter(new SoloMatch(run,8),{...style,approach:0});
+    const style=index===0||index===4?tilt:special;
+    const m=playEncounter(new SoloMatch(run,8),{...style,approach:index===3?540:0});
     assert.equal(m.winner,0,m.plan.title);
+    assert.equal(m.bossRush.phase,m.bossRush.events.length,m.plan.title);
     j.resolve(run,m);
   }
   const progress=new Journal(storage).data.rush;

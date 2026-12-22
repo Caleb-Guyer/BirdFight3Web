@@ -1,10 +1,10 @@
 {
   "name": "birdfight3-web",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/audio.test.js test/stages.test.js test/animation.test.js test/specials.test.js test/combat.test.js test/match.test.js test/movement.test.js test/roster.test.js test/solo.test.js test/story.test.js test/classic.test.js test/classic-routes.test.js test/adventure.test.js test/vault.test.js test/unlocks.test.js test/versus.test.js test/online.test.js test/practice.test.js test/settings.test.js test/developer.test.js test/flock.test.js test/daily.test.js test/profiles.test.js test/null-rock.test.js test/library.test.js test/cinema.test.js test/results.test.js test/front.test.js test/releases.test.js",
+    "test": "node --test test/audio.test.js test/stages.test.js test/animation.test.js test/specials.test.js test/combat.test.js test/match.test.js test/movement.test.js test/roster.test.js test/solo.test.js test/boss-rush.test.js test/story.test.js test/classic.test.js test/classic-routes.test.js test/adventure.test.js test/vault.test.js test/unlocks.test.js test/versus.test.js test/online.test.js test/practice.test.js test/settings.test.js test/developer.test.js test/flock.test.js test/daily.test.js test/profiles.test.js test/null-rock.test.js test/library.test.js test/cinema.test.js test/results.test.js test/front.test.js test/releases.test.js",
     "start": "node test/serve.js"
   },
   "license": "MIT"

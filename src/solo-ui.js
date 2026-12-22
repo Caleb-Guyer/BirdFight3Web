@@ -8,7 +8,8 @@ import {balanceText} from './developer.js';
 import {classicRules,needsAudition,auditionOrder,continuePrice,boltCount,blossomCount} from './classic.js';
 import {imageFor,look} from './rewards.js';
 import {challengeNames} from './challenges.js';
-import {missions,levels,encounter,clock,pages} from './progress.js';
+import {missions,levels,encounter,clock,pages,bestRush,rushTime} from './progress.js';
+import {rushHints,rushRules} from './boss-rush.js';
 import {fightPlan,modeNames} from './solo-match.js';
 import {updateGuide} from './selection.js';
 import {isJourney} from './adventure.js';
@@ -43,6 +44,22 @@ export function setupSolo(api,book){
     if(wallet)wallet.textContent=balanceText(data)+' Bird Coins';
   }
   let mode='versus',hero,mission,level,run,reading=false;
+  // The desktop stopwatch includes briefings, pauses and fight hitstop.
+  // Bank the open session in the save's existing 60 Hz time units on exit.
+  let rushStarted=null;
+  function lap(){
+    const now=performance.now();
+    const ticks=Math.round((now-rushStarted)*.06);
+    rushStarted=now;
+    return ticks;
+  }
+  function stopRush(){
+    if(rushStarted===null)return;
+    if(run?.mode==='rush'&&run.part==='fight'&&data.rush.runs[run.hero]===run){
+      run.elapsed+=lap();book.save();
+    }
+    rushStarted=null;
+  }
   const states={unavailable:'Storage unavailable. Progress lasts only in this tab.',
     conflict:'Another tab changed your progress. Reload to use its save. This tab has stopped saving.',
     invalid:'Saved progress could not be read. The original save is untouched. This session is temporary.'};
@@ -57,6 +74,7 @@ export function setupSolo(api,book){
     if(primary){primary.dataset.default='true';if(focus)primary.focus({preventScroll:true});}
   }
   function change(next,selected){
+    stopRush();
     api.change(next);mode=next;reading=false;run=null;
     for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.mode===next);
     root.hidden=next==='versus';$('home').classList.toggle('solo',!root.hidden);
@@ -81,6 +99,7 @@ export function setupSolo(api,book){
     updateGuide([self,enemy],plan.goal);
   }
   function hub(){
+    stopRush();
     api.cancelLaunch();api.music(null);run=null;
     if(Object.hasOwn(challengeNames,mode)){
       change('versus');api.challenges();
@@ -168,7 +187,7 @@ export function setupSolo(api,book){
     const track=block('routeTrack');
     const total=rushMode?(round===6?7:6):8;
     for(let i=0;i<total;i++){
-      const dot=el('i',i<round?'past':i===round?'current':'',i<round?'✓':String(i+1));track.append(dot);
+      const dot=el('i',i<round?'past':i===round?'current':'',i<round?'✓':rushMode&&i===6?'EX':String(i+1));track.append(dot);
     }
     const call=savedButton(saved);
     const actions=block('actions',call);
@@ -176,14 +195,20 @@ export function setupSolo(api,book){
     else if(saved)actions.append(note('Unlock this fighter to start another run.'));
     const detail=block('routeDetail',photo,label(getBird(hero).name+'   /   '+(rushMode?'Boss ':'Round ')+(round+1)+' of '+total),
       el('h3','',rushMode?e.name:route.name),track,
-      note(rushMode?'Six battles. Three lives. Reach the end without a loss to open the EX fight.':e.name+' • '+e.briefing),
+      note(rushMode?(round===6?'EX route open. Defeat the Void Sovereign on Void Crown.':
+        'Six battles. Three repair stocks. Reach the end without a loss to open the EX fight.'):e.name+' • '+e.briefing),
       actions);
-    if(saved)detail.append(el('div','checkpoint',rushMode?(3-saved.deaths)+' lives • '+clock(saved.elapsed):
+    if(saved)detail.append(el('div','checkpoint',rushMode?'Repairs '+(3-saved.deaths)+'/3 • '+rushTime(saved.elapsed):
       saved.part==='ending'?'Continue ending':(saved.part==='continue'?'Continue pending • ':'')+
         saved.score.toLocaleString()+' points • Intensity '+saved.intensity.toFixed(1)));
     if(record){
-      detail.append(el('div','record','Best  '+(rushMode?record.rank+' • '+clock(record.best)+(record.perfect?' • Perfect':''):record.best.toLocaleString()+' points')));
+      detail.append(el('div','record','Best  '+(rushMode?record.rank+' • '+rushTime(record.best)+
+        (record.perfect?' • Perfect':record.ex?' • EX clear':' • Clear'):record.best.toLocaleString()+' points')));
       if(!rushMode)detail.append(btn('Replay ending',()=>{run={mode,hero,index:7,part:'ending',line:0,replay:true};present();},'linkBtn'));
+    }
+    if(rushMode){
+      const best=bestRush(s.records);
+      if(best)detail.append(note('Overall best • '+getBird(best[0]).name+' • '+best[1].rank+' • '+rushTime(best[1].best)));
     }
     controls(fightPlan(temp));
     mount(block('routePane',side,detail),call);
@@ -261,6 +286,7 @@ export function setupSolo(api,book){
     if(run.part==='done'||run.part==='out'){summary();return;}
     if(mode==='classic'&&run.part==='continue'){continueScreen();return;}
     if(run.part!=='fight'&&run.part!=='escape'){scene();return;}
+    if(mode==='rush'&&rushStarted===null)rushStarted=performance.now();
     api.music(null);
     if(mode==='classic'&&needsAudition(run)){auditions();return;}
     if(mode==='classic'&&run.hero==='shoebill'&&run.index===3&&!run.trail){
@@ -286,18 +312,21 @@ export function setupSolo(api,book){
     if(mode==='story'&&!escape){sky.handoff(run,action,present);return;}
     const stage=getStage(plan.stage),foes=plan.waves.flat();
     const player=mode==='daily'?{type:plan.hero,skinKey:run.skin}:{type:plan.hero,player:true};
+    const arenaName=mode==='rush'?({1:'Ashfall Cathedral',5:'Beacon Crown'}[run.index]||stage.name):stage.name;
     const lead=block('arenaLead',image((plan.stage==='main-battlefield'?'thumbs/':'stages/')+stage.key+(plan.stage==='main-battlefield'?'.png':'.jpg')),
-      lineup([player,...plan.allies],foes.slice(0,4)),label(escape?'The Still Sky':stage.name));
+      lineup([player,...plan.allies],foes.slice(0,4)),label(escape?'The Still Sky':arenaName));
     if(mode==='daily'){daily.briefing(run,e,lead,action,hub);return;}
     if(escape)action.textContent='Run!';
     const extra=isJourney(mode)?trips.subtitle(run):Object.hasOwn(challengeNames,mode)?'Round '+(run.index+1)+' of 3'+(mode==='trial'?'  /  '+(3-run.deaths)+' lives':''):mode==='story'?levels.find(l=>l===run.level):mode==='rush'?
-      (3-run.deaths)+' lives  /  '+clock(run.elapsed):'Intensity '+run.intensity.toFixed(1)+'  /  '+run.score+' pts';
+      (run.index===6?'EX':'Boss '+(run.index+1)+'/6')+'  /  Repairs '+(3-run.deaths)+'/3  /  '+rushTime(run.elapsed):'Intensity '+run.intensity.toFixed(1)+'  /  '+run.score+' pts';
     const details=block('roundBody',label(isJourney(mode)?extra:modeNames[mode]+'   /   '+extra),
       heading(isJourney(mode)?plan.title.replace(/^(Battle|Chapter) \d+: /,''):plan.title),
       note(escape?'Pigeon has 65 seconds. Keep moving and double jump over the taller rocks.':e.briefing),
       el('div','goal',plan.goal));
     if(mode==='cup')details.append(lineup(...Array.from({length:run.bracket.length/2},(_,i)=>run.bracket.slice(2*i,2*i+2).map(type=>({type})))));
     if(mode==='classic')details.append(classicBriefing(e,plan));
+    else if(mode==='rush')details.append(note(clock(e.timerFrames)+'  •  '+rushRules(e)),
+      note(e.announcer+'  •  '+rushHints[run.index]));
     else if(isJourney(mode))details.append(note(clock(e.timerFrames)+' • '+battleAdvice(e)));
     else if(!escape)details.append(note((plan.waves.length>1?plan.waves.length+' waves • ':'')+clock(e.timerFrames)+(e.bonus?' • Bonus round. Your run continues on timeout.':' • Knock out every rival or deplete their HP.')));
     if(isJourney(mode))details.append(trips.options(run,present));
@@ -345,17 +374,44 @@ export function setupSolo(api,book){
   function summary(){
     api.music(null);
     if(isJourney(mode)){trips.summary(run);return;}
+    if(mode==='rush'){rushSummary();return;}
     const fail=run.part==='out',storyMode=mode==='story',e=encounter(run);
     const special=Object.hasOwn(challengeNames,mode);
-    const title=fail?'Run over':special?mode==='cup'?'Champion!':'Trial complete':storyMode?run.index===39?'The Still Sky complete':'Mission clear':mode==='rush'?'Rank '+run.rank:'Route complete';
+    const title=fail?'Run over':special?mode==='cup'?'Champion!':'Trial complete':storyMode?run.index===39?'The Still Sky complete':'Mission clear':'Route complete';
     const msg=fail?'Cleared '+run.index+' encounters in '+clock(run.elapsed)+'.':
       special?'+'+run.payout+' Bird Coins'+(mode==='trial'?' • Ashen Sovereign Phoenix':' • Bracket Boss'):
       storyMode?e.title+(e.recruit?' • Recruited '+getBird(e.recruit).name:''):
-      mode==='rush'?clock(run.elapsed)+' • '+run.deaths+' losses'+(run.index===6?' • EX cleared':''):
       classic[hero].name+' • '+run.final.toLocaleString()+' points';
     const next=storyMode&&run.index<39;
     const action=btn(next?'Next mission':'Return',()=>{if(special)hub();else if(next)chooseMission(missions[run.index+1]);else change(mode);},'primary','finishSolo');
     mount(block('confirmSolo',label(modeNames[mode]),heading(title),lineup([{type:hero}]),note(msg),action),action,true);
+  }
+  function rushSummary(){
+    const fail=run.part==='out',ex=run.index===6;
+    const action=btn('Return',()=>change('rush'),'primary','finishSolo');
+    const card=block('confirmSolo',label(fail?'Stormcaster Prime':ex?'Voidcaster Prime':'Beaconcaster Prime'),
+      heading(fail?'Boss Rush Failed':'Boss Rush Cleared'),lineup([{type:hero}]));
+    if(fail){
+      card.append(note('The route collapsed in '+rush[run.index].name+'.'),
+        note(run.index+' / '+(ex?7:6)+' bosses cleared  •  '+rushTime(run.elapsed)));
+    }else{
+      const [key,record]=bestRush(data.rush.records);
+      const clears=Object.values(data.rush.records).reduce((n,r)=>n+r.clears,0);
+      card.append(el('div','goal','Rank '+run.rank+'  •  '+rushTime(run.elapsed)+'  •  +'+run.payout+' Bird Coins'),
+        note(ex?(run.deaths?'EX cleared. The Void Crown has fallen.':'Perfect route. The Void Crown has fallen.'):
+          'The EX gate stayed closed. Clear all six battles without a loss to open it.'),
+        note((run.newRecord?'New record':'Overall best')+'  •  '+getBird(key).name+'  •  '+record.rank+'  •  '+rushTime(record.best)),
+        label(clears+' total '+(clears===1?'clear':'clears')));
+    }
+    card.append(action);mount(card,action,true);
+  }
+  function rushResult(match){
+    const time=rushTime(run.elapsed);
+    if(run.part==='out')return {subtitle:'Boss Rush Failed',info:'No repair stocks left  •  '+time,next:'Results'};
+    if(match.winner!==0)return {subtitle:'Boss Breach',info:'Repair stocks remaining '+(3-run.deaths)+'/3  •  '+time,next:'Retry boss'};
+    if(run.part==='done')return {subtitle:'Boss Rush Cleared',info:'Rank '+run.rank+'  •  '+time,next:'Results'};
+    if(run.index===6)return {subtitle:'EX Route Open',info:'Perfect route confirmed. The crown tears open again.',next:'Enter EX'};
+    return {subtitle:'Boss Broken',info:'Advance to Boss '+(run.index+1)+'  •  '+rush[run.index].name,next:'Continue'};
   }
   function interlude(match,finish){
     const scene=phaseScene(match.e,match.phase,run.hero,match.plan.song||match.arena.data.song);
@@ -368,18 +424,18 @@ export function setupSolo(api,book){
   }
   function resolve(match){
     if(match.flockRun){book.resolve(data.flock.run,match);return;}
-    book.resolve(run,match);
+    book.resolve(run,match,match.rush?lap():undefined);
     const failed=match.winner!==0;
     const bonus=!!match.job;
     const lost=run.part==='out';
     if(book.status!=='saved')api.error(states[book.status]);
+    if(match.rush)return rushResult(match);
     if(mode==='daily')return daily.result(run,match);
     if(mode==='classic'&&run.part==='continue')return {subtitle:'Defeat',info:match.reason+'  •  Intensity '+run.intensity.toFixed(1),next:'Continue options'};
     const subtitle=lost?'Run over':bonus&&(failed||match.route?.expired)?'Bonus ended':failed?'Try again':match.escape?'Escaped!':'Victory!';
     let info=match.reason;
     if(mode==='trial')info+='  •  '+(3-run.deaths)+' lives';
     else if(mode==='cup')info+=failed?'  •  Eliminated':'  •  Round '+(match.run.index+1);
-    else if(mode==='rush')info+='  •  '+(3-run.deaths)+' lives  •  '+clock(run.elapsed);
     else if(mode==='classic')info+='  •  '+run.score.toLocaleString()+' points';
     else if(isJourney(mode))info+='  •  '+trips.subtitle(run);
     else if(failed&&!match.escape)info+='  •  Phase '+(run.phase+1);
@@ -402,6 +458,7 @@ export function setupSolo(api,book){
       event.preventDefault();if(!event.repeat)root.querySelector('[data-default]')?.click();
     }
   }
-  return {hub,present,back,keys,interlude,checkpoint,resolve,change,refresh,forfeit:match=>book.forfeitClassic(run,match),
+  return {hub,present,back,keys,interlude,checkpoint,resolve,change,refresh,
+    forfeit:match=>match.rush?book.forfeitRush(run,match,lap()):book.forfeitClassic(run,match),
     confirmFlock:flock.confirm,get mode(){return mode;}};
 }

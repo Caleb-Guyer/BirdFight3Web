@@ -238,7 +238,7 @@ export function matchFeed(c,w,h,game,small){
   const x=Math.round(beside?w*.58:Math.max(8,w*.02)),width=Math.min(w*(beside?.34:portrait?.43:.26),size*20);
   let y=portrait?game.solo?Math.max(190,h*.117+103):112+Math.ceil(game.birds.length/2)*Math.min(105,w*.18):
     compact?small?Math.min(157,74+h*.16):86:Math.max(62,h*.09);
-  if(portrait&&(game.campaign||game.journey))y=h*.56;
+  if(portrait&&(game.campaign||game.journey||game.rush))y=h*.56;
   if(game.training&&!beside){
     // Leave the live telemetry and practice controls unobscured.
     const hud=c.canvas.ownerDocument?.getElementById('telemetry');

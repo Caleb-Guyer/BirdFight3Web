@@ -253,8 +253,8 @@ function panel(next) {
     $('stats').textContent=result?.info||game.goal;
     $('resume').textContent=result?.next||'Resume';
     $('menu').textContent=['cup','trial'].includes(solo.mode)?'Challenges':modeNames[solo.mode];
-    $('retry').textContent=game.classic?'Forfeit round':'Restart from checkpoint';
-    if(game.classic)delete $('retry').dataset.confirm;
+    $('retry').textContent=game.rush?'Forfeit boss':game.classic?'Forfeit round':'Restart from checkpoint';
+    if(game.classic||game.rush)delete $('retry').dataset.confirm;
     if(game.daily&&!over){
       $('outcome').textContent='Daily Challenge • Round '+(game.run.index+1)+' / 5';
       $('stats').textContent=game.plan.title+'  •  '+(3-game.run.deaths)+' lives left';
@@ -289,7 +289,7 @@ function panel(next) {
   $('earnings').hidden=!over||(!delta&&book.status==='saved');
   $('earnings').textContent=(delta?'+'+delta.toLocaleString()+' Bird Coins':'')+
     (book.status==='saved'?'':'  •  Progress is only saved in this tab');
-  $('retry').hidden=over||game.solo&&['rush','trial','cup','daily'].includes(solo.mode);
+  $('retry').hidden=over||game.solo&&['trial','cup','daily'].includes(solo.mode);
   if(over){
     victory=showVictory(game,renderer,book,delta,song=>{
       resultSong=song;audioState(true);
@@ -352,9 +352,11 @@ $('resume').onclick=()=>{
   beginMatch();
 };
 $('retry').onclick=()=>{
-  if(game.classic){
+  if(game.classic||game.rush){
     if(!$('retry').dataset.confirm){
-      $('stats').textContent='Forfeiting counts as a loss. A retry costs '+continuePrice+' Bird Coins and 5,000 points.';
+      $('stats').textContent=game.rush?(game.run.deaths===2?'Forfeiting spends your last repair stock and ends this run.':
+        'Forfeiting spends a repair stock and breaks a perfect run.'):
+        'Forfeiting counts as a loss. A retry costs '+continuePrice+' Bird Coins and 5,000 points.';
       $('retry').dataset.confirm='true';$('retry').textContent='Confirm forfeit';
       $('resume').focus({preventScroll:true});return;
     }

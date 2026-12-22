@@ -83,7 +83,7 @@ test('boss attack reach follows facing and CPU specials respect the shared timer
 });
 
 test('Void Shell gates incoming HP damage, summons reinforcements and ascends at 500 HP',()=>{
-  const g=solo('rush'),[b,o]=g.birds,w=world(g),actor=w.players[0],power=b.profile.dealt;
+  const g=solo('rush'),[b]=g.birds,[o]=g.foes,w=world(g),actor=w.players[0],power=b.profile.dealt;
   assert.equal(b.hp,1000);
   for(const [hp,ticks,count] of [[840,135,2],[660,153,6],[500,220,11],[240,189,16]]){
     actor.nullRockInvincibilityTimer=0;

@@ -38,7 +38,7 @@ export function soloWorld(c,m,img,cam){
     box(c,f.x-88,f.y-6,176,10,red);
     text(c,'!',f.x,f.y-216,56,gold);
   }
-  if(!m.daily&&!m.classic&&!m.story&&!m.journey)for(const p of m.items){
+  if(!m.daily&&!m.classic&&!m.story&&!m.journey&&!m.rush)for(const p of m.items){
     const col=p.kind==='heal'?mint:p.kind==='speed'?ice:gold;
     oval(c,p.x,p.y-47,36,36,ink);oval(c,p.x,p.y-47,33,33,col,4);
     const glyph={heal:'+',speed:'»',neon:'N',thermal:'↑','vine-grapple':'V',titan:'T',shrink:'S',rage:'!',overcharge:'⚡'};
@@ -86,7 +86,7 @@ export function soloWorld(c,m,img,cam){
 }
 
 export function soloHud(c,w,h,m,touch,cam){
-  const player=m.birds[0],target=m.target(player),spectator=(m.story||m.journey||m.daily||m.classic)&&!player.stocks;
+  const player=m.birds[0],target=m.target(player),spectator=(m.story||m.journey||m.daily||m.classic||m.rush)&&!player.stocks;
   const compact=touch||w<690||h<520,portrait=w<h;
   const size=Math.min(22,Math.max(12,Math.min(w/66,h/41)));
   const y=compact?(portrait?Math.max(86,h*.117):57):h-55;
@@ -126,8 +126,7 @@ export function soloHud(c,w,h,m,touch,cam){
     m.story?'Phase '+(m.phase+1)+' / '+m.e.phases.length:
     ['trial','cup'].includes(m.run.mode)?'Round '+(m.run.index+1)+'/3':
     m.flockRun?'Flock Run '+(m.run.index+1)+'/8 • '+m.run.score+' pts':
-    m.daily?'Daily '+(m.run.index+1)+'/5':
-    m.rush?'Boss '+(m.run.index===6?'EX':(m.run.index+1)+'/6'):'Round '+(m.run.index+1)+'/8';
+    m.daily?'Daily '+(m.run.index+1)+'/5':'Round '+(m.run.index+1)+'/8';
   if(m.job?.[2]==='defend'&&!m.foes.some(b=>b.stocks>0))
     detail='Next wave in '+Math.ceil(((m.wave+1)*720-m.ticks)/60)+'s';
   if(m.objective==='boss-phases')detail='Boss phase '+(m.count+1)+' / '+m.total;
@@ -142,7 +141,7 @@ export function soloHud(c,w,h,m,touch,cam){
     const ready=m.run.bolts&(1<<m.run.index);
     detail=m.run.index===7?bolts:bolts+' • Redline '+(ready?100:Math.floor((m.redline||0)/4.2))+'%';
   }
-  const [goal,info]=m.journey?objectiveStatus(m):m.route?.hud()??[];
+  const [goal,info]=m.journey?objectiveStatus(m):m.bossRush?.hud()??m.route?.hud()??[];
   let objective=goal||m.goal;
   if(m.campaign){
     const progress=m.objective==='survive'||m.objective==='protect'?m.phaseTime/m.tuning.ticks[m.phase]:
@@ -153,9 +152,17 @@ export function soloHud(c,w,h,m,touch,cam){
   text(c,objective,w*.5,cy-size*.55,size,'white',mw-15);
   if(info)detail=info;
   const lives=m.rush||m.daily||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
-  const suffix=m.journey&&info?'':spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':m.story?
+  const suffix=m.rush?'   •   Repairs '+lives+'/3':m.journey&&info?'':spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':m.story?
     (m.friends.length?'   •   '+m.friends.filter(b=>b.stocks&&!b.respawn).length+' allies':''):'   •   '+lives+(lives===1?' life':' lives');
   text(c,time+'   •   '+detail+suffix,w*.5,cy+size*.56,size*.93,m.time<600?red:gold,mw-16);
+  if(m.bossRush){
+    // Health thresholds belong to the whole enemy team, not the current target.
+    const x=(w-mw)/2,base=cy+mh/2,bar=compact?5:7,ratio=m.bossRush.ratio;
+    box(c,x,base,mw,bar,'#354263');
+    box(c,x,base,mw*ratio,bar,m.run.index===6?'#c785ff':red);
+    for(const [i,f] of m.bossRush.gates.entries())
+      box(c,x+mw*f-1,base-1,2,bar+2,i+1<m.bossRush.phase?ink:'#ffef9b');
+  }
   const markers=m.e.finale==='united'&&!spectator&&target.id>=0?[target]:
     m.targetPoint?[m.targetPoint]:(m.route?.landmarks()??[]).map(a=>({x:a.x-3000}));
   const shown=new Set();
