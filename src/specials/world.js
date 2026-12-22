@@ -97,7 +97,7 @@ class World extends S.Summons {
       const a=this.players[b.id];
       if(a?.web!==b||a.type!==b.key.toUpperCase()||a.life!==b.cooldown){
         if(a)this.clear(a);
-        const fresh=new S.Bird(this,b);
+        const fresh=this.match.route?.makeBird(this,b)??new S.Bird(this,b);
         fresh.name=this.match.feedName(b);
         fresh.life=b.cooldown;
         fresh.pelicanCargoCount=b.cargo;
@@ -144,7 +144,7 @@ class World extends S.Summons {
   battlefieldRightBound(){return this.arena.bounds[1]+3000;}
   battlefieldVoidFloorY(){return 3300;}
   usesSmashCombatRules(){return scaledCombat(this.match);}
-  rescueClassicRoosterChick(){return false;} // Classic's web course tracks the four command inputs.
+  rescueClassicRoosterChick(chick){return this.match.route?.rescueClassicRoosterChick(chick)??false;}
   usesHealthDepletionKos(){return !!this.match.birds[0].hp;}
   hitFrostbiteSnowbankWithIce(x,y,r,dir,ultimate){
     return this.arena.stage.hitFrostbiteSnowbankWithIce(x,y,r,dir,ultimate);

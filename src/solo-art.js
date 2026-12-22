@@ -37,17 +37,6 @@ export function soloWorld(c,m,img,cam){
     box(c,f.x-88,f.y-6,176,10,red);
     text(c,'!',f.x,f.y-216,56,gold);
   }
-  if(m.job?.[2]==='defend'){
-    const x=m.arena.center;
-    oval(c,x,-13,156,30,'#ffdd4944');box(c,x-75,-98,150,20,ink);
-    box(c,x-71,-94,m.feast*1.42,12,gold);text(c,'FEAST',x,-54,25);
-  }
-  if(m.job?.[2]==='bells'){
-    for(const [i,x] of [.14,.38,.62,.86].entries()){
-      const p=m.anchor(x);
-      oval(c,p.x,p.y-40,40,43,'#a67434');text(c,String(i+1),p.x,p.y-39,32);
-    }
-  }
   if(!m.daily&&!m.classic)for(const p of m.items){
     const col=p.kind==='heal'?mint:p.kind==='speed'?ice:gold;
     oval(c,p.x,p.y-47,36,36,ink);oval(c,p.x,p.y-47,33,33,col,4);
@@ -63,7 +52,7 @@ export function soloWorld(c,m,img,cam){
     }
   }
   const p=m.targetPoint;
-  if(p){
+  if(p&&!m.route?.scriptedBonus){
     const x=p.x,y=p.y;
     const col=m.contested?red:p.caption==='HOLD'?mint:gold;
     const faint=m.job?.[2]==='memory'&&m.ticks%240>85;
@@ -147,12 +136,14 @@ export function soloHud(c,w,h,m,touch,cam){
     const ready=m.run.bolts&(1<<m.run.index);
     detail=m.run.index===7?bolts:bolts+' • Redline '+(ready?100:Math.floor((m.redline||0)/4.2))+'%';
   }
-  text(c,m.goal,w*.5,cy-size*.55,size,'white',mw-15);
+  const [goal,info]=m.route?.hud()??[];
+  text(c,goal||m.goal,w*.5,cy-size*.55,size,'white',mw-15);
+  if(info)detail=info;
   const lives=m.rush||m.daily||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
   const suffix=spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':'   •   '+lives+(lives===1?' life':' lives');
   text(c,time+'   •   '+detail+suffix,w*.5,cy+size*.56,size*.93,m.time<600?red:gold,mw-16);
   const p=m.targetPoint;
-  if(p){
+  if(p&&!(m.job?.[2]==='memory'&&!m.route?.classicTitmouseMemoryRevealFrames)){
     const dx=p.x-player.x,screen=(p.x-cam.x)*cam.scale+w/2;
     if(screen<w*.085||screen>w*.915||m.escape){
       const x=w*(dx<0?.068:.932),y=h*.41;

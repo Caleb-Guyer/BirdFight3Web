@@ -291,6 +291,9 @@ export function setupSolo(api,book){
     }
     if(run.hero==='roadrunner')parts.push(boltCount(run)+' / 7 Redline Bolts');
     if(run.hero==='hummingbird')parts.push(blossomCount(run)+' / 7 blossoms');
+    if(run.hero==='rooster')parts.push((run.morale||0)+' / 3 morale crests');
+    if(run.hero==='razorbill')parts.push([1,2,4].filter(bit=>run.seals&bit).length+' / 3 rift anchors sealed');
+    if(e.style==='feast-gauntlet')parts.push('Between courses, touch the plate to heal or tap Block for speed and power.');
     return note(parts.join(' • '));
   }
   function present(){

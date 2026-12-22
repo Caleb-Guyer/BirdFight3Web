@@ -42,7 +42,8 @@ export class StageBird extends Actor{
   receiveExternalDamage(raw,owner){
     const b=this.web,g=this.game.match,w=world(g),actor=w.players[b.id];
     if(!this.health||b.invuln||!actor||w.invincible(actor))return 0;
-    const damage=raw*actor.incomingDamageMultiplier();
+    const boss=b.staminaBoss&&g.route?.players[b.id];
+    const damage=raw*actor.incomingDamageMultiplier()*(boss?g.route.classicStaminaBossIncomingDamageScale(boss):1);
     if(damage<=0||w.run(()=>ShoebillSpecials.tryStatueCounter(actor,null,damage)))return 0;
     if(block(g,null,b,damage,0,0))return 0;
     let dealt=damage*b.profile.taken;
@@ -56,6 +57,7 @@ export class StageBird extends Actor{
     }
     dealt=shellDamage(g,b,dealt);
     b.percent+=dealt;b.flash=6;
+    if(boss&&owner)g.route.onClassicStaminaBossDamaged(boss,owner,dealt);
     if(owner)b.lastHit={id:owner.playerIndex,tick:g.ticks};
     this.game.hits.push({b,dealt});
     return dealt;

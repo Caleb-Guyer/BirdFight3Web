@@ -3,7 +3,6 @@ import {isRock} from './null-selector.js';
 import {startSwarm,decideMatch} from './sudden-death.js';
 import {clips} from './audio/desktop.js';
 import {presets} from './cpu.js';
-import { normalActive } from './combat.js';
 import { positionHeld } from './grabs.js';
 import { Match, fighter, clamp, LEFT, RIGHT, UP, DOWN, ATTACK, SPECIAL } from './match.js';
 import { effects } from './moves.js';
@@ -18,6 +17,7 @@ import { combatSeed, prepareFighter } from './flock.js';
 import { roundSeed, ruleLabel } from './daily.js';
 import { dailyFighter, prepareDaily, prepareTwist, tickTwist } from './daily-match.js';
 import { applyBuffs } from './powerups.js';
+import { RouteBattle } from './classic/runtime.js';
 
 const abs=Math.abs;
 const distance=(b,p)=>Math.hypot(b.x-p.x,b.y-p.y);
@@ -55,13 +55,12 @@ const rushEvents=[
   [[.82,'First shell broken'],[.6,'Void acceleration'],[.38,'Night wing'],[.16,'Perfect storm']]
 ];
 export function encounterRoster(e){
-  if(e.bonus && e.style!=='harvest-defense')return [];
+  if(e.bonus&&!['harvest-defense','bonus-relay','ripple-hunt'].includes(e.style))return [];
   if(e.waves?.length)return e.waves;
   return e.enemies?.length?[e.enemies]:[];
 }
 const identity=(e,i)=>e.boss||/Boss:|^Giant:/.test(e.title)||i===0&&e.health>=200;
 const nullCore='the_null_rock';
-const commands=['Call • Neutral + Special','Toss • Side + Special','Lift • Up + Special','Recall • Down + Special'];
 export const modeNames={adventure:'Adventure',episodes:'Episodes',story:'Story Mode',classic:'Classic Mode',rush:'Boss Rush',flock:'Flock Run',daily:'Daily Challenge',...challengeNames};
 export function fightPlan(run){
   const e=encounter(run);
@@ -113,7 +112,6 @@ export class SoloMatch extends Match {
     if(this.story)this.openPhase();
     else if(this.job){
       this.total=this.job[0];this.feast=100;
-      if(!['nectar-dash','redline-run'].includes(e.style))this.setMarker();
       if(this.job[2]==='defend')this.positionRaiders();
     }
     if(this.rush){
@@ -128,7 +126,8 @@ export class SoloMatch extends Match {
         b.tag=b.id?b.title:'P1';b.buffs={};b.baseSize=b.size;b.baseProfile=b.profile;
         applyBuffs(this,b);
       }
-      prepareTwist(this);classicCourse(this,user);return;
+      prepareTwist(this);classicCourse(this,user);
+      this.route=new RouteBattle(this);this.route.setup();return;
     }
     if(this.rush||this.e.bossFight&&!this.classic)for(const b of this.foes)if(b.boss)b.ult=24;
     if(this.e.mutator==='overcharge-brawl')for(const b of this.birds)if(!b.noUlt)b.ult=65;
@@ -160,7 +159,10 @@ export class SoloMatch extends Match {
     Object.assign(b,{hp:Math.round(stamina),stocks:lives,boss,size,wave,order,skinKey:f.skinKey,
       title:(f.name||f.title||b.profile.name).replace(/^(EX Boss|Ally|Elite|Boss|Giant): /,''),
       profile:{...b.profile}});
-    if(this.classic)tuneClassic(this,b);
+    if(this.classic){
+      tuneClassic(this,b);
+      if(side&&this.job?.[2]==='hit')b.classicTarget=true;
+    }
     else if(this.daily)dailyFighter(b,f,this.run,e.cpuLevel);
     else if(this.flockRun)prepareFighter(b,f,this.run,e.cpuLevel);
     else{
@@ -200,13 +202,20 @@ export class SoloMatch extends Match {
   respawn(b){
     const fresh=fighter(b.id,b.key,this.arena,b.side);
     const {profile,title,order,hp,stocks,size,wave,boss,ult}=b;
-    const percent=b.respawn===Infinity&&this.classic?b.percent:0;
+    const percent=b.respawn===Infinity&&this.classic?b.percent:b.returnPercent??0;
+    delete b.returnPercent;
     Object.assign(b,fresh,{profile,title,order,hp,stocks,size,wave,boss,ult,percent,lock:null,
       floor:null,y:fresh.y-260,invuln:99});
     if(this.classic){b.buffs={};applyBuffs(this,b);}
   }
   ko(b){
     if(b.respawn)return;
+    if(b.classicTarget){
+      b.stocks=0;b.respawn=Infinity;this.count++;
+      this.route.onClassicBonusTargetDestroyed(this.route.players[b.id]);
+      this.emit('spawn',b);
+      return;
+    }
     if(b.staminaBoss&&b.percent<b.hp){
       Object.assign(b,{x:this.arena.center,y:this.arena.main.y-140,vx:0,vy:0,floor:null,
         double:true,canRise:true,projectedKo:null});
@@ -233,11 +242,16 @@ export class SoloMatch extends Match {
     if(this.e.finale==='united'&&o.boss&&b.id)force*=.52;
     if(b.hp&&!this.daily&&this.e.mutator==='rage-frenzy')damage*=1+.38*b.percent/b.hp;
     const before=o.percent;
+    const boss=o.staminaBoss&&this.route?.players[o.id];
+    if(boss)damage*=this.route.classicStaminaBossIncomingDamageScale(boss);
     super.hit(b,o,damage,this.classic?force:force*(o.boss?.75:.91),angle,type,source);
+    if(boss&&o.percent>before)this.route.onClassicStaminaBossDamaged(boss,this.route.players[b.id],o.percent-before);
     this.stats[b.id].damage+=Math.max(0,Math.round(o.percent-before));
   }
   announce(text){this.addToKillFeed(text);this.emit('call',this.birds[0],text);}
   finish(won,reason){
+    if(this.winner!==null)return;
+    this.route?.evaluateRoosterClassicEncounter(won);
     this.winner=won?0:1;this.reason=reason;
     if(won)this.emit('win',this.birds[0]);
   }
@@ -305,30 +319,14 @@ export class SoloMatch extends Match {
     this.announce('Phase '+(this.phase+1));
   }
   setMarker(){
-    const n=this.count,total=this.total,kind=this.job?.[2];
+    const n=this.count,total=this.total;
     this.targetPoint=null;
-    let ratio,action='touch',caption;
-    if(this.story){
-      if(this.objective==='reach-exit'){ratio=.92;caption='EXIT';}
-      else if(['capture','hold-zone'].includes(this.objective)){
-        ratio=total===1?.5:.16+.68*n/(total-1);caption='HOLD';
-      }else return;
-    }else{
-      if(kind==='defend'||n>=total)return;
-      ratio=[.39,.65,.22,.82,.5,.13,.72,.33,.53][n%9];
-      action=kind;
-      if(kind==='hit'||kind==='bells'||kind==='extract')action=kind==='extract'&&n===total-1?'touch':'hit';
-      if(kind==='bells')ratio=[.14,.38,.62,.86][[0,2,1,3][n]];
-      if(kind==='command'){this.goal=commands[n];ratio=.5;}
-      if(kind==='lanes'){
-        ratio=[.3,.66,.43,.76,.5][n];action=n===4?'hit':'safe';
-        this.goal=action==='safe'?'Shelter in the lit lane':'Strike the anchor';
-      }
-      if(kind==='ice')action=n<3?'fort':n<6?'hit':'slide';
-      if(kind==='memory')action='touch';
-      caption=({touch:'GO',safe:'SAFE',hit:'HIT',fort:'FORT',slide:'SLIDE',command:'SKILL'})[action];
-    }
-    this.targetPoint={...this.anchor(ratio),action,caption};
+    let ratio,caption;
+    if(this.objective==='reach-exit'){ratio=.92;caption='EXIT';}
+    else if(['capture','hold-zone'].includes(this.objective)){
+      ratio=total===1?.5:.16+.68*n/(total-1);caption='HOLD';
+    }else return;
+    this.targetPoint={...this.anchor(ratio),action:'touch',caption};
   }
   storyTick(){
     const p=this.objective,m=this.targetPoint,user=this.birds[0];
@@ -378,87 +376,13 @@ export class SoloMatch extends Match {
       Object.assign(b,{x,floor,y:floor.y,invuln:0,facing:i===0?1:-1});
     }
   }
-  defend(){
-    // A raider that reaches the feast retires immediately. Each new pair
-    // enters from opposite edges at the desktop twelve-second intervals.
-    for(const f of this.foes)if(active(f)&&Math.hypot(f.x-this.arena.center,f.y+32)<=145){
-      this.feast=Math.max(0,this.feast-15);this.ko(f);
-      this.announce('Harvest • '+this.feast+'%');
-    }
-    if(!this.feast){this.finish(false,'The feast fell');return;}
-    const cleared=this.foes.every(b=>!living(b));
-    if(this.time<=0||cleared&&this.wave===this.total-1){
-      this.sounds.vary(clips.steamAchievementClip,.55,1.18,.015);
-      this.count=this.total;this.finish(true,'Feast protected • '+this.feast+'%');return;
-    }
-    if(cleared&&this.ticks>=(this.wave+1)*720){
-      this.count=++this.wave;
-      for(const b of this.foes)this.respawn(b);
-      this.positionRaiders();this.announce('Wave '+(this.wave+1));
-    }
-  }
-  bonusTick(mask){
-    const user=this.birds[0],m=this.targetPoint,n=this.count;
-    if(this.e.style==='redline-run'){
-      if(user.x+40*bodyScale(user)>=2499){
-        this.count=1;this.bonusSound('finish');this.finish(true,'Redline Run • Rank '+redlineRank(this.time));
-      }else if(this.time<=0)this.finish(false,'Bonus time up');
-      return;
-    }
-    if(active(user)&&m){
-      const near=distance(user,m)<(m.action==='hit'?165:125);
-      const hit=normalActive(user.move);
-      const dir=mask&DOWN?3:mask&UP?2:mask&(LEFT|RIGHT)?1:0;
-      let done=false;
-      switch(m.action){
-        case 'hit':done=near&&hit&&this.lastStrike!==user.move;break;
-        case 'slide':done=near&&user.move?.type==='slide';break;
-        case 'fort':done=near&&this.forts[0]&&this.lastFort!==this.forts[0];break;
-        case 'command':done=!!(mask&SPECIAL)&&dir===n&&user.lastSpecialTick===this.ticks;break;
-        case 'safe':
-          if(++this.charge>=215){
-            if(!near){this.sounds.vary(clips.hugewaveClip,.36,1.22,0);this.shakeLane=true;user.percent+=12;this.charge=0;this.announce('Missed • Try again');}
-            else done=true;
-          }
-          break;
-        default:done=near;
-      }
-      if(done){
-        this.lastStrike=user.move;this.lastFort=this.forts[0];this.charge=0;
-        if(m.action==='fort')this.breakFort(user.id);
-        this.count++;this.emit('spawn',user,'',m.x,m.y-45);
-        this.bonusSound(m.action);
-        if(this.count===this.total){this.finish(true,'Bonus complete');return;}
-        this.setMarker();
-      }
-    }
-    if(this.time<=0)this.finish(false,'Bonus time up');
-  }
-  bonusSound(action){
-    const n=this.count,total=this.total;
-    switch(this.e.style){
-      case 'nectar-dash':case 'dawn-muster':case 'perfect-pitch':
-      case 'heisen-calibration':case 'titmouse-memory-cache':
-        this.sounds.playClassicNectarRingSfx(n,total);
-        if(n===total&&this.e.style==='heisen-calibration')this.sounds.vary(clips.hugewaveClip,.44,1.24,0);
-        if(n===total&&this.e.style==='titmouse-memory-cache')this.sounds.vary(clips.hugewaveClip,.42,1.30,0);
-        break;
-      case 'ice-architect':
-        if(action==='hit')this.sounds.playClassicNectarRingSfx(n-3,3);
-        break;
-      case 'quiet-vault':case 'final-inventory':
-        if(n<total)this.sounds.playClassicNectarRingSfx(n,total-1);
-        break;
-      case 'opium-lucid-dash':
-        if(n<total)this.sounds.playClassicNectarRingSfx(n,total-1);
-        else this.sounds.vary(clips.hugewaveClip,.42,1.32,0);
-        break;
-      case 'between-lines':this.sounds.playClassicNectarRingSfx(Math.min(n,4),4);break;
-      case 'redline-run':
-        if(n===total)this.sounds.playClassicNectarRingSfx(7,7);
-        else if(n>1)this.sounds.vary(clips.steamAchievementClip,.50,1.32,.014);
-        break;
-    }
+  defend(){this.route.tick(0);}
+  redlineFinish(){
+    const user=this.birds[0];
+    if(user.x+40*bodyScale(user)>=2499){
+      this.count=1;this.sounds.playClassicNectarRingSfx(7,7);
+      this.finish(true,'Redline Run '+redlineRank(this.time));
+    }else if(this.time<=0)this.finish(false,'Bonus time up');
   }
   flock(owner,count){
     if(!owner)return;
@@ -605,7 +529,7 @@ export class SoloMatch extends Match {
     const hero=this.birds[0];
     const coreLocked=this.finalCore&&this.phase<4&&this.phase!==2;
     for(const b of this.birds){
-      if(!living(b)||b.wave!==this.wave&&b.side)continue;
+      if(!living(b)||b.classicTarget||b.wave!==this.wave&&b.side)continue;
       if(b.respawn){if(!--b.respawn)this.respawn(b);continue;}
       if(b.side&&coreLocked)continue;
       const o=this.target(b);
@@ -617,7 +541,7 @@ export class SoloMatch extends Match {
       }
       this.input(b,o,mask);
     }
-    for(const b of this.birds)if(active(b)&&!b.held&&!(coreLocked&&b.side))this.motion(b);
+    for(const b of this.birds)if(active(b)&&!b.classicTarget&&!b.held&&!(coreLocked&&b.side))this.motion(b);
     if(this.escape){this.caveTick();return;}
     const live=this.birds.filter(active);
     for(const b of live){
@@ -625,8 +549,8 @@ export class SoloMatch extends Match {
         const captor=this.target(b);
         positionHeld(captor,b);
       }
-      if(!b.floor||b.held||b.move?.kind==='roll'||b.side&&coreLocked)continue;
-      for(const o of live)if(o.id>b.id&&o.floor===b.floor&&!o.held&&o.move?.kind!=='roll'&&!(coreLocked&&o.side)){
+      if(!b.floor||b.held||b.move?.kind==='roll'||b.side&&coreLocked||b.classicTarget)continue;
+      for(const o of live)if(o.id>b.id&&!o.classicTarget&&o.floor===b.floor&&!o.held&&o.move?.kind!=='roll'&&!(coreLocked&&o.side)){
         const overlap=(b.side===o.side?43:61)-abs(b.x-o.x);
         if(overlap>0){
           const amount=(Math.sign(b.x-o.x)||-1)*overlap*.5;b.x+=amount;o.x-=amount;
@@ -645,7 +569,11 @@ export class SoloMatch extends Match {
       if(held(b.move)&&o.held){b.lock=o.id;o.lock=b.id;}
     }
     for(const strike of strikes)this.hit(...strike);
+    // Route projectiles share the stage impact queue. Process them before
+    // the stage flushes hit effects and refreshes fighter views.
+    if(this.route&&!this.smashTie)this.route.tick(input);
     this.projectiles();
+    if(this.winner!==null)return;
     if(this.classic&&redlineTick(this,hero))this.sounds.vary(clips.steamAchievementClip,.50,1.32,.014);
     if(this.classic&&this.run.hero==='hummingbird'&&!this.smashTie){
       hummingbirdTick(this,hero);
@@ -654,8 +582,10 @@ export class SoloMatch extends Match {
     if(this.flockRun&&(hero.percent>=hero.hp||this.arena.outside(hero))){
       this.ko(hero);this.finish(false,'Out of stamina');return;
     }
-    if(!this.daily&&!this.smashTie)this.challenge();
-    for(const b of live)if((b.hp&&b.percent>=b.hp)||this.arena.outside(b))this.ko(b);
+    if(!this.route&&!this.daily&&!this.smashTie)this.challenge();
+    for(const b of live)if((b.hp&&b.percent>=b.hp)||!b.classicTarget&&this.arena.outside(b))this.ko(b);
+    if(this.e.style==='brood-recruitment')
+      this.route.world.run(()=>this.route.updateRoosterRecruitment(this.route.players[0]));
     if(this.smashTie){
       if(new Set(this.birds.filter(living).map(b=>b.side)).size<=1)decideMatch(this);
       return;
@@ -667,19 +597,29 @@ export class SoloMatch extends Match {
       }
       this.goal='Your allies are still fighting';
     }
-    if(this.job?.[2]==='defend'){this.defend();return;}
+    if(this.route?.scriptedBonus){
+      this.route.objective();
+      if(this.count>=this.total)this.finish(true,'Bonus complete');
+      else if(this.time<=0)this.finish(false,'Bonus time up');
+      return;
+    }
     if(this.wave+1<this.waves.length&&this.foes.every(b=>!living(b))){
+      if(this.e.style==='feast-gauntlet'){
+        if(this.time<=0)this.finish(false,'Time up');
+        else this.route.beginTurkeyFeastChoice();
+        return;
+      }
       this.wave++;
       for(const b of this.foes)this.respawn(b);
       this.announce('Wave '+(this.wave+1));
       if(this.classic)nextClassicWave(this,hero);else hero.percent=Math.max(0,hero.percent-18);
     }
     if(this.story)this.storyTick();
-    else if(this.job){if(this.e.style!=='nectar-dash')this.bonusTick(input);}
+    else if(this.job){if(this.e.style==='redline-run')this.redlineFinish();}
     else if(this.foes.every(b=>!living(b)))this.finish(true,'Opponent defeated');
     else if(this.time<=0&&!this.overtime){
       if(!this.classic?.smash)startSwarm(this);
-      else if(this.foes.some(b=>b.staminaBoss))this.finish(false,'Time up');
+      else if(this.foes.some(b=>b.staminaBoss))this.finish(false,this.route.classicStaminaBossTimeoutMessage());
       else{
         // Only the current wave has entered this Classic round.
         for(const b of this.birds)if(b.side&&b.wave!==this.wave)b.stocks=0;

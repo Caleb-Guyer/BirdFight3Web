@@ -188,6 +188,7 @@ export function drawFighters(ctx,game,birds,images={},particles=true,light=true,
   ctx.translate(-3000,-scene.origin);
   ctx.textBaseline='alphabetic';
   const g=new Canvas(ctx,light&&birds.length<=4);
+  game.route?.draw(g);
   scene.decorations.length=0;
   if(particles)for(const list of [scene.cosmetics,scene.particles])for(const p of list){
     g.setFill(p.color.deriveColor(0,1,1,p.life/60));
@@ -215,7 +216,7 @@ export function drawFighters(ctx,game,birds,images={},particles=true,light=true,
   if(particles)scene.drawLaunchTrailEffects(g);
   for(const b of birds){
     g.save();
-    scene.players[b.id].draw(g);
+    if(!game.route?.drawActor(g,b))scene.players[b.id].draw(g);
     g.restore();
   }
   if(particles)scene.drawCombatImpactEffects(g);

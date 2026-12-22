@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {classic,heavy,swift} from '../src/episodes.js';
 import {Journal,encounter} from '../src/progress.js';
 import {SoloMatch} from '../src/solo-match.js';
-import {profiles,Match,RIGHT} from '../src/match.js';
+import {profiles,Match,RIGHT,DOWN} from '../src/match.js';
 import {scaledCombat} from '../src/combat.js';
 import {bonusRewards,boltCount,redlineTick,redlineRank,needsAudition} from '../src/classic.js';
 import {claim} from '../src/rewards.js';
@@ -51,8 +51,8 @@ test('Smash has no HP cutoff, preserves sealed Ultimates across stocks, and star
   p.percent=350;g.step();assert.equal(p.stocks,3);assert.equal(g.remaining,112);
   const speed=b.profile.speed;
   b.x=12000;g.step();assert.equal(b.stocks,1);
-  tick(g,81);assert.equal(b.respawn,0);assert.equal(b.percent,0);assert.equal(b.noUlt,true);
-  assert.equal(b.profile.speed,speed);assert.equal(b.cpu,5);
+  tick(g,81);assert.equal(b.respawn,0);assert.equal(b.percent,132);assert.equal(b.noUlt,true);
+  assert.ok(Math.abs(b.profile.speed-speed*1.08/1.04)<1e-6);assert.equal(b.cpu,5);
   g.ko(b);g.freeze=0;g.step();assert.equal(g.winner,0);
 });
 
@@ -75,7 +75,8 @@ test('teams outlive their leader and sudden death ignores future waves',()=>{
   for(const b of team.foes)team.ko(b);
   team.freeze=0;team.step();assert.equal(team.winner,0);assert.equal(team.remaining,0);
   const g=fight('turkey',0),p=g.birds[0];
-  g.ko(g.foes[0]);g.freeze=0;g.step();assert.equal(g.wave,1);assert.equal(g.foes[0].stocks,2);
+  g.ko(g.foes[0]);g.freeze=0;g.step();assert.ok(g.route.classicTurkeyFeastDecisionActive);
+  g.step(DOWN);assert.equal(g.wave,1);assert.equal(g.foes[0].stocks,2);
   p.stocks=2;g.time=1;g.step();
   assert.equal(g.smashTie,true);assert.equal(g.waves[2][0].stocks,0);
   assert.equal(g.foes[0].percent,300);assert.equal(g.foes[0].noUlt,true);

@@ -15,7 +15,7 @@ export function recordFighters(vault,match){
   if(match.training||match.flockRun||match.story||match.journey||match.escape||match.duel||
     ['story','adventure','episodes','flock'].includes(match.run?.mode)||
     !Number.isInteger(match.winner)||!match.birds||!match.stats||!Number.isSafeInteger(match.ticks))return false;
-  const slots=match.birds.filter(b=>roster.has(b.key)&&!(match.solo&&b.side&&b.wave>match.wave));
+  const slots=match.birds.filter(b=>!b.classicTarget&&roster.has(b.key)&&!(match.solo&&b.side&&b.wave>match.wave));
   // Solo reports the winning side. An ally can finish a fight on behalf of
   // a fallen hero. Do not give a timed-out bonus round to an absent opponent.
   const winner=match.solo?slots.find(b=>b.side===match.winner&&b.stocks)||

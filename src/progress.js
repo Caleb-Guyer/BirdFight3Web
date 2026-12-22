@@ -92,6 +92,8 @@ function verify(d){
         r.auditions.length>r.index||new Set(r.auditions).size!==r.auditions.length||
         !r.auditions.every(id=>[1,2,3].includes(id))))return false;
       if(r.bolts!==undefined&&(mode!=='classic'||r.hero!=='roadrunner'||!bounded(r.bolts,127)))return false;
+      if(r.morale!==undefined&&(mode!=='classic'||r.hero!=='rooster'||!bounded(r.morale,3)))return false;
+      if(r.seals!==undefined&&(mode!=='classic'||r.hero!=='razorbill'||!bounded(r.seals,7)))return false;
       if(r.blossoms!==undefined&&(mode!=='classic'||r.hero!=='hummingbird'||!bounded(r.blossoms,127)))return false;
       const e=encounter(r);
       if(mode==='story'&&(!e.choices.includes(r.hero)||r.index>s.cleared.length||r.phase>=e.phases.length))return false;
@@ -189,6 +191,8 @@ export class Journal{
     if(r.hero==='shoebill'&&r.index===3)delete r.trail;
     if(r.hero==='mockingbird')delete r.auditions;
     if(r.hero==='roadrunner')r.bolts=(1<<r.index)-1;
+    if(r.hero==='rooster')r.morale=Math.min(3,r.index);
+    if(r.hero==='razorbill')r.seals=(1<<Math.min(3,Math.ceil(r.index/2)))-1;
     if(r.hero==='hummingbird')r.blossoms=(1<<r.index)-1;
     this.save();return true;
   }
@@ -281,7 +285,7 @@ export class Journal{
           }
         }
         if(!match.story){
-          const players=match.solo?1+match.friends.length+Math.max(0,...match.waves.map(w=>w.length)):2;
+          const players=match.solo?1+match.friends.length+Math.max(0,...match.waves.map(w=>w.filter(b=>!b.classicTarget).length)):2;
           const bonus=match.solo?({adventure:40,episodes:30,cup:0}[match.run.mode]??60):0;
           match.coinsWon=40+10*(match.slots?.length||players)+bonus+(match.rules?.wins>1?20:0);
           this.data.coins+=match.coinsWon;changed=true;
@@ -419,8 +423,10 @@ export class Journal{
       bankCollectibles(r,match);
       if(!won&&!e.bonus){this.classicLoss(r);return;}
       if(e.bonus){
-        const {points,coins}=bonusRewards(e.style,match);
-        r.bonus+=coins;r.score+=points;
+        if(!match.route?.scriptedBonus){
+          const {points,coins}=bonusRewards(e.style,match);
+          r.bonus+=coins;r.score+=points;
+        }
         if(won&&e.style==='redline-run')r.bolts|=64;
         if(won&&e.style==='nectar-dash')r.blossoms|=64;
       }else r.intensity=Math.min(9,r.intensity+.5);

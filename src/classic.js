@@ -147,6 +147,12 @@ export function redlineTick(g,b){
 }
 
 export function bankCollectibles(r,match){
+  const route=match.route;
+  if(route){
+    r.score+=route.classicRunScore;r.bonus+=route.classicBonusCoins;
+    if(r.hero==='rooster')r.morale=route.classicRoosterMorale;
+    if(r.hero==='razorbill')r.seals=route.classicRazorbillSeals.reduce((n,on,i)=>on?n|1<<i:n,0);
+  }
   if(r.index>=6)return;
   const bit=1<<r.index;
   if(r.hero==='hummingbird'&&!(r.blossoms&bit)){

@@ -204,9 +204,50 @@ test('all 23 bonus courses can be cleared with player controls alone',()=>{
         if(p.floor&&p.y<pt.y-82)mask|=UP|DOWN;
         if(p.floor&&!p.jump&&(p.last&UP))mask&=~UP;
       }
+      // Track the moving fighter and strike each actual target until it breaks.
+      // Shoebill chains Marsh Lift and an air dodge to reach the high shelf.
+      // Goose needs a run-up for its diagonal ascent.
+      if(pt&&m.job[2]==='hit'&&(key!=='pelican'||m.count===1)){
+        const dx=pt.x-p.x-4*p.vx,dy=p.y-pt.y;
+        mask=dx>16?RIGHT:dx<-16?LEFT:0;
+        if((key==='goose'||key==='shoebill')&&dy>105&&Math.abs(dx)<230&&i%60===10)mask|=SPECIAL;
+        if(dy>68||p.jump)mask|=UP;
+        if(dy>75&&!p.floor&&p.vy>=-1)mask|=p.double?UP:UP|SPECIAL;
+        if((p.floor||p.double&&p.vy>=-3)&&p.last&UP&&!p.jump)mask&=~UP;
+        if(dy< -85&&p.floor&&!(p.last&UP))mask|=UP|DOWN;
+        if(Math.abs(pt.x-p.x)<118&&Math.abs(dy)<117&&pulse)mask|=ATTACK;
+      }
+      if(pt&&key==='rooster'){
+        if(p.floor&&(p.last&UP)&&!p.jump)mask&=~UP;
+        if(m.count===2&&Math.abs(pt.x-p.x)<230&&pulse)mask=UP|SPECIAL;
+      }
+      if(key==='pelican'&&m.count===2&&p.x>650&&p.x<1350){
+        mask=RIGHT|UP;
+        if(p.floor&&(p.last&UP)&&!p.jump)mask&=~UP;
+        if(!p.floor&&p.canRise&&p.vy>-3)mask|=SPECIAL;
+      }
+      if(key==='shoebill'&&m.count===1&&p.x<-300&&p.y>-845){
+        mask=RIGHT;
+        if(p.x>-1090)mask|=UP;
+        if(p.x>-845&&p.canRise)mask|=SPECIAL;
+        if(!p.canRise&&p.airDodge&&p.vy>=-2&&!p.move)mask=UP|DOWN;
+      }
+      if(key==='goose'&&pt&&Math.abs(pt.x-p.x)<500&&p.y-pt.y>85){
+        const sign=m.count===2?-1:1;
+        const diff=(pt.x-p.x)*sign;
+        const go=sign===1?RIGHT:LEFT,back=sign===1?LEFT:RIGHT;
+        mask=diff<235?back:go;
+        if(p.floor&&diff>210||p.jump)mask=go|UP;
+        if(!p.floor&&p.vy>=-2&&p.canRise)mask=go|UP|SPECIAL;
+        if(p.move?.type==='lift')mask=go;
+      }
       m.step(mask);
     }
     assert.equal(m.winner,0,key+' • '+m.goal);
+    if(m.route.scriptedBonus){
+      assert.ok(m.route.classicRunScore>0,key);
+      assert.ok(m.route.classicBonusCoins>0,key);
+    }
   }
 });
 test('a raider takes one bite and retires until the next scheduled pair',()=>{
@@ -247,7 +288,8 @@ test('protect, survival, battle waves, timed failures and boss triggers resolve 
   const survive=new SoloMatch(spec('story',1,'pelican',1));survive.time=1;survive.step();assert.equal(survive.winner,0);
   const failed=new SoloMatch(spec('story'));failed.time=1;failed.step();assert.equal(failed.winner,1);
   const wave=new SoloMatch(spec('classic',0,'turkey'));
-  for(const f of wave.foes)wave.ko(f);tick(wave,9);assert.equal(wave.wave,1);
+  for(const f of wave.foes)wave.ko(f);tick(wave,9);assert.equal(wave.wave,0);
+  wave.step(DOWN);assert.equal(wave.wave,1);
   const ash=new SoloMatch(spec('rush',1)),phoenix=ash.foes[0];
   phoenix.percent=phoenix.hp-30;ash.step();assert.equal(phoenix.hp-phoenix.percent,100);
   phoenix.percent=phoenix.hp-30;ash.step();assert.equal(phoenix.hp-phoenix.percent,30);

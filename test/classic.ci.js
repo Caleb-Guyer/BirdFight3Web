@@ -1,6 +1,6 @@
 // Only run in disposable browser contexts on the remote GitHub Linux runner.
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
 assert.equal(process.env.GITHUB_ACTIONS,'true');
 assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
@@ -33,6 +33,48 @@ try{
     }
     await page.goto('http://127.0.0.1:8080/BirdFight3Web/?menu=versus');
     await page.waitForSelector('#fight:enabled');
+    const frames=await page.evaluate(async phone=>{
+      const {SoloMatch}=await import('./src/solo-match.js');
+      const {Renderer}=await import('./src/graphics.js');
+      const {DOWN,SPECIAL}=await import('./src/buttons.js');
+      const canvas=document.createElement('canvas');
+      const renderer=new Renderer(canvas,{art:{}},phone?{width:390,height:844}:{width:1280,height:720});
+      const shots={};
+      function match(hero,index,controls={}){
+        return new SoloMatch({mode:'classic',hero,index,part:'fight',phase:0,echo:0,deaths:0,
+          level:'normal',intensity:5,...controls},348);
+      }
+      function render(g,label){
+        renderer.reset();renderer.draw(g,1,0);
+        if(label)shots[label]=canvas.toDataURL('image/png').split(',')[1];
+      }
+      const t=match('turkey',0);
+      t.ko(t.foes[0]);t.freeze=0;t.step();
+      if(!t.route.classicTurkeyFeastDecisionActive)throw Error('Missing Turkey decision');
+      render(t,'feast');
+      t.step(DOWN);
+      if(t.wave!==1||!t.route.classicTurkeyFamineFrames)throw Error('Famine Rush failed');
+      const rescue=match('rooster',3,{morale:1});
+      rescue.step();render(rescue,'rooster');
+      const boss=match('rooster',7,{morale:3});
+      boss.foes[0].stocks=2;boss.step(DOWN|SPECIAL);
+      if(!boss.route.classicBroodbreakerCaptureResolved)throw Error('Recall failed');
+      boss.foes[0].stocks=1;boss.step();
+      render(boss,'bells');
+      for(const hero of ['mockingbird','razorbill','grinchhawk','vulture','opiumbird','heisenbird','titmouse']){
+        const g=match(hero,7);g.foes[0].percent=g.foes[0].hp*.8;
+        for(let i=0;i<142;i++)g.step();
+        if(g.route.classicStaminaBossMovement()!==3)throw Error('Failed final phase for '+hero);
+        render(g,hero==='mockingbird'?'boss':null);
+      }
+      for(const hero of ['eagle','rooster','penguin','shoebill','mockingbird','grinchhawk','vulture',
+        'opiumbird','heisenbird','titmouse','razorbill']){
+        const g=match(hero,hero==='razorbill'?5:6);g.step();render(g);
+      }
+      return shots;
+    },phone);
+    for(const [name,png] of Object.entries(frames))
+      await writeFile('studio-captures/classic-'+name+(phone?'-phone':'')+'.png',Buffer.from(png,'base64'));
     await page.evaluate(async phone=>{
       const {Journal}=await import('./src/progress.js');
       const j=new Journal(localStorage);

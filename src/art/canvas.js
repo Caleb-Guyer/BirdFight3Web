@@ -118,6 +118,7 @@ export class Canvas{
   stroke(){if(this.glow)this.ctx.shadowColor=this.ctx.strokeStyle;this.ctx.stroke();}
   strokeLine(x,y,u,v){this.beginPath();this.moveTo(x,y);this.lineTo(u,v);this.stroke();}
   fillRect(x,y,w,h){if(this.glow)this.ctx.shadowColor=this.ctx.fillStyle;this.ctx.fillRect(x,y,w,h);}
+  strokeRect(x,y,w,h){this.ctx.strokeRect(x,y,w,h);}
   round(x,y,w,h,aw,ah){
     this.beginPath();
     const rx=Math.min(Math.abs(aw),w)/2,ry=Math.min(Math.abs(ah),h)/2;

@@ -93,6 +93,7 @@ export function contact(g,b,o,m,hits){
       if(w.chickMinions.length)a.attackChicks(...area,base,1,profile);
       if(w.mockingbirdShadowMinions.length)a.attackMockingbirdShadows(...area,base,1,profile);
       a.attackPenguinSnowForts(...area,base);
+      g.route?.damageClassicPenguinIcework(a,...area,base);
       a.attackGrinchhawkPresents(...area);
     });
   }
