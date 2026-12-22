@@ -10,6 +10,10 @@ import {boltCount} from '../classic.js';
 const kits={penguin:'Penguin',shoebill:'Shoebill',mockingbird:'Charles',razorbill:'Razorbill',
   grinchhawk:'GrinchHawk',vulture:'Vulture',opiumbird:'OpiumBird',heisenbird:'Heisenbird',
   pelican:'Pelican',titmouse:'Titmouse',turkey:'Turkey',rooster:'Rooster'};
+const timeouts={'perfect-pitch':'PerfectPitch','between-lines':'BetweenLines','quiet-vault':'QuietVault',
+  'final-inventory':'FinalInventory','opium-lucid-dash':'OpiumLucidDash','heisen-calibration':'HeisenCalibration',
+  'titmouse-memory-cache':'TitmouseMemory','nectar-dash':'NectarDash','redline-run':'RedlineRun',
+  'seam-warden-gauntlet':'SeamWarden'};
 
 // Keep the very same fighter objects that own special moves, traps and followers.
 // Desktop scripts use top-left world coordinates. Actor translates those to the
@@ -80,9 +84,21 @@ export class RouteBattle extends ClassicScripts {
     this.scriptedBonus=!!match.job&&!['nectar-dash','redline-run'].includes(e.style);
     this.matchController={triggerMatchEnd:actor=>{
       const won=actor===this.players[0];
+      if(this.expired){
+        match.finish(won,match.killFeed[0]||'Time up');
+        return;
+      }
       if(won)match.count=match.total;
       match.finish(won,won?'Bonus complete':e.style==='harvest-defense'?'The feast fell':'Bonus failed');
     }};
+  }
+  // A few timed courses award the round to P1 without giving out the
+  // completion prize. MatchController handles those separately on desktop.
+  timeout(){
+    const name=timeouts[this.match.e.style];
+    this.expired=true;
+    if(name)this['finishClassic'+name+'FromTimeout']();
+    else this.match.finish(this.match.e.style==='dawn-muster','Bonus time up');
   }
   makeBird(w,b){
     const a=new RouteBird(w,b);
@@ -160,6 +176,9 @@ export class RouteBattle extends ClassicScripts {
     s.syncNodes();
     for(const key of ['battlefieldIslandX','battlefieldIslandY','battlefieldIslandW','activeArenaGeometryVariant'])
       this[key]=s[key];
+    // Non-island arenas have no single island to clamp the offering to.
+    // Forest's first authored surface, for example, is a distant tree limb.
+    if(!g.arena.island)this.battlefieldIslandW=0;
     this.platforms=[...s.platforms];this.windVents=[...s.windVents];
     this.classicLastIceMeltPlatforms=s.classicLastIceMeltPlatforms;
     this.classicHarvestWestTable=this.platforms.find(p=>p.x===720)??null;
@@ -305,6 +324,27 @@ export class RouteBattle extends ClassicScripts {
     }
     if(this.classicRiftAnchors.some(a=>!a.closed))return ['Strike the cyan anchor to repair the fault',null];
     if(g.e.style==='mire-oracle-boss')return ['Follow the golden ripple to the real Oracle',null];
+  }
+  landmarks(){
+    if(this.classicHarvestPlate)return [this.classicHarvestPlate];
+    if(this.kit==='Rooster')return [...this.classicRoosterCages,...this.classicDawnBells.filter(b=>!b.lit)];
+    if(this.kit==='Razorbill')return this.classicRiftAnchors.filter(a=>!a.closed);
+    if(this.kit==='OpiumBird')return this.classicOpiumCertaintySeals.filter(s=>!s.broken);
+    return [];
+  }
+  frame(xs,ys,mobile){
+    const g=this.match,b=g.foes[0],origin=g.arena.origin;
+    if(b?.staminaBoss&&!b.respawn){
+      // Leave headroom for the Maestro's crown and the larger constructs.
+      const pad=this.kit==='Charles'?370:190;
+      xs.push(b.x-pad,b.x+pad);
+      ys.push(b.y-pad-90,b.y+pad-55);
+    }
+    for(const item of this.landmarks()){
+      const x=item.x-3000,y=item.y-origin;
+      if(mobile&&Math.abs(g.birds[0].x-x)>980)continue;
+      xs.push(x-90,x+90);ys.push(y-125,y+100);
+    }
   }
   draw(g){this['drawClassic'+this.kit+'RouteFeatures']?.(g);}
   drawActor(g,b){

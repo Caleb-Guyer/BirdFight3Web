@@ -35,6 +35,7 @@ try{
     await page.waitForSelector('#fight:enabled');
     const frames=await page.evaluate(async phone=>{
       const {SoloMatch}=await import('./src/solo-match.js');
+      const {classic}=await import('./src/episodes.js');
       const {Renderer}=await import('./src/graphics.js');
       const {DOWN,SPECIAL}=await import('./src/buttons.js');
       const canvas=document.createElement('canvas');
@@ -52,6 +53,9 @@ try{
       t.ko(t.foes[0]);t.freeze=0;t.step();
       if(!t.route.classicTurkeyFeastDecisionActive)throw Error('Missing Turkey decision');
       render(t,'feast');
+      const plate=t.route.classicHarvestPlate;
+      if(Math.abs(plate.x-3000-renderer.cam.x)*renderer.cam.scale>canvas.width*.45)
+        throw Error('Feast plate outside camera');
       t.step(DOWN);
       if(t.wave!==1||!t.route.classicTurkeyFamineFrames)throw Error('Famine Rush failed');
       const rescue=match('rooster',3,{morale:1});
@@ -67,9 +71,8 @@ try{
         if(g.route.classicStaminaBossMovement()!==3)throw Error('Failed final phase for '+hero);
         render(g,hero==='mockingbird'?'boss':null);
       }
-      for(const hero of ['eagle','rooster','penguin','shoebill','mockingbird','grinchhawk','vulture',
-        'opiumbird','heisenbird','titmouse','razorbill']){
-        const g=match(hero,hero==='razorbill'?5:6);g.step();render(g);
+      for(const [hero,route] of Object.entries(classic)){
+        const g=match(hero,route.rounds.findIndex(e=>e.bonus));g.step();render(g);
       }
       return shots;
     },phone);

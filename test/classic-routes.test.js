@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Journal} from '../src/progress.js';
 import {SoloMatch} from '../src/solo-match.js';
-import {ATTACK,DOWN,SPECIAL} from '../src/match.js';
+import {ATTACK,DOWN,SPECIAL,RIGHT} from '../src/match.js';
 import {Canvas} from '../src/art/canvas.js';
 
 const fight=(hero,index,extra={})=>new SoloMatch({mode:'classic',index,hero,intensity:5,level:'normal',
@@ -19,8 +19,9 @@ function clearCourse(mask=0){
 
 test('Turkey can eat, decline with a fresh Block, or let the 210-frame choice expire',()=>{
   const feast=clearCourse(),p=feast.birds[0],plate=feast.route.classicHarvestPlate;
-  p.x=plate.x-3000;
-  feast.step();assert.equal(feast.wave,1);
+  assert.equal(plate.x-feast.route.players[0].bodyCenterX(),150);
+  for(let i=0;i<60&&feast.wave===0;i++)feast.step(RIGHT);
+  assert.equal(feast.wave,1);
   assert.equal(p.percent,26);assert.equal(feast.route.classicRunScore,650);
   assert.equal(feast.route.classicTurkeyStuffedFrames,300);
   feast.step();assert.equal(p.size,p.baseSize*1.12);assert.ok(p.stuffed);
@@ -123,6 +124,38 @@ test('Optional rift anchors persist through a continue and cannot pay twice',()=
   saved.decideContinue(again,true);
   const retry=new SoloMatch(again);retry.step(ATTACK);
   assert.ok(retry.route.classicRiftAnchors[0].closed);assert.equal(retry.route.classicBonusCoins,0);
+});
+
+test('Timed courses pay only earned objectives and Seam Warden wins on time',()=>{
+  const store=disk(),j=new Journal(store);j.enterCode('FEATHERDEV');
+  for(const hero of ['hummingbird','roadrunner','grinchhawk','vulture','opiumbird','titmouse','heisenbird']){
+    const run=j.start('classic',6,hero),g=new SoloMatch(run);
+    g.time=1;g.step();
+    assert.equal(g.winner,0,hero);
+    assert.ok(g.count<g.total);assert.ok(g.route.expired);
+    if(hero==='roadrunner')assert.equal(g.route.classicRoadrunnerRunRank,'C');
+    j.resolve(run,g);j.resolve(run,g);
+    assert.equal(run.index,7);
+    assert.equal(run.bonus,g.route.classicBonusCoins);
+    assert.equal((run.bolts|run.blossoms)&64,0);
+    assert.ok(run.score>0);
+  }
+  for(const [hero,index] of [['mockingbird',5],['razorbill',5],['razorbill',6],['penguin',6]]){
+    const g=fight(hero,index);g.time=1;g.step();
+    assert.equal(g.winner,1,hero);assert.equal(g.overtime,false);
+  }
+});
+
+test('Rooftop falls cost HP, relay targets persist into sudden death and objective stocks can run out',()=>{
+  const g=fight('pigeon',6),p=g.birds[0];p.y=5000;g.ko(p);assert.equal(p.percent,50);
+  tick(g,31);assert.equal(p.percent,50);
+  g.time=1;g.step();assert.ok(g.overtime);assert.equal(g.winner,null);
+  for(const target of g.foes)target.percent=target.hp;
+  g.freeze=0;g.step();
+  assert.equal(g.winner,0);assert.equal(g.route.classicBonusCoins,75);
+  assert.equal(g.route.classicRunScore,7500);
+  const defense=fight('turkey',6);defense.ko(defense.birds[0]);defense.freeze=0;defense.step();
+  assert.equal(defense.winner,1);
 });
 
 const bosses=[

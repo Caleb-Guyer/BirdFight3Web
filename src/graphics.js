@@ -435,6 +435,7 @@ export class Renderer {
     const mobile=w<h, small=mobile||this.touch;
     const alive=game.birds.filter(b=>!b.respawn);
     const xs=alive.map(b=>b.x),ys=alive.map(b=>b.y);
+    if(!finish)game.route?.frame(xs,ys,mobile);
     const a=game.arena;
     const focusX=xs.length?(Math.min(...xs)+Math.max(...xs))/2:a.center;
     const focusY=ys.length?(Math.min(...ys)+Math.max(...ys))/2:0;

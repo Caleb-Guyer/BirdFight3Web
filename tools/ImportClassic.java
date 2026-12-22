@@ -12,10 +12,11 @@ public class ImportClassic extends ImportStages {
     final Set<String> objects = new LinkedHashSet<>();
     final Map<String,Integer> lines = new HashMap<>();
     static boolean script(int line,String n){
-        if(n.contains("Portrait")||n.startsWith("finishClassic")||n.startsWith("holdClassic")||
+        if(n.contains("Portrait")||n.startsWith("holdClassic")||
            n.endsWith("Wave")||n.matches("respawnMireEcho|firstClassicEnemyWithStocks|classicEnemyTeamHasStocks|onClassicStaminaBossDefeated|applyRebirthRelayRuntimeEffects"))return false;
         return line==66500||line==60666||line==73256||line==80557||line==80571||line>=61098&&line<64898||line>=65009&&line<65272||
-            line>=65515&&line<66461||line==67070||line==69208||line>=73320&&line<73472;
+            line>=65515&&line<66461||line==66467||line>=66476&&line<66495||
+            line==67070||line==69208||line>=73320&&line<73472;
     }
     public static void main(String[] args)throws Exception{
         Path dir=Path.of(args[0]).resolve("src/main/java/com/example/birdgame3");

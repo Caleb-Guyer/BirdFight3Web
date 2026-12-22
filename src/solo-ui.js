@@ -282,7 +282,8 @@ export function setupSolo(api,book){
     const rules=classicRules(run),stocks=rules.player.stocks;
     const boss=rules.waves[0]?.find(b=>b.hp);
     const parts=[clock(e.timerFrames)];
-    if(e.bonus)parts.push('Bonus round. Your run continues on timeout.');
+    if(e.bonus)parts.push(['bonus-relay','ripple-hunt'].includes(e.style)?
+      'Break the targets before the crows arrive.':'Bonus round. Your run continues on timeout.');
     else{
       parts.push(rules.smash?stocks+(stocks===1?' stock':' stocks'):rules.player.hp+' HP');
       if(plan.waves.length>1)parts.push(plan.waves.length+' waves');
@@ -410,7 +411,7 @@ export function setupSolo(api,book){
     if(book.status!=='saved')api.error(states[book.status]);
     if(mode==='daily')return daily.result(run,match);
     if(mode==='classic'&&run.part==='continue')return {subtitle:'Defeat',info:match.reason+'  •  Intensity '+run.intensity.toFixed(1),next:'Continue options'};
-    const subtitle=match.duel?'Duel unlocked':lost?'Run over':failed&&bonus?'Bonus ended':failed?'Try again':match.escape?'Escaped!':'Victory!';
+    const subtitle=match.duel?'Duel unlocked':lost?'Run over':bonus&&(failed||match.route?.expired)?'Bonus ended':failed?'Try again':match.escape?'Escaped!':'Victory!';
     let info=match.reason;
     if(mode==='trial')info+='  •  '+(3-run.deaths)+' lives';
     else if(mode==='cup')info+=failed?'  •  Eliminated':'  •  Round '+(match.run.index+1);

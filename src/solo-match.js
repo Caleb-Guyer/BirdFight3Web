@@ -224,8 +224,12 @@ export class SoloMatch extends Match {
     const by=b.lastHit&&this.birds[b.lastHit.id];
     if(by&&by.side!==b.side&&this.ticks-b.lastHit.tick<=480)this.stats[by.id].kos++;
     this.stats[b.id].falls++;
-    if(this.job&&!b.id){
-      b.stocks=1;b.percent=0;b.respawn=30;this.emit('spawn',b);return;
+    if(this.job&&!b.id&&b.hp&&!this.arena.island&&b.percent<b.hp&&this.arena.outside(b)){
+      b.percent+=50;
+      if(b.percent<b.hp){
+        b.returnPercent=b.percent;b.respawn=30;this.emit('spawn',b);
+        this.addToKillFeed('Fell but survived! −50 HP');return;
+      }
     }
     if(this.story&&this.e.phases[this.phase].objective==='survive'&&b.side)b.stocks=2;
     super.ko(b);
@@ -382,7 +386,7 @@ export class SoloMatch extends Match {
     if(user.x+40*bodyScale(user)>=2499){
       this.count=1;this.sounds.playClassicNectarRingSfx(7,7);
       this.finish(true,'Redline Run '+redlineRank(this.time));
-    }else if(this.time<=0)this.finish(false,'Bonus time up');
+    }else if(this.time<=0)this.route.timeout();
   }
   flock(owner,count){
     if(!owner)return;
@@ -600,8 +604,14 @@ export class SoloMatch extends Match {
     if(this.route?.scriptedBonus){
       this.route.objective();
       if(this.count>=this.total)this.finish(true,'Bonus complete');
-      else if(this.time<=0)this.finish(false,'Bonus time up');
+      else if(this.time<=0){
+        if(this.job[2]==='hit')startSwarm(this);
+        else this.route.timeout();
+      }
       return;
+    }
+    if(this.time<=0&&this.route?.isClassicSeamWardenActive()){
+      this.route.timeout();return;
     }
     if(this.wave+1<this.waves.length&&this.foes.every(b=>!living(b))){
       if(this.e.style==='feast-gauntlet'){

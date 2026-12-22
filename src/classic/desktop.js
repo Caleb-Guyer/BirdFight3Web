@@ -231,6 +231,8 @@ export class ClassicScripts {
   classicBroodbreakerCaptureResolved = false;
   classicBroodbreakerFinalPhaseActive = false;
   classicBroodbreakerEclipseBroken = false;
+  classicRoadrunnerRunCompleted = false;
+  classicRoadrunnerRunRank = "";
   static REDLINE_RUN_START_X = 330.0;
   static REDLINE_RUN_ROAD_Y = 2400 - 250.0;
   static STILL_KING_ARENA_Y = 2400 - 340.0;
@@ -1535,6 +1537,12 @@ export class ClassicScripts {
   isClassicPerfectPitchActive() {
     return this.classicModeActive && !this.bossRushModeActive && !this.ashfallTrialModeActive && this.classicEncounter !== null && this.classicEncounter.style === 'PERFECT_PITCH' && !this.matchEnded;
   }
+  // BirdGame3.java 62308
+  finishClassicPerfectPitchFromTimeout() {
+    if (!this.isClassicPerfectPitchActive()) { return; }
+    this.match.addToKillFeed("TIME! The Perfect Pitch score was left unfinished.");
+    this.matchController.triggerMatchEnd(null);
+  }
   // BirdGame3.java 62349
   drawClassicRazorbillRouteFeatures(g) {
     if (!this.classicModeActive || this.classicEncounter === null || this.classicSelectedBird !== 'RAZORBILL') { return; }
@@ -2209,6 +2217,13 @@ export class ClassicScripts {
   isClassicQuietVaultActive() {
     return this.classicModeActive && !this.bossRushModeActive && !this.ashfallTrialModeActive && this.classicSelectedBird === 'GRINCHHAWK' && this.classicEncounter !== null && this.classicEncounter.style === 'QUIET_VAULT' && !this.matchEnded;
   }
+  // BirdGame3.java 63298
+  finishClassicQuietVaultFromTimeout() {
+    if (!this.isClassicQuietVaultActive()) { return; }
+    this.classicVaultCompleted = true;
+    this.match.addToKillFeed("TIME! Grinch-Hawk escapes empty-handed, but the route continues.");
+    this.matchController.triggerMatchEnd(this.players[0]);
+  }
   // BirdGame3.java 63305
   setupVultureClassicRoute(encounter) {
     this.classicSalvageLocks.splice(0);
@@ -2396,6 +2411,13 @@ export class ClassicScripts {
   // BirdGame3.java 63567
   isClassicFinalInventoryActive() {
     return this.classicModeActive && !this.bossRushModeActive && !this.ashfallTrialModeActive && this.classicSelectedBird === 'VULTURE' && this.classicEncounter !== null && this.classicEncounter.style === 'FINAL_INVENTORY' && !this.matchEnded;
+  }
+  // BirdGame3.java 63573
+  finishClassicFinalInventoryFromTimeout() {
+    if (!this.isClassicFinalInventoryActive()) { return; }
+    this.classicInventoryCompleted = true;
+    this.match.addToKillFeed("TIME! Vulture leaves the unclaimed salvage, but the route continues.");
+    this.matchController.triggerMatchEnd(this.players[0]);
   }
   // BirdGame3.java 63580
   drawClassicVultureRouteFeatures(g) {
@@ -2632,6 +2654,13 @@ export class ClassicScripts {
   isClassicOpiumLucidDashActive() {
     return this.classicModeActive && !this.bossRushModeActive && !this.ashfallTrialModeActive && this.classicSelectedBird === 'OPIUMBIRD' && this.classicEncounter !== null && this.classicEncounter.style === 'OPIUM_LUCID_DASH' && !this.matchEnded;
   }
+  // BirdGame3.java 63915
+  finishClassicOpiumLucidDashFromTimeout() {
+    if (!this.isClassicOpiumLucidDashActive()) { return; }
+    this.classicOpiumLucidCompleted = true;
+    this.match.addToKillFeed("TIME! The bell wakes Opium Bird before the final fragment, but the route continues.");
+    this.matchController.triggerMatchEnd(this.players[0]);
+  }
   // BirdGame3.java 63922
   setupHeisenbirdClassicRoute(encounter) {
     this.classicHeisenRegulators.splice(0);
@@ -2802,6 +2831,13 @@ export class ClassicScripts {
   // BirdGame3.java 64168
   isClassicHeisenCalibrationActive() {
     return this.classicModeActive && !this.bossRushModeActive && !this.ashfallTrialModeActive && this.classicSelectedBird === 'HEISENBIRD' && this.classicEncounter !== null && this.classicEncounter.style === 'HEISEN_CALIBRATION' && !this.matchEnded;
+  }
+  // BirdGame3.java 64174
+  finishClassicHeisenCalibrationFromTimeout() {
+    if (!this.isClassicHeisenCalibrationActive()) { return; }
+    this.classicHeisenCalibrationCompleted = true;
+    this.match.addToKillFeed("TIME! The automated calibration completes the remaining regulators; the route continues.");
+    this.matchController.triggerMatchEnd(this.players[0]);
   }
   // BirdGame3.java 64181
   drawClassicOpiumBirdRouteFeatures(g) {
@@ -3076,6 +3112,13 @@ export class ClassicScripts {
   // BirdGame3.java 64543
   isClassicTitmouseMemoryActive() {
     return this.classicModeActive && this.classicEncounter !== null && this.classicSelectedBird === 'TITMOUSE' && this.classicEncounter.style === 'TITMOUSE_MEMORY_CACHE' && !this.matchEnded;
+  }
+  // BirdGame3.java 64548
+  finishClassicTitmouseMemoryFromTimeout() {
+    if (!this.isClassicTitmouseMemoryActive()) { return; }
+    this.classicTitmouseMemoryCompleted = true;
+    this.match.addToKillFeed("TIME! The final caches glint beneath the ice; the route continues safely.");
+    this.matchController.triggerMatchEnd(this.players[0]);
   }
   // BirdGame3.java 64607
   updateClassicOldOwl(player) {
@@ -3443,9 +3486,21 @@ export class ClassicScripts {
   isClassicBetweenLinesActive() {
     return this.classicModeActive && !this.bossRushModeActive && !this.ashfallTrialModeActive && this.classicEncounter !== null && this.classicEncounter.style === 'BETWEEN_LINES' && !this.matchEnded;
   }
+  // BirdGame3.java 65123
+  finishClassicBetweenLinesFromTimeout() {
+    if (!this.isClassicBetweenLinesActive()) { return; }
+    this.match.addToKillFeed("TIME! The Worldseam closes before the last line is crossed.");
+    this.matchController.triggerMatchEnd(null);
+  }
   // BirdGame3.java 65129
   isClassicSeamWardenActive() {
     return this.classicModeActive && !this.bossRushModeActive && !this.ashfallTrialModeActive && this.classicSelectedBird === 'RAZORBILL' && this.classicEncounter !== null && this.classicEncounter.style === 'SEAM_WARDEN_GAUNTLET' && !this.matchEnded;
+  }
+  // BirdGame3.java 65137
+  finishClassicSeamWardenFromTimeout() {
+    if (!this.isClassicSeamWardenActive()) { return; }
+    this.match.addToKillFeed("TIME! The remaining Seam Warden seals the Worldseam.");
+    this.matchController.triggerMatchEnd(this.firstClassicEnemyWithStocks());
   }
   // BirdGame3.java 65143
   updateRazorbillSeamWarden(player) {
@@ -4389,6 +4444,28 @@ export class ClassicScripts {
       g.fillOval(bell.x - 60, bell.y - 82, 120, 164);
     }
     g.restore();
+  }
+  // BirdGame3.java 66467
+  isClassicNectarDashActive() {
+    return this.classicModeActive && this.classicEncounter !== null && this.classicEncounter.style === 'NECTAR_DASH';
+  }
+  // BirdGame3.java 66476
+  finishClassicNectarDashFromTimeout() {
+    if (!this.isClassicNectarDashActive() || this.matchEnded) { return; }
+    this.match.addToKillFeed("TIME! The flower course closes, but the Classic route continues.");
+    this.matchController.triggerMatchEnd(this.players[0]);
+  }
+  // BirdGame3.java 66482
+  isClassicRedlineRunActive() {
+    return this.classicModeActive && this.classicEncounter !== null && this.classicEncounter.style === 'REDLINE_RUN';
+  }
+  // BirdGame3.java 66487
+  finishClassicRedlineRunFromTimeout() {
+    if (!this.isClassicRedlineRunActive() || this.matchEnded) { return; }
+    this.classicRoadrunnerRunCompleted = true;
+    this.classicRoadrunnerRunRank = "C";
+    this.match.addToKillFeed("TIME! Redline Run closes at C rank. The Classic route continues.");
+    this.matchController.triggerMatchEnd(this.players[0]);
   }
   // BirdGame3.java 66500
   onClassicBonusTargetDestroyed(target) {

@@ -427,8 +427,8 @@ export class Journal{
           const {points,coins}=bonusRewards(e.style,match);
           r.bonus+=coins;r.score+=points;
         }
-        if(won&&e.style==='redline-run')r.bolts|=64;
-        if(won&&e.style==='nectar-dash')r.blossoms|=64;
+        if(won&&!match.route?.expired&&e.style==='redline-run')r.bolts|=64;
+        if(won&&!match.route?.expired&&e.style==='nectar-dash')r.blossoms|=64;
       }else r.intensity=Math.min(9,r.intensity+.5);
       if(won)r.score+=2000+Math.floor(Math.max(0,match.time)/6)+Math.round(match.remaining*8)+
         Math.round(r.intensity*300)+Math.max(0,3-r.deaths)*750;

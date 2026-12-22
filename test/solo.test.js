@@ -221,6 +221,12 @@ test('all 23 bonus courses can be cleared with player controls alone',()=>{
         if(p.floor&&(p.last&UP)&&!p.jump)mask&=~UP;
         if(m.count===2&&Math.abs(pt.x-p.x)<230&&pulse)mask=UP|SPECIAL;
       }
+      if(key==='turkey'){
+        // Defend from the table. Chasing raiders off the edge costs the stock.
+        const dx=m.arena.center-p.x,enemy=m.target(p);
+        mask=Math.abs(dx)>75?dx>0?RIGHT:LEFT:Math.abs(enemy.x-p.x)<170?(pulse?ATTACK|SPECIAL:0):0;
+        if(p.y>100&&p.canRise)mask|=UP|SPECIAL;
+      }
       if(key==='pelican'&&m.count===2&&p.x>650&&p.x<1350){
         mask=RIGHT|UP;
         if(p.floor&&(p.last&UP)&&!p.jump)mask&=~UP;

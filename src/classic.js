@@ -104,7 +104,7 @@ export function hummingbirdTick(g,b){
       if(dash){g.finish(true,'Hundred-Flower Dash complete');return;}
     }else flowerMarker(g);
   }
-  if(dash){if(g.time<=0)g.finish(false,'Bonus time up');return;}
+  if(dash){if(g.time<=0)g.route.timeout();return;}
   const y=b.y-bodyScale(b)*40;
   if(r.index===4&&g.targetPoint&&t%240===0){
     g.pollen.push({x:g.targetPoint.x,y:g.targetPoint.y-bodyScale(b)*40,vx:0,vy:0,life:135,r:115});
@@ -168,7 +168,7 @@ export const redlineRank=time=>time>=42*60?'S':time>=25*60?'A':'B';
 // Per-objective rewards survive a timeout. Completion rewards require a win.
 // All Bird Coins earned here are paid when the route is cleared.
 export function bonusRewards(style,m){
-  const n=m.count||0,won=m.winner===0;
+  const n=m.count||0,won=m.winner===0&&!m.route?.expired;
   let points=0,coins=0;
   function earn(c,p){coins+=c;points+=p;}
   function finish(c=75,p=5000){if(won)earn(c,p);}

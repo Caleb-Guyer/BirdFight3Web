@@ -142,11 +142,15 @@ export function soloHud(c,w,h,m,touch,cam){
   const lives=m.rush||m.daily||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
   const suffix=spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':'   •   '+lives+(lives===1?' life':' lives');
   text(c,time+'   •   '+detail+suffix,w*.5,cy+size*.56,size*.93,m.time<600?red:gold,mw-16);
-  const p=m.targetPoint;
-  if(p&&!(m.job?.[2]==='memory'&&!m.route?.classicTitmouseMemoryRevealFrames)){
+  const markers=m.targetPoint?[m.targetPoint]:(m.route?.landmarks()??[]).map(a=>({x:a.x-3000}));
+  const shown=new Set();
+  for(const p of markers){
+    if(m.job?.[2]==='memory'&&!m.route?.classicTitmouseMemoryRevealFrames)continue;
     const dx=p.x-player.x,screen=(p.x-cam.x)*cam.scale+w/2;
     if(screen<w*.085||screen>w*.915||m.escape){
       const x=w*(dx<0?.068:.932),y=h*.41;
+      if(shown.has(x))continue;
+      shown.add(x);
       oval(c,x,y,Math.max(size*1.6,19),Math.max(size*1.6,19),ink);
       c.fillStyle=gold;c.beginPath();const sign=dx<0?-1:1;
       c.moveTo(x+sign*size,y);c.lineTo(x-sign*size*.55,y-size*.81);c.lineTo(x-sign*size*.55,y+size*.81);c.fill();
