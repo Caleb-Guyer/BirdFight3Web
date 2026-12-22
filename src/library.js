@@ -19,7 +19,7 @@ const showcase={
   awards:['#ffcf43','phoenix','main-ashfall-cathedral','Check achievement goals and claim your rewards.'],
   book:['#b499ff','mockingbird','main-resonance-hall','Explore the birds, their companions, skins, maps and pickups.'],
   endings:['#ff84a6','falcon','variant-peregrine-run','Revisit each fighter’s earned Classic ending.'],
-  movies:['#52efd1','pigeon','main-beacon-crown','Return to the scenes you’ve seen in The Still Sky.'],
+  movies:['#52efd1','pigeon','main-beacon-crown','Watch the trailers and revisit scenes from The Still Sky.'],
   recent:['#5cadef','turkey','variant-harvest-tribunal','Review your most recent results and scoreboards.'],
   savedReplays:['#c499ff','penguin','main-frostbite-fjord','Watch saved fights and edit clips in Replay Studio.'],
   sounds:['#ff9955','razorbill','main-glasswind-causeway','Listen to music from the arenas, story and boss battles.'],
@@ -198,7 +198,7 @@ export function setupLibrary(book,api){
       strip.append(tab);
     }
     const choose=box('pediaList',search,grid);
-    body.append(strip,box('pediaSpread',choose,detail));
+    body.append(box('pediaTools',strip,api.releases.link('sunscorch','Update trailer')),box('pediaSpread',choose,detail));
     search.oninput=render;
     function render(){
       for(const tab of strip.children)tab.setAttribute('aria-pressed',String(tab.dataset.category===category));
@@ -268,6 +268,7 @@ export function setupLibrary(book,api){
     screen(id,unlocked.length+' / '+entries.length+(story?' scenes':' endings'));
     const grid=unlocked.length?box('archiveGrid'):scrollPanel('archiveGrid');
     const help=story?'The Still Sky • Finish or skip a scene in Story Mode to revisit it here.':'Clear a fighter’s Classic route to watch their ending.';
+    if(story)body.append(api.releases.links());
     body.append(el('p','archiveHelp',help),grid);
     for(const [i,e] of entries.entries()){
       const tile=el('button','archiveTile');

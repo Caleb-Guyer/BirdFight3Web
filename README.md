@@ -6,12 +6,28 @@ A browser port of [Bird Fight 3](https://github.com/Caleb-Guyer/BirdFight3) for 
 
 ## Title and central hub
 
+The latest desktop update opens before the title. **Previous** and **Next** browse Rebirth and Power-Up Chaos. **Continue** or Escape remembers the displayed update across profiles on this device. You can revisit both in **Settings → Help & language → What’s new**. The historical announcements describe the desktop releases, including their original roster counts and Windows features. Online invitations and the Quick Versus link bypass the splash without dismissing it.
+
 Press a key, tap the title screen or press a controller button. Each profile gets one invitation to the eight Academy lessons. Both **Start Academy** and **Not now** save the decision. **Games & More → Academy** opens the lessons again.
 
 - **Fight** opens Bird Battle, Flock Strike (Squad Strike), Roost Bracket, Wild Rules and [Quick Versus](https://caleb-guyer.github.io/BirdFight3Web/?menu=versus). The direct link skips the title without answering the Academy invitation.
 - **Story** opens the title card for The Still Sky. Press a button to enter the campaign. **Games & More** includes Legacy Stories, Classic, challenges, Boss Rush, Training, Flock Run and Daily Challenge.
 - **Vault** holds the collection and match history. **Network Play** opens the lobby browser. The arrow on the right opens Shop, Settings, Profiles and Exit. Exit returns to the title.
 - Use arrows or WASD and Enter, a controller, or tap a tile. Escape or controller Back goes up a level. The Bird Fight 3 logo returns from a campaign or Quick Versus to the central hub.
+
+## Trailers
+
+**Vault → Movies** and **What’s new** both offer the 79-second Sunscorch Update and the 109-second Full Release trailer. **Vault → Featherpedia → Update trailer** returns to your current category when you exit. Neither film requires campaign progress. Only the film you open is loaded.
+
+| Action | Keyboard | Standard gamepad |
+| --- | --- | --- |
+| Replay | R, Space or Enter | A |
+| Pause or resume | P or K | Start |
+| Seek five seconds | Left or Right | D-pad left or right |
+| Hide or show controls | H | LB or RB |
+| Back | Escape | B |
+
+Tap the picture to toggle the controls. Drag the timeline to seek. M toggles trailer sound. Music and mute settings set the starting volume. Sunscorch uses the game's separate sound effects setting for attack and transition cues. Full Release uses the original finished soundtrack.
 
 ## Fighters and stages
 
@@ -351,6 +367,8 @@ All 47 arenas draw live in Canvas. Moving platforms, hazards and warnings follow
 Competitive turns off stage hazards. Moving decks and traversal vines remain available. Classic arena changes use the web boss stamina phases in place of desktop stocks. The Still King uses the base zone and collapse timings because the web campaign does not track collectible bolts.
 
 ## Development
+
+The web game ships with the trailer assets already encoded. To regenerate the desktop screens and Sunscorch from revision `26bbc03`, use JDK 21+, a desktop Maven distribution with its dependency jars, FFmpeg with libx264 and TestFX Monocle 21.0.2. Run `node tools/import-updates.mjs ../BirdFight3 ../scratch /path/to/monocle.jar /path/to/ffmpeg` with an empty scratch directory. The tool compiles a temporary copy, calls the original update art and trailer timer without starting the desktop application, and exports both PNGs, `updates.js` and `sunscorch.mp4`. Copy those to `assets/updates/`, `src/` and `assets/trailers/` respectively. The separate release master is in the desktop release-media folder. Encode it with `ffmpeg -i BirdFight3-Full-Release-Trailer-1080p60.mp4 -vf scale=1280:720:flags=lanczos -c:v libx264 -preset fast -crf 20 -g 120 -pix_fmt yuv420p -c:a copy -movflags +faststart release.mp4`.
 
 Run `java tools/ImportAudio.java ../BirdFight3` with JDK 25 or newer at desktop revision `26bbc03` to copy the original WAVs and rebuild [the sound routines](src/audio/desktop.js). The stage and special move importers keep their matching event calls. Each simulation tick generates a list of cues. Web Audio plays up to 32 simultaneous voices and varies the sound outside the gameplay random stream. The hosted settings test decodes every WAV and records a short sample to `settings-captures/effects.wav`.
 

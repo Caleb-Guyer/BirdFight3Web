@@ -84,6 +84,7 @@ jobs:
           node test/serve.js &
           server=$!
           trap 'kill "$server"' EXIT
+          node test/releases.ci.js
           node test/front.ci.js
           node test/studio.ci.js
           node test/null-rock.ci.js

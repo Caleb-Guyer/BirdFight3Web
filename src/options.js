@@ -47,7 +47,7 @@ export function setupOptions(prefs,pads,hooks){
     if(controls.cancel())return;
     if(!page){close();return;}
     const previous=page;
-    show(page==='moves'?'roster':['roster','news','english','code'].includes(page)?'help':'');
+    show(page==='moves'?'roster':['roster','webNotes','english','code'].includes(page)?'help':'');
     $('option-'+previous)?.focus();
   }
   function prompts(){
@@ -145,10 +145,11 @@ export function setupOptions(prefs,pads,hooks){
     for(const [key,title,desc,icon,color] of [
       ['roster','Fighter move guide','All 23 birds and their specials','bookIcon','#78f1d2'],
       ['english','Language','English · Active','globe','#ccadff'],
-      ['news','What’s new','Bird Fight 3 Web · 0.16','feather','#ffcf66'],
-      ['code','Enter Code',hooks.developer()?'Developer profile active':'Apply a code to this save','keyboard','#ffaada']
+      ['news','What’s new','Desktop updates and trailers','feather','#ffcf66'],
+      ['code','Enter Code',hooks.developer()?'Developer profile active':'Apply a code to this save','keyboard','#ffaada'],
+      ['webNotes','Web notes','Combat and Daily Challenge changes','monitorIcon','#9ce8ff']
     ]){
-      const btn=card(title,desc,icon,color,()=>show(key));btn.id='option-'+key;grid.append(btn);
+      const btn=card(title,desc,icon,color,key==='news'?hooks.updates:()=>show(key));btn.id='option-'+key;grid.append(btn);
     }
     body.append(grid);
   }
@@ -221,7 +222,7 @@ export function setupOptions(prefs,pads,hooks){
   function show(next=''){
     if(page==='audio')hooks.stopPreview();
     page=next;controls.cancel();body.replaceChildren();
-    const title=pages[page]?.[0]||{roster:'Fighter move guide',moves:'Fighter move guide',english:'Language',news:'What’s new',code:'Enter Code'}[page]||'Settings';
+    const title=pages[page]?.[0]||{roster:'Fighter move guide',moves:'Fighter move guide',english:'Language',webNotes:'Web notes',code:'Enter Code'}[page]||'Settings';
     $('optionTitle').textContent=title;
     $('optionBack').hidden=!page;
     switch(page){
@@ -235,7 +236,7 @@ export function setupOptions(prefs,pads,hooks){
       case 'roster':roster();break;
       case 'moves':moves();break;
       case 'english':body.append(element('h3','','English · Active'),element('p','labNote','Bird Fight 3 currently ships in English.'));break;
-      case 'news':body.append(element('h3','','Specials and Ultimates'),element('p','labNote','All 23 birds now use their desktop specials. Try holding Special for a charged attack, or press it without a direction at full meter for your Ultimate. Open the fighter move guide for timing, traps and follow-ups.'),element('h3','','Movement and CPU levels'),element('p','labNote','Pick CPU levels 1–9 on the Versus screen. Each bird has its own approach, special moves and recovery strategy. Tap Jump to hop or hold it to take off. Pigeon can jump again in the air. Earlier replays need the game version they were recorded with.'),element('h3','','Combat update'),element('p','labNote','Every bird has 15 normal attacks. Dodge, roll and tech landings with Shield. Full meter now powers neutral Special only. Check Controls for inputs and Training for timing.'),element('h3','','Daily Challenge'),element('p','labNote','Choose Daily for five rounds with three lives. Each bird gets a new route at local midnight. Your first clear of the day earns 180 extra Bird Coins. Claim Daily Dynasty in Achievements to get Mint Penguin or 300 coins if you own it.'));break;
+      case 'webNotes':body.append(element('h3','','Specials and Ultimates'),element('p','labNote','All 23 birds now use their desktop specials. Try holding Special for a charged attack, or press it without a direction at full meter for your Ultimate. Open the fighter move guide for timing, traps and follow-ups.'),element('h3','','Movement and CPU levels'),element('p','labNote','Pick CPU levels 1–9 on the Versus screen. Each bird has its own approach, special moves and recovery strategy. Tap Jump to hop or hold it to take off. Pigeon can jump again in the air. Earlier replays need the game version they were recorded with.'),element('h3','','Combat update'),element('p','labNote','Every bird has 15 normal attacks. Dodge, roll and tech landings with Shield. Full meter now powers neutral Special only. Check Controls for inputs and Training for timing.'),element('h3','','Daily Challenge'),element('p','labNote','Choose Daily for five rounds with three lives. Each bird gets a new route at local midnight. Your first clear of the day earns 180 extra Bird Coins. Claim Daily Dynasty in Achievements to get Mint Penguin or 300 coins if you own it.'));break;
       default:dashboard();
     }
     prompts();saved();body.scrollTop=0;

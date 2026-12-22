@@ -20,6 +20,7 @@ async function open(phone=false){
     Object.defineProperty(navigator,'getGamepads',{value:()=>window.pads});
   });
   await page.goto('http://127.0.0.1:8080/BirdFight3Web/');
+  await page.click('#closeNews');
   await page.waitForSelector('#pressStart');
 }
 async function shot(name){

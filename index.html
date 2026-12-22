@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="src/cinema/player.css">
   <link rel="stylesheet" href="src/cinema/victory.css">
   <link rel="stylesheet" href="src/front.css">
+  <link rel="stylesheet" href="src/releases.css">
   <link rel="stylesheet" href="src/claws.css">
 </head>
 <body>
@@ -349,6 +350,46 @@
     </div>
     <ul id="unlockWays"></ul>
     <form method="dialog"><button id="unlockBack" autofocus class="primary">Back</button></form>
+  </dialog>
+  <dialog id="updateNews" aria-labelledby="newsTitle">
+    <div id="newsArt" aria-hidden="true"></div>
+    <div class="newsBanner" aria-live="polite">
+      <span id="newsSeason"></span><h2 id="newsTitle"></h2><strong id="newsSubtitle"></strong>
+    </div>
+    <div class="newsPanel">
+      <div id="newsScroll" tabindex="0" aria-label="Update highlights">
+        <p id="newsSummary"></p><ul id="newsHighlights"></ul>
+      </div>
+    </div>
+    <div class="newsFoot">
+      <div id="newsMovies"></div>
+      <div class="newsPages">
+        <button id="newsPrevious">Previous</button><span id="newsCounter"></span><button id="newsNext">Next</button>
+        <button id="closeNews">Continue</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="trailer" aria-label="Trailer player">
+    <video id="trailerVideo" playsinline preload="none" tabindex="-1"></video>
+    <div id="trailerChrome">
+      <div class="trailerTop">
+        <button id="closeTrailer">‹ Back</button>
+        <strong id="trailerTitle"></strong>
+        <button id="hideTrailer" title="Hide controls (H)">Hide UI</button>
+      </div>
+      <div class="trailerControls">
+        <input type="range" id="trailerProgress" min="0" step=".1" value="0" aria-label="Seek trailer">
+        <div>
+          <button id="playTrailer" aria-label="Pause"><svg><use href="#pause"/></svg></button>
+          <button id="replayTrailer" title="Replay from the start">↻ Replay</button>
+          <output id="trailerTime" aria-live="off"></output>
+          <span id="trailerKeys"></span>
+          <button id="trailerMute" aria-label="Mute trailer"><svg><use href="#volume"/></svg></button>
+          <button id="trailerFull" aria-label="Enter full screen"><svg><use href="#full"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div id="trailerNotice" role="status" hidden></div>
   </dialog>
   <dialog id="vaultHub" aria-labelledby="vaultTitle">
     <div class="libraryHead">

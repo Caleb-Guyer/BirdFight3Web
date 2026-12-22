@@ -1,3 +1,4 @@
+import {setupReleases} from './releases.js';
 import {setupFront} from './front.js';
 import {setupClaws} from './claws-ui.js';
 import {showVictory} from './cinema/victory.js';
@@ -69,7 +70,7 @@ function audioState(restart=false) {
     state==='solo'?sceneSong:front?.visible?'music-menu.mp3':null;
   const {muted}=settings;
   music.volume=sample.volume=.27*settings.music/100;
-  if(song&&!muted&&settings.music&&sample.paused) {
+  if(song&&!muted&&settings.music&&sample.paused&&!$('trailer').open) {
     const track='assets/audio/'+song;
     if(music.getAttribute('src')!==track)music.src=track;
     if(restart)music.currentTime=0;
@@ -391,7 +392,7 @@ document.addEventListener('fullscreenchange',()=>{
 });
 
 window.addEventListener('keydown',event=>{
-  if(!root.isConnected||$('clawSelect').open||$('cinema')?.open||$('vaultHub').open||$('profiles').open||$('flockPrompt').open||$('dailyPreview').open)return;
+  if(!root.isConnected||releases.active||$('clawSelect').open||$('cinema')?.open||$('vaultHub').open||$('profiles').open||$('flockPrompt').open||$('dailyPreview').open)return;
   if($('settings').open||$('practice').open||$('records').open||$('studio').open||$('net').open||$('confirmExit').open||$('battleLab').open||guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
   if(code==='F11'&&document.fullscreenEnabled){
@@ -566,8 +567,11 @@ const vault=setupVault(book,{
   },
   sound
 });
+const releases=setupReleases(prefs,{
+  effects,fullscreen,device:()=>inputKind,click:()=>sound('click'),warn:message,audio:audioState
+});
 setupLibrary(book,{
-  history:historyUI,shop:vault,badges:training.badges.done,music,settings,sound,effects,
+  releases,history:historyUI,shop:vault,badges:training.badges.done,music,settings,sound,effects,
   classic(key){solo.change('classic',key);},
   mode:()=>solo.mode,
   track(song,loop=true,restart=false){librarySong=song;libraryLoop=loop;audioState(restart);},
@@ -648,6 +652,7 @@ function applySettings(key){
   if(!key){clearInput();training.refreshInputs();}
 }
 const options=setupOptions(prefs,pads,{
+  updates:()=>releases.show(),
   device:()=>inputKind,home:()=>state==='home',clear:clearInput,apply:applySettings,
   developer:()=>book.data.vault.developer,
   enterCode(value){
@@ -669,7 +674,7 @@ const options=setupOptions(prefs,pads,{
 function device(kind,player=0){
   const changed=inputKind!==kind;
   inputKind=kind;options.active(kind,player);
-  if(changed){training.refreshInputs();if(front.visible)front.hints();}
+  if(changed){training.refreshInputs();if(front.visible)front.hints();if(releases.active)releases.prompts();}
   document.body.classList.toggle('usingPad',kind==='pad');
   const hint=document.querySelector('#setup .hint kbd');
   const start=kind==='pad'?(settings.pads[player].layout===1?'2':'A'):'Enter';
@@ -682,6 +687,11 @@ function pollControllers(now){
   requestAnimationFrame(pollControllers);
   if(document.hidden||!document.hasFocus())return;
   const human=humans(),events=pads.poll(now,human);
+  if(releases.active){
+    const input=events.find(e=>!e.changed&&e.nav.length);
+    if(input){device('pad',input.player);releases.controller(input.nav[0]);}
+    return;
+  }
   options.live();
   if(options.controller(events))return;
   if($('clawSelect').open&&activeDialog()===$('clawSelect')){
@@ -726,7 +736,7 @@ if(pads.supported)requestAnimationFrame(pollControllers);
 setCPU(cpuLevel);
 const quickDirection=setupPicker(load,(kind='click')=>sound(kind),vault.wardrobe,claws);
 function localDirection(player,dir){
-  if(state!=='home'||!dir)return false;
+  if(state!=='home'||!dir||releases.active)return false;
   const dialog=activeDialog();
   if(dialog===$('battleLab'))return lab.direction(player,dir);
   return !front.visible&&(!dialog||dialog===$('pick'))&&quickDirection(player,dir);
@@ -739,5 +749,6 @@ window.addEventListener('keydown',event=>{
   }
 },true);
 if(new URLSearchParams(location.search).get('menu')==='versus')front.hide();
-else front.show($('net').open?'hub':'title');
+else if($('net').open)front.show();
+else{front.show('title');releases.startup();}
 audioState();resize();load();

@@ -54,6 +54,9 @@ export function restore(raw){
   if(!raw||typeof raw!=='object')return d;
   for(const k of ['music','sfx','brightness'])if(percent(raw[k]))d[k]=raw[k];
   for(const k of ['shake','particles','ambient','fullscreen','muted'])if(typeof raw[k]==='boolean')d[k]=raw[k];
+  // Older saves and backup exports predate the shared update acknowledgment.
+  if(typeof raw.lastSeenUpdateSplashKey==='string'&&/^[A-Z0-9_]{1,80}$/.test(raw.lastSeenUpdateSplashKey))
+    d.lastSeenUpdateSplashKey=raw.lastSeenUpdateSplashKey;
   if(fpsCaps.includes(raw.fps))d.fps=raw.fps;
   const keys=raw.keys;
   if(Array.isArray(keys)&&keys.length===4&&keys.every(row=>Array.isArray(row)&&row.length===actions.length&&row.every(keyOK))&&unique(keys.flat()))
