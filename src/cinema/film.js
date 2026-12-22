@@ -63,11 +63,11 @@ export class Film{
       this.title=p.cinematic.title;
     }else{
       const p=this.player=new StoryCutscenePlayer(canvas,cast);
-      const scene=scenes[storySceneId(run.part,run.index)];
+      const scene=run.scene??scenes[storySceneId(run.part,run.index)];
       p.scene={...scene,location:enumName(scene.location)};
       p.lines=this.script.map(({source})=>{
         const l=scene.lines[source];
-        return {...l,bird:l.bird?enumName(l.bird):null,...direction(scene,source)};
+        return {...direction(scene,source),...l,bird:l.bird?enumName(l.bird):null};
       });
       p.actors=new Map();p.actorOnLeft=new Map();p.selectedBird=enumName(run.hero);
       p.prepareActors(skin);

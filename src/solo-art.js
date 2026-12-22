@@ -38,10 +38,11 @@ export function soloWorld(c,m,img,cam){
     text(c,'!',f.x,f.y-216,56,gold);
   }
   if(!m.daily&&!m.classic)for(const p of m.items){
-    const col=p.kind==='heal'?mint:p.kind==='speed'?ice:gold;
+    const kind=p.kind==='Health'?'heal':p.kind.toLowerCase();
+    const col=kind==='heal'?mint:kind==='speed'?ice:gold;
     oval(c,p.x,p.y-47,36,36,ink);oval(c,p.x,p.y-47,33,33,col,4);
     const glyph={heal:'+',speed:'»',neon:'N',thermal:'↑','vine-grapple':'V',titan:'T',shrink:'S',rage:'!',overcharge:'⚡'};
-    text(c,glyph[p.kind]||'★',p.x,p.y-49,37,col);
+    text(c,glyph[kind]||'★',p.x,p.y-49,37,col);
   }
   for(const cloud of m.pollen||[]){
     const {x,y,r}=cloud;
@@ -85,7 +86,7 @@ export function soloWorld(c,m,img,cam){
 }
 
 export function soloHud(c,w,h,m,touch,cam){
-  const player=m.birds[0],target=m.target(player),spectator=(m.journey||m.daily||m.classic)&&!player.stocks;
+  const player=m.birds[0],target=m.target(player),spectator=(m.story||m.journey||m.daily||m.classic)&&!player.stocks;
   const compact=touch||w<690||h<520,portrait=w<h;
   const size=Math.min(22,Math.max(12,Math.min(w/66,h/41)));
   const y=compact?(portrait?Math.max(86,h*.117):57):h-55;
@@ -113,7 +114,7 @@ export function soloHud(c,w,h,m,touch,cam){
   const mw=Math.min(w*(portrait?.93:compact?.4:.59),760),mh=size*2.9;
   const cy=head+size*.33;
   box(c,(w-mw)/2,cy-mh/2,mw,mh,'#07132bec');
-  const time=m.overtime?'Sudden death':clock(m.time);
+  const time=m.overtime?'Sudden death':m.time===Infinity?'Untimed':clock(m.time);
   let detail=m.escape?Math.min(100,Math.floor(player.x*100/22040))+'%':
     m.targetPoint&&m.total?'Target '+(m.count+1)+' / '+m.total:
     m.waves.length>1?'Wave '+(m.wave+1)+' / '+m.waves.length:
@@ -125,7 +126,8 @@ export function soloHud(c,w,h,m,touch,cam){
     m.rush?'Boss '+(m.run.index===6?'EX':(m.run.index+1)+'/6'):'Round '+(m.run.index+1)+'/8';
   if(m.job?.[2]==='defend'&&!m.foes.some(b=>b.stocks>0))
     detail='Next wave in '+Math.ceil(((m.wave+1)*720-m.ticks)/60)+'s';
-  if(m.finalCore&&m.phase===2)detail='Echo '+(m.count+1)+' / '+m.total;
+  if(m.objective==='boss-phases')detail='Boss phase '+(m.count+1)+' / '+m.total;
+  if(m.finalCore&&m.phase===2)detail='Assault '+m.assault+' / 8  •  '+(m.echo+m.foes.filter(b=>!b.stocks).length)+' / '+m.total+' echoes';
   if(m.job?.[2]==='bells')detail='1 · 3 · 2 · 4';
   if(m.e.style==='redline-run')detail=(m.checkpoints||0)+' / 4 checkpoints';
   if(m.classic&&m.run.hero==='hummingbird'){
@@ -140,7 +142,8 @@ export function soloHud(c,w,h,m,touch,cam){
   text(c,goal||m.goal,w*.5,cy-size*.55,size,'white',mw-15);
   if(info)detail=info;
   const lives=m.rush||m.daily||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
-  const suffix=spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':'   •   '+lives+(lives===1?' life':' lives');
+  const suffix=spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':m.story?
+    (m.friends.length?'   •   '+m.friends.filter(b=>b.stocks&&!b.respawn).length+' allies':''):'   •   '+lives+(lives===1?' life':' lives');
   text(c,time+'   •   '+detail+suffix,w*.5,cy+size*.56,size*.93,m.time<600?red:gold,mw-16);
   const markers=m.targetPoint?[m.targetPoint]:(m.route?.landmarks()??[]).map(a=>({x:a.x-3000}));
   const shown=new Set();

@@ -1,6 +1,9 @@
+import {storyScreens} from './story/screens.js';
+import {phaseScene} from './story/dialogue.js';
+import {storyArchive} from './featherpedia.js';
 import {showCinema} from './cinema/player.js';
 import {birds} from './catalog.js';
-import {story,classic,rush,swift,heavy,scenes} from './episodes.js';
+import {classic,rush,swift,heavy} from './episodes.js';
 import {balanceText} from './developer.js';
 import {classicRules,needsAudition,auditionOrder,continuePrice,boltCount,blossomCount} from './classic.js';
 import {imageFor,look} from './rewards.js';
@@ -19,10 +22,12 @@ export function setupSolo(api,book){
   const data=book.data,root=$('journey');
   const ui=soloElements(data);
   const {getBird,getStage,image,picture,icon,el,block,note,label,heading,btn,buttons,roster,lineup}=ui;
+  const sky=storyScreens(book,ui,{mount,choose:chooseMission,change,hub});
   const trips=adventureScreens(api,book,ui,{mount,hub,controls,show(r){run=r;present();}});
   const flock=flockScreens(api,book,ui,{mount,controls});
   const daily=dailyScreens(api,book,ui,{mount,controls,change,show(r){run=r;present();}});
   function refresh(){
+    if(mode==='story'&&run?.part==='fight'){present();return;}
     if(mode==='daily'){if(run)present();else daily.refresh();return;}
     if(mode==='flock'){flock.refresh();return;}
     if(!run&&root.querySelector('.routePane,.storyPane')){hub();return;}
@@ -106,57 +111,17 @@ export function setupSolo(api,book){
     hero=r?.hero||next.choices[0];level=r?.level||data.story.level;storyHub();
   }
   function storyHub(){
-    const s=data.story,act=story.find(a=>a.missions.includes(mission)),i=missions.indexOf(mission);
-    const saved=s.runs[mission.id],cleared=s.cleared.length;
-    const select=el('select','actChoice');
-    select.setAttribute('aria-label','Story act');
-    for(const a of story){
-      const opt=el('option','',a.title);opt.value=a.id;opt.selected=act===a;
-      opt.disabled=missions.indexOf(a.missions[0])>cleared;select.append(opt);
-    }
-    select.onchange=()=>{
-      const group=story.find(a=>a.id===select.value).missions;
-      chooseMission(group.find(m=>missions.indexOf(m)===cleared)||group[0]);
-    };
-    const meter=el('progress','');meter.max=missions.length;meter.value=cleared;
-    const list=block('chapters');
-    for(const m of act.missions){
-      const j=missions.indexOf(m);
-      const item=btn(el('b','',String(j+1).padStart(2,'0')),()=>chooseMission(m),'chapter');
-      item.append(el('span','',m.title),el('i','',j<cleared?'✓':j>cleared?'Locked':'›'));
-      item.disabled=j>cleared;item.setAttribute('aria-pressed',j===i);list.append(item);
-    }
-    const side=block('actPanel',label('Story Mode   /   '+cleared+' of 40 cleared'),heading('The Still Sky'),
-      meter,select,note(act.summary),list);
-    if(missions.indexOf(mission)!==cleared&&cleared<missions.length)
-      side.append(btn('Go to next mission',()=>chooseMission(missions[cleared]),'linkBtn'));
-    if(data.vault.developer)side.append(btn('Scene gallery',()=>gallery(),'smallBtn','openGallery'));
-    const display=block('poster',image('story/'+mission.preSceneId+'-0.jpg'));
-    const selectHero=btn(block('heroRow',icon(hero),el('span','',getBird(hero).name),
-      el('b','',mission.choices.length>1?'Change ›':'Story pick')),storyPick,'heroPick','storyHero');
-    if(mission.choices.length===1){selectHero.disabled=true;selectHero.onclick=null;}
-    const call=savedButton(saved);
-    const actions=block('actions',call);
-    if(saved)actions.append(btn('Restart',restart));
-    else if(i===0)actions.append(btn('Skip to briefing',()=>{run=book.start(mode,i,hero,level);book.setPart(run,'fight');present();}));
-    const panel=block('missionPanel',display,label('Mission '+(i+1)+'   /   '+getStage(mission.stage).name),
-      el('h3','',mission.title),note(mission.briefing),block('optionsRow',selectHero,buttons(levels,level,l=>{
-        level=l;s.level=l;if(saved)saved.level=l;book.save();storyHub();
-      })),actions);
-    if(saved)panel.append(el('div','checkpoint',saved.part==='fight'?'Checkpoint • Phase '+(saved.phase+1):saved.part==='escape'?'Checkpoint • Cave escape':'Resume scene • Page '+(saved.line+1)));
-    controls(fightPlan({mode,hero,index:i,phase:saved?.phase||0,part:saved?.part}));
-    mount(block('storyPane',side,panel),call);
+    const saved=data.story.runs[mission.id];
+    controls(fightPlan({mode,hero,index:missions.indexOf(mission),phase:saved?.phase||0,part:saved?.part}));
+    sky.board(mission,level,savedButton(saved),restart,gallery,storyArchive(data).some(a=>a.unlocked));
   }
   // Gallery runs never replace a checkpoint or grant a mission victory.
   function gallery(position=0,lead=hero){
     run=null;api.music(null);
-    const last=missions.length-1;
-    const entries=[['opening',0,'Prologue']];
-    for(const [i,m] of missions.entries()){
-      entries.push(['pre',i,(i+1)+' · Before · '+scenes[m.preSceneId].title],
-        ['post',i,(i+1)+' · After · '+scenes[m.postSceneId].title]);
-    }
-    entries.push(['epilogue',last,'Epilogue'],['credits',last,'Credits'],['after',last,scenes.s81_beyond_the_map.title]);
+    const entries=storyArchive(data).filter(a=>a.unlocked).map(({part,index,name})=>[
+      part,index,(part==='pre'||part==='post'?(index+1)+' \u00b7 '+(part==='pre'?'Before':'After')+' \u00b7 ':'')+name
+    ]);
+    if(!entries.length){hub();return;}
     const select=el('select','actChoice'),fighter=el('select','actChoice');
     select.id='galleryScene';select.setAttribute('aria-label','Story scene');
     fighter.id='galleryBird';fighter.setAttribute('aria-label','Scene fighter');
@@ -179,18 +144,10 @@ export function setupSolo(api,book){
       run={mode:'story',part,index,hero:fighter.value,line:0,replay:true,gallery:Number(select.value)};
       scene();
     },'primary','watchScene');
-    const side=block('actPanel',label('The Still Sky   /   '+entries.length+' scenes'),heading('Scene gallery'),
+    const side=block('actPanel',label('The Still Sky   /   '+entries.length+' scenes'),heading('Chronicle'),
       select,fighter,note('Revisit a scene without changing your mission checkpoint.'),
       block('actions',go,btn('Back',hub)));
     mount(block('storyPane',side,poster),go,true);
-  }
-  function storyPick(){
-    const grid=roster(mission.choices,hero,key=>{
-      hero=key;
-      const r=data.story.runs[mission.id];if(r){r.hero=key;r.line=0;book.save();}
-      storyHub();
-    });
-    mount(block('pickSolo',label(mission.title),heading('Choose your fighter'),grid,btn('Back',storyHub)));
   }
   function routeHub(){
     const s=data[mode],rushMode=mode==='rush';
@@ -316,6 +273,7 @@ export function setupSolo(api,book){
       mount(panel);
       return;
     }
+    if(mode==='story')hero=run.hero;
     const plan=fightPlan(run),e=encounter(run),escape=run.part==='escape';
     controls(plan);
     const stage=getStage(plan.stage),foes=plan.waves.flat();
@@ -328,6 +286,7 @@ export function setupSolo(api,book){
       try{await api.launch(run);}
       catch{if(!action.isConnected)return;action.disabled=false;action.textContent='Retry';api.error('Could not load this encounter. Check your connection and retry.');}
     },'primary','launchSolo');
+    if(mode==='story'&&!escape){sky.handoff(run,action,present);return;}
     if(mode==='daily'){daily.briefing(run,e,lead,action,hub);return;}
     if(escape)action.textContent='Run!';
     const extra=isJourney(mode)?trips.subtitle(run):Object.hasOwn(challengeNames,mode)?'Round '+(run.index+1)+' of 3'+(mode==='trial'?'  /  '+(3-run.deaths)+' lives':''):mode==='story'?levels.find(l=>l===run.level):mode==='rush'?
@@ -337,8 +296,7 @@ export function setupSolo(api,book){
       note(escape?'Pigeon has 65 seconds. Keep moving and double jump over the taller rocks.':e.briefing),
       el('div','goal',plan.goal));
     if(mode==='cup')details.append(lineup(...Array.from({length:run.bracket.length/2},(_,i)=>run.bracket.slice(2*i,2*i+2).map(type=>({type})))));
-    if(!escape&&e.phases)details.append(note('Phase '+(run.phase+1)+' of '+e.phases.length+' • '+(e.phases[run.phase].objective==='survive'?'Keep one life until time runs out.':'Follow the gold arrows to your objective.')));
-    else if(mode==='classic')details.append(classicBriefing(e,plan));
+    if(mode==='classic')details.append(classicBriefing(e,plan));
     else if(!escape)details.append(note((plan.waves.length>1?plan.waves.length+' waves • ':'')+clock(e.timerFrames)+(e.bonus?' • Bonus round. Your run continues on timeout.':' • Knock out every rival or deplete their HP.')));
     if(isJourney(mode))details.append(trips.options(run,present));
     if(mode==='classic'&&data.vault.developer)details.append(roundPicker());
@@ -397,6 +355,10 @@ export function setupSolo(api,book){
     const action=btn(next?'Next mission':'Return',()=>{if(special)hub();else if(next)chooseMission(missions[run.index+1]);else change(mode);},'primary','finishSolo');
     mount(block('confirmSolo',label(modeNames[mode]),heading(title),lineup([{type:hero}]),note(msg),action),action,true);
   }
+  function interlude(match,finish){
+    const scene=phaseScene(match.e,match.phase,run.hero,match.plan.song||match.arena.data.song);
+    showCinema({...run,scene,part:'phase',line:0},data,{effects:api.effects,music:api.music,finish});
+  }
   function checkpoint(match){
     run.phase=match.phase;run.echo=match.echo;
     book.save();
@@ -404,14 +366,14 @@ export function setupSolo(api,book){
   }
   function resolve(match){
     if(match.flockRun){book.resolve(data.flock.run,match);return;}
-    if(!match.duel)book.resolve(run,match);
+    book.resolve(run,match);
     const failed=match.winner!==0;
     const bonus=!!match.job;
     const lost=run.part==='out';
     if(book.status!=='saved')api.error(states[book.status]);
     if(mode==='daily')return daily.result(run,match);
     if(mode==='classic'&&run.part==='continue')return {subtitle:'Defeat',info:match.reason+'  •  Intensity '+run.intensity.toFixed(1),next:'Continue options'};
-    const subtitle=match.duel?'Duel unlocked':lost?'Run over':bonus&&(failed||match.route?.expired)?'Bonus ended':failed?'Try again':match.escape?'Escaped!':'Victory!';
+    const subtitle=lost?'Run over':bonus&&(failed||match.route?.expired)?'Bonus ended':failed?'Try again':match.escape?'Escaped!':'Victory!';
     let info=match.reason;
     if(mode==='trial')info+='  •  '+(3-run.deaths)+' lives';
     else if(mode==='cup')info+=failed?'  •  Eliminated':'  •  Round '+(match.run.index+1);
@@ -438,6 +400,6 @@ export function setupSolo(api,book){
       event.preventDefault();if(!event.repeat)root.querySelector('[data-default]')?.click();
     }
   }
-  return {hub,present,back,keys,checkpoint,resolve,change,refresh,forfeit:match=>book.forfeitClassic(run,match),
+  return {hub,present,back,keys,interlude,checkpoint,resolve,change,refresh,forfeit:match=>book.forfeitClassic(run,match),
     confirmFlock:flock.confirm,get mode(){return mode;}};
 }

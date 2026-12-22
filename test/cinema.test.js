@@ -10,6 +10,7 @@ import {storyArchive,endingArchive} from '../src/featherpedia.js';
 import {Journal,missions,pages} from '../src/progress.js';
 import {classic,scenes} from '../src/episodes.js';
 import {direction,tableaux} from '../src/audio/cues.js';
+import {phaseScene} from '../src/story/dialogue.js';
 
 const store=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const data=new Journal(store()).data;
@@ -42,6 +43,24 @@ function canvas(){
   }
   return {ctx,frame};
 }
+test('dynamic phase scenes animate the mission lead, relay and last wing in the campaign player',()=>{
+  const {ctx,frame}=canvas();
+  for(const [index,m] of missions.entries())for(let phase=1;phase<m.phases.length;phase++){
+    const hero=index===39?'mockingbird':m.choices[0];
+    const scene=phaseScene(m,phase,hero,'music-city.mp3');
+    const special=index===39&&[2,4].includes(phase);
+    assert.equal(scene.lines.length,special?phase===2?6:8:2);
+    const film=new Film({mode:'story',part:'phase',hero,index,scene},ctx);
+    assert.equal(film.current.song,special?'music-null-rock.mp3':'music-city.mp3');
+    if(!special)assert.equal(film.player.lines[0].bird,hero.toUpperCase());
+    if(special&&phase===4)assert.equal(film.player.lines[6].speaker,'Charles');
+    for(const line of scene.lines){
+      assert.equal(film.player.lines[film.index].shot,line.shot);
+      film.tick(.25);frame(film);film.next();
+    }
+    assert.ok(film.ended);
+  }
+});
 test('all 81 Story scripts retain their original camera and actor cues for every legal lead',()=>{
   const {ctx,frame}=canvas(),seen=new Set(),films=new Set();
   for(const r of stories.filter(e=>scenes[e.id]))for(const hero of r.choices){

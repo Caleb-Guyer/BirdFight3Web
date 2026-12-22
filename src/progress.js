@@ -1,4 +1,5 @@
 import {recordFighters} from './fighter-records.js';
+import {missionSkin} from './story/wardrobe.js';
 import {story,classic,rush,swift,heavy,scenes,prologue,epilogue} from './episodes.js';
 import {classicIndex,needsAudition,auditionOrder,bankCollectibles,bonusRewards,continuePrice} from './classic.js';
 import {isJourney,journeys,routePages,newRoutes,validRoutes,beginRoute,resolveRoute,turnRoute} from './adventure.js';
@@ -46,7 +47,7 @@ export function pages(run){
     return end.beats.map((text,i)=>({title:end.title,art:'end-'+run.hero+'-'+i,
       text:i===end.beats.length-1?text+'\n\n'+end.choice:text,song:end.song}));
   }
-  const scene=scenes[part==='after'?'s81_beyond_the_map':part==='pre'?e.preSceneId:e.postSceneId];
+  const scene=run.scene??scenes[part==='after'?'s81_beyond_the_map':part==='pre'?e.preSceneId:e.postSceneId];
   let song=scene.musicCue;
   return scene.lines.flatMap((l,i)=>{
     if(l.when && l.when!==run.hero)return [];
@@ -97,6 +98,7 @@ function verify(d){
       if(r.blossoms!==undefined&&(mode!=='classic'||r.hero!=='hummingbird'||!bounded(r.blossoms,127)))return false;
       const e=encounter(r);
       if(mode==='story'&&(!e.choices.includes(r.hero)||r.index>s.cleared.length||r.phase>=e.phases.length))return false;
+      if(mode==='story'&&r.skin!=null&&missionSkin(d,r)!==r.skin)return false;
       const parts=mode==='story'?['opening','pre','fight','post','escape','epilogue','credits','after']:
         mode==='classic'?['fight','continue','ending']:['fight'];
       if(!parts.includes(r.part))return false;
@@ -275,7 +277,7 @@ export class Journal{
       changed=recordFighters(this.data.vault,match)||changed;
       if(match.humanWin??(match.winner===0||!match.solo&&match.mode==='local')){
         const winner=match.birds[match.winner],stage=match.arena.data.base;
-        if(!match.escape&&!match.duel&&!match.job){
+        if(!match.escape&&!match.job){
           const hp=winner.stocks&&winner.hp?winner.hp-winner.percent:0;
           if(hp>0&&hp<20)add(9,1);
           const id={city:12,skycliffs:15,'vibrant-jungle':17}[stage];
@@ -337,6 +339,15 @@ export class Journal{
     if(!r||finished(r))return false;
     r.part='lost';this.save();return true;
   }
+  resetStory(){
+    const {level,won}=this.data.story;
+    this.data.story={...fresh().story,level};
+    if(this.data.vault.developer){
+      this.data.story.won=won;
+      grantCampaigns(this.data);
+    }
+    this.save();
+  }
   start(mode,index,hero,level='normal'){
     if(mode!=='story'&&!this.data.vault.birds.includes(hero))throw Error('Locked fighter');
     const r={mode,index,hero,level,phase:0,echo:0,line:0,elapsed:0,score:0,deaths:0,continues:0,bonus:0,intensity:5,
@@ -344,6 +355,8 @@ export class Journal{
     const key=address(r),bucket=this.data[mode];
     if(mode==='story'){
       if(index>bucket.cleared.length||!missions[index].choices.includes(hero))throw Error('Locked mission');
+      if(r.part==='opening'&&bucket.seen.includes('opening'))r.part='pre';
+      r.skin=null;
       bucket.level=level;
     }
     bucket.runs[key]=r;bucket.last=key;this.save();return r;

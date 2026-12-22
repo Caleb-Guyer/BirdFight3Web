@@ -109,9 +109,9 @@ function unstick(g,b,o,dx,dy){
   if(!--s.escape)s.best=d;
   return s.escapeDir|(b.floor?0:AIM_DOWN);
 }
-function objective(g,b,point){
+export function objective(g,b,point){
   const dx=point.x-b.x,dy=point.y-b.y;
-  if(abs(dx)<=95&&abs(dy)<=185)return;
+  if(abs(dx)<=95&&abs(dy+40*bodyScale(b)-110)<=185)return;
   const dir=abs(dx)>32?steer(dx):0;
   const edge=b.floor&&(dx>0?b.floor.right-b.x:b.x-b.floor.left)<145;
   const stuck=abs(dx)>180&&abs(b.vx)<.45&&(g.ticks+b.id*17)%42===0;

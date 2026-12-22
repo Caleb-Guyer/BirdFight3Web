@@ -64,7 +64,7 @@ export function shellDamage(g,b,amount){
 
 // The lower void triggers a return flight. Side and top blast zones still KO.
 export function voidReturn(g,b){
-  if(!b.nullRock||!g.arena.island)return false;
+  if(!(b.nullRock||b.nullRoc)||!g.arena.island)return false;
   const actor=world(g).players[b.id];
   if(!actor.nullRockVoidRecoveryTimer){
     if(b.y<=g.arena.mainland(b.x).y+260)return false;

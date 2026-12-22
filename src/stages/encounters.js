@@ -2,6 +2,10 @@ import {clips} from '../audio/desktop.js';
 // A few Classic encounters alter the selected stage before fighters spawn.
 // Always leave the shared stage catalog intact for the next match.
 export function encounterLayout(stage,style){
+  if(style==='story-coalition')return {...stage,vents:[],surfaces:[
+    [180,2290,5640,112],...[420,1640,2860,4080].map(x=>[x,1975,920,46]),
+    [1030,1650,1080,48],[2460,1570,1080,48],[3890,1650,1080,48],[2410,1250,1180,52]
+  ]};
   if(style==='still-king-boss')return {...stage,
     surfaces:[[900,2060,4200,112],[420,2225,520,64],[5060,2225,520,64],
       [1250,1700,650,48],[2130,1430,620,46],[3250,1430,620,46],[4100,1700,650,48]],

@@ -27,6 +27,7 @@ import { birds } from './catalog.js';
 import { Journal } from './progress.js';
 import { setupVault } from './vault.js';
 import { byKey,look,imageFor } from './rewards.js';
+import {missionSkin} from './story/wardrobe.js';
 
 const $ = id=>document.getElementById(id);
 let disk;
@@ -143,6 +144,20 @@ function frame(now) {
     if(!game.training&&!game.online&&!frozen&&game.ticks%90===0&&game.winner===null)book.flush(game);
     for(const event of game.events)renderer.effect(event);
     effects.play(game.sounds);
+    if(game.phaseBeat){
+      const match=game;
+      match.phaseBeat=null;
+      state='solo';clearInput();effects.stop();
+      $('tools').hidden=$('touch').hidden=true;
+      solo.interlude(match,()=>{
+        if(game!==match)return;
+        sceneSong=null;
+        if(match.finalCore&&match.phase===4)renderer.reset();
+        $('battle').setAttribute('aria-label',match.plan.title+' — '+match.goal);
+        play();
+      });
+      return;
+    }
     if(game.online){
       const current=game;
       online.afterStep(game);
@@ -227,7 +242,7 @@ function panel(next) {
   if(game.online){
     // Only verified, completed rounds count. The network series is ephemeral.
     if(over&&book.collect(game,true))book.save();
-  }else if(!over||game.duel)book.flush(game);
+  }else if(!over)book.flush(game);
   else if(!game.solo)book.versus(game);
   $('resume').textContent=over?'Rematch':'Resume';
   $('menu').textContent='Main menu';
@@ -546,11 +561,11 @@ const solo=setupSolo({
   cancelLaunch(){generation++;},
   async launch(run){
     const id=++generation;
-    const next=new SoloMatch(run,Math.floor(Math.random()*4294967296),look(book.data,run.hero)?.key);
+    const selected=run.mode==='story'?missionSkin(book.data,run):look(book.data,run.hero)?.key;
+    const next=new SoloMatch(run,Math.floor(Math.random()*4294967296),selected);
     const outfits=next.birds.map(b=>{
       const key=next.keys[b.id];
-      const skin=b.reflection?next.e.enemies[0].skinKey:b.skinKey;
-      const s=b.id||next.flockRun||next.daily?byKey.get(skin):look(book.data,key);
+      const s=byKey.get(b.id||next.flockRun||next.daily?b.skinKey:selected);
       return s?.bird===key?s:null;
     });
     const fetchArt=async file=>{

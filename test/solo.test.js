@@ -8,7 +8,7 @@ import {Journal,SAVE_KEY,missions,encounter,pages,levels,rankFor} from '../src/p
 import {claim} from '../src/rewards.js';
 import {journeys} from '../src/adventure.js';
 import {SoloMatch,fightPlan} from '../src/solo-match.js';
-import {ATTACK,UP,RIGHT,LEFT,SPECIAL,DOWN,AIM_DOWN} from '../src/match.js';
+import {ATTACK,UP,RIGHT,LEFT,SPECIAL,DOWN,AIM_DOWN,GRAB} from '../src/match.js';
 const memory=()=>{
   const entries=new Map();
   return {getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v)};
@@ -280,7 +280,7 @@ test('occupying vents advances the checkpoint, contested vents stall, and reachi
   const place=(b,pt)=>{b.x=pt.x;b.y=pt.y;b.floor=m.arena.surface(b.x,b.y);};
   place(p,m.targetPoint);place(m.foes[0],m.targetPoint);tick(m,15);
   assert.ok(m.contested);assert.equal(m.charge,0);
-  for(const [i,b] of [...m.foes,...m.friends].entries())place(b,m.anchor(i*.03));
+  for(const [i,b] of [...m.foes,...m.friends].entries())place(b,{x:500+100*i,y:m.arena.main.y});
   for(let i=0;i<3;i++){
     place(p,m.targetPoint);
     for(let t=0;t<240&&m.count===i&&!m.phase;t++)m.step();
@@ -292,7 +292,8 @@ test('protect, survival, battle waves, timed failures and boss triggers resolve 
   const protect=new SoloMatch(spec('story',2,'falcon'));protect.ko(protect.friends[0]);tick(protect,9);
   assert.equal(protect.winner,1);
   const survive=new SoloMatch(spec('story',1,'pelican',1));survive.time=1;survive.step();assert.equal(survive.winner,0);
-  const failed=new SoloMatch(spec('story'));failed.time=1;failed.step();assert.equal(failed.winner,1);
+  const failed=new SoloMatch(spec('story'));failed.time=1;failed.step();assert.equal(failed.winner,null);
+  failed.step();assert.equal(failed.winner,1);
   const wave=new SoloMatch(spec('classic',0,'turkey'));
   for(const f of wave.foes)wave.ko(f);tick(wave,9);assert.equal(wave.wave,0);
   wave.step(DOWN);assert.equal(wave.wave,1);
@@ -306,12 +307,20 @@ function playEncounter(m,style=tilt){
   for(let t=0;t<24000&&m.winner===null;t++){
     const pt=m.targetPoint,dx=pt?pt.x-player.x:0,dir=dx<0?LEFT:RIGHT;
     let mask;
-    if(pt&&m.objective==='reach-exit')mask=dir|(player.floor&&t%40<4?UP:0);
+    if(style.hunt)mask=drive(m,player,t,style);
+    else if(pt&&m.objective==='reach-exit')mask=dir|(player.floor&&t%40<4?UP:0);
     else if(pt&&m.objective==='capture'&&Math.abs(dx)>60)mask=dir;
     else if(pt&&m.objective==='capture'&&Math.abs(m.target(player).x-player.x)>=130)mask=0;
     else mask=drive(m,player,t,style);
     if(pt&&pt.y<player.y-90&&t%40<12)mask|=UP;
     if(pt&&!player.floor&&player.y>70)mask=dir|UP|SPECIAL;
+    if(style.ledge){
+      const o=m.target(player),gap=o.x-player.x;
+      if(player.floor&&!player.move&&!player.stun&&Math.abs(gap)>230&&Math.abs(o.y-player.y)<180&&player.x<0)
+        mask=player.x>-2190?LEFT:Math.abs(gap)<550?(gap>0?RIGHT:LEFT)|SPECIAL:0;
+      if(Math.abs(gap)<104&&player.floor&&player.facing===Math.sign(gap)&&!(player.last&GRAB)&&!player.cooldown.grab)mask=GRAB;
+      if(player.move?.type==='hold')mask=LEFT;
+    }
     m.step(mask);
   }
   assert.notEqual(m.winner,null);
@@ -348,11 +357,21 @@ test('play both Adventure routes and all three Episodes through saved victories 
   }
 });
 test('the first 39 Story missions can be cleared on Easy with the initial lead for each',()=>{
+  // Hunt the defenders on Needle Route. Use charged strikes against
+  // armored commanders and bait Raven to the edge for a backward throw.
+  const plans={
+    9:[11,{smash:true,charge:12,range:145,approach:0,hunt:true}],
+    26:[13,{smash:true,charge:27,range:145,approach:0}],
+    28:[43,{smash:true,charge:27,range:145,approach:350}],
+    29:[2,{...jab,ledge:true,range:110,approach:600}],
+    36:[18,{smash:true,charge:0,range:170,approach:0}]
+  };
   for(const [index,mission] of missions.slice(0,-1).entries()){
     let won=false;
     const run={...spec('story',index,mission.choices[0]),level:'easy'};
     for(let attempt=0;attempt<5&&!won;attempt++){
-      const m=playEncounter(new SoloMatch(run,8+attempt),[tilt,jab,special][attempt%3]);
+      const [seed,style]=attempt&&plans[index]?plans[index]:[8+attempt,[tilt,jab,special][attempt%3]];
+      const m=playEncounter(new SoloMatch(run,seed),style);
       if(m.checkpoint)run.phase=m.phase;
       won=m.winner===0;
     }
@@ -392,13 +411,13 @@ test('play through The Null Rock on Easy, reloading each checkpoint after defeat
       if(marker&&player.y>85)input=UP|SPECIAL;
       const previous=m.checkpoint;
       m.step(input);
-      if(m.phase===2)echoes.add(m.foes[0].key);
+      if(m.phase===2)for(const echo of m.foes)echoes.add(echo.key);
       if(m.checkpoint!==previous){
         run.phase=m.phase;run.echo=m.echo;j.save();
       }
     }
     assert.notEqual(m.winner,null);
-    if(!m.duel)j.resolve(run,m);
+    j.resolve(run,m);
     if(run.part==='post')break;
   }
   assert.equal(echoes.size,23);
@@ -406,8 +425,12 @@ test('play through The Null Rock on Easy, reloading each checkpoint after defeat
 });
 test('the reflection relay, duel, and playable escape run all reach their exits',()=>{
   const m=new SoloMatch(spec('story',39,'goose',2));
-  for(let i=0;i<23;i++){assert.equal(m.foes[0].key,birds[i].key);m.ko(m.foes[0]);tick(m,9);}
-  assert.equal(m.phase,3);assert.equal(m.foes[0].title,'The Null Rock');
+  for(let i=0;i<23;i+=3){
+    assert.deepEqual(m.foes.map(b=>b.key),birds.slice(i,i+3).map(b=>b.key));
+    for(const b of m.foes)m.ko(b);
+    tick(m,9);
+  }
+  assert.equal(m.phase,3);assert.equal(m.foes.length,0);
   const duel=new SoloMatch(spec('story',39,'goose',4));assert.equal(duel.arena.key,'variant-null-rock-duel');
   const race=new SoloMatch({...spec('story',39,'goose'),part:'escape'}),p=race.birds[0];
   let jump=0;

@@ -1,6 +1,6 @@
 import {Film} from './film.js';
 import {fighterImages} from '../art/images.js';
-import {look} from '../rewards.js';
+import {look,byKey} from '../rewards.js';
 import {profileFor} from '../specials/support.js';
 import {element as el} from '../workshop.js';
 
@@ -117,7 +117,8 @@ export function showCinema(run,data,{music,effects,checkpoint,finish,exit,choice
   function start(){
     // The desktop ending gallery uses the base narrator. A live route
     // keeps the fighter's costume.
-    const skin=run.replay&&run.part==='ending'?null:look(data,run.hero);
+    const skin=run.replay&&run.part==='ending'?null:
+      run.mode==='story'&&!run.replay?byKey.get(run.skin):look(data,run.hero);
     film=new Film(run,ctx,{skin:skin?.key,effects,finish:()=>leave(finish)});
     film.onLine=showLine;
     const outfits=film.credits?[{key:'PREMIUM_PIGEON'},{key:'STOCK_PHOTO_TURKEY'},{key:'STOCK_PHOTO_EAGLE'}]:[skin];
