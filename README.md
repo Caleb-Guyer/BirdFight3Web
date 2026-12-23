@@ -104,13 +104,20 @@ The first clear unlocks Ashen Sovereign Phoenix and awards 650 bonus Bird Coins.
 
 ### Daily Challenge
 
-Choose **Daily** or open **Shop → Challenges → Daily Challenge**. Select an unlocked bird and skin, then tap a round to preview its stage, opponents, rules and power-ups. Each local calendar date and fighter has a fixed seed and codename. The desktop rotation draws from your unlocked birds and main stages. The web game saves those pools when the run starts so later unlocks cannot reroll an unfinished route.
+Choose **Daily** or open **Shop → Challenges → Daily Challenge**. Pick an unlocked bird and skin, then tap a round for the teams, starting HP, CPU levels, time limit, rules and coin reward. Each date and fighter has a fixed seed and codename. The game saves your unlocked roster and main stages when you start so later unlocks cannot change a run.
 
-Clear five stamina fights with three lives total. A loss costs one life and retries the same encounter. A surviving ally can still win for the team. If time runs out, a crow swarm starts sudden death. Pause and choose **Save & exit daily** to return later that day at the start of the current encounter. Starting over keeps your best progress and earned rewards.
+Clear five stamina fights with three lives total. You start each fight with 112 HP. A surviving ally can win after you fall. A timeout starts sudden death with a crow swarm. Losing or confirming **Forfeit round** costs one life. A retry repeats the same encounter, including the randomized platforms in Forest, Cave and Vibrant Jungle. Choose **Save & exit daily** to return to the start of the current round later that day.
 
-Each victory pays 100 Bird Coins plus 10 per fighter. The first full clear each day adds **180 Bird Coins** once across all birds. The first clear ever also unlocks **Daily Dynasty**. Claim it in Achievements for Mint Penguin or 300 coins if you already own that skin. Route Pioneer remains a separate Classic achievement.
+The rotation draws from 14 encounters, 11 twists and six rule sets. Regular opponents and allies use CPU level 5. Named bosses use level 4 with adjusted HP, attack and speed. Storm Crown’s two escorts use level 1. Enemy Ultimates are disabled when you play as Roadrunner, Penguin, Shoebill or Titmouse.
 
-The game keeps one daily checkpoint, each date’s highest round cleared and bird, and which bird claimed the bonus. The route and bonus refresh at local midnight. A fight already underway resolves for its original date. The next time you open the daily menu, it shows the new day.
+- **Turbo Brawl** adds 12% speed and 10% attack power. **Titan Rumble** increases size by 35% and grants at least 40% extra attack power.
+- **Rage Frenzy** gives at least 60% extra attack power. **Overcharge Brawl** boosts attack power by 35% and shortens normal attack cooldowns. Picking up Overcharge resets your special once.
+- **Crow Carnival** starts with six attacking crows. **Crow Surge** sends two or three pairs from the edges every 361 simulation ticks, counting the intro.
+- Either team can take supplies. Every 480 ticks there’s an 80% chance of another drop. City can drop Neon, Skycliffs can drop Thermal and Vibrant Jungle can drop Vine. Health restores up to 40 HP with a healing cap of 100.
+
+Your daily score is the number of rounds cleared. Ties keep the first bird to reach that score. Each win pays **100 Bird Coins plus 10 per fighter**. The first full clear each day adds **180 Bird Coins** once across all birds. The first clear ever also unlocks **Daily Dynasty**. Claim it in Achievements for Mint Penguin or 300 coins if you already own that skin.
+
+The game keeps one daily checkpoint, each date’s best score and bird, and which bird claimed the bonus. Starting over preserves your best and earned rewards. The route and bonus refresh at local midnight. A fight in progress still counts toward its original date.
 
 ### Saving and resuming
 

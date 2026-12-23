@@ -28,7 +28,7 @@ function platform(a,surface,index){
 }
 
 export class ArenaStage extends Stage{
-  constructor(a,seed){
+  constructor(a,map){
     super();
     this.arena=a;this.origin=a.origin;
     this.selectedMap=token(a.data.base);
@@ -72,7 +72,6 @@ export class ArenaStage extends Stage{
     this.classicClosedHeartbloomPetal=null;this.classicDawnBells=[];
     this.seconds=0;this.renderRandom=new JavaRandom();
     this.cityStars=[];
-    const map=new JavaRandom(BigInt(seed>>>0)^0x4a9e3a706e2dn);
     if(this.selectedMap==='CITY'){
       for(let i=0;i<250;i++)this.cityStars.push([map.nextDouble()*6000,map.nextDouble()*2200]);
       const names=['CLUB','BAR','HOTEL','EAT','LIVE','24/7','OPEN','PIZZA','DIVE','LOUNGE'];
@@ -145,7 +144,7 @@ export class ArenaStage extends Stage{
     if(g.escape)return;
     if(g!==this.match){
       this.match=g;this.configure(g);
-      // Flock uses the encounter's simulation stream for wind and vines.
+      // Daily and Flock Run use the encounter's simulation stream for wind and vines.
       this.rng=g.simRandom??new JavaRandom(g.seed);
     }
     this.simTick=g.ticks+(this.tickOffset||0);
@@ -161,7 +160,7 @@ export class ArenaStage extends Stage{
       this.isAI[b.id]=!!this.fx.getCpuLevel(b.id);
       if(b.wind)b.wind--;
       if(b.haste)b.haste--;
-      if(!g.rules&&!g.daily&&!g.classic&&!g.journey&&!g.rush&&!g.standardItems&&b.buffs?.Vine)b.buffs.Vine--;
+      if(!g.rules&&!g.classic&&!g.journey&&!g.rush&&!g.standardItems&&b.buffs?.Vine)b.buffs.Vine--;
       if(b.shock)b.shock--;
       if(b.nectarSpeed&&!--b.nectarSpeed)b.nectarBoost=1;
       if(b.nectarHover)b.nectarHover--;
@@ -182,7 +181,7 @@ export class ArenaStage extends Stage{
     if(this.enabled&&a.key==='main-glasswind-causeway')a.gust=this.glasswindGustDirection()*
       (this.isGlasswindGustActive()?2:this.isGlasswindGustWarning()?1:0);
     if(this.enabled&&this.selectedMap==='CARRION_EXCHANGE'&&a.key!=='variant-reclamation-core')
-      a.magnet=Stage.carrionMagnetActiveAtTick(g.ticks)?2:g.ticks%360>=230&&g.ticks%360<290?1:0;
+      a.magnet=Stage.carrionMagnetActiveAtTick(this.simTick)?2:this.simTick%360>=230&&this.simTick%360<290?1:0;
     if(this.frostbiteSnowbanks.length)for(const v of this.players){
       const b=v.web,m=b.move;
       if(!v.health||m?.type!=='attack'||m.t!==m.startup)continue;
@@ -290,6 +289,10 @@ export class ArenaStage extends Stage{
     const canvas=new StageCanvas(ctx,light,this.bounds);
     canvas.save();canvas.translate(x,y);this.drawStageCaptureBackdrop(canvas);canvas.restore();
     this.paint(canvas,ambient);
+    // Daily twists can place nectar on maps without jungle scenery.
+    if(g.daily&&this.selectedMap!=='VIBRANT_JUNGLE'){
+      for(const node of this.nectarNodes)this.drawJungleNectar(canvas,node,this.seconds,ambient,false);
+    }
     // The two reskinned Ashfall arenas share the base map's geyser
     // simulation but replace its entire background. Keep the tell visible.
     if(this.enabled&&['FROZEN_CALDERA','OBSIDIAN_FOUNDRY'].includes(this.activeArenaGeometryVariant))

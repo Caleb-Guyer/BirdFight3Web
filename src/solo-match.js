@@ -22,7 +22,7 @@ import { challengeNames } from './challenges.js';
 import { combatSeed, applyFlockPerks } from './flock.js';
 import {JavaRandom} from './java-random.js';
 import { roundSeed, ruleLabel } from './daily.js';
-import { dailyFighter, prepareDaily, prepareTwist, tickTwist } from './daily-match.js';
+import { dailyFighter, prepareTwist, tickTwist } from './daily-match.js';
 import { applyBuffs } from './powerups.js';
 import { RouteBattle } from './classic/runtime.js';
 import {applyDamage,healthArena,recoverFromExit,tryRebirth} from './health.js';
@@ -76,7 +76,7 @@ export function fightPlan(run){
   const allies=e.finale==='united'?e.allies.filter(b=>b.type!==run.hero).slice(0,20):e.allies||[];
   const teams=encounterRoster(e);
   const waves=run.mode==='classic'?teams.map(team=>team.slice(0,3)):teams;
-  const style=e.rushIndex!==undefined?'flock-guardian':
+  const style=e.rushIndex!==undefined?'flock-guardian':run.mode==='daily'?'daily':
     isJourney(run.mode)&&stage==='main-beacon-crown'&&e.finale!=='united'?'adventure-crown':undefined;
   return {title:e.title||e.name,goal,hero:run.hero,stage,song,waves,allies,style};
 }
@@ -88,11 +88,11 @@ export class SoloMatch extends Match {
     const plan=fightPlan(run),e=encounter(run);
     const flockRun=run.mode==='flock',daily=run.mode==='daily';
     const battleSeed=flockRun?combatSeed(run):daily?roundSeed(run):seed;
-    const visualSeed=flockRun?Number(BigInt.asUintN(32,battleSeed)):battleSeed;
-    super(run.level,visualSeed,[plan.hero],plan.stage,run.mode==='classic'?e.style:plan.style);
-    if(flockRun)this.simRandom=new JavaRandom(battleSeed);
-    this.daily=daily;this.trial=run.mode==='trial'?run:null;
-    this.standardItems=flockRun||!!this.trial;
+    const arenaSeed=flockRun||daily?Number(BigInt.asUintN(48,battleSeed)):battleSeed;
+    super(run.level,arenaSeed,[plan.hero],plan.stage,run.mode==='classic'?e.style:plan.style);
+    if(flockRun||daily)this.simRandom=new JavaRandom(battleSeed);
+    this.daily=daily?run:null;this.trial=run.mode==='trial'?run:null;
+    this.standardItems=flockRun||daily||!!this.trial;
     this.solo=true;this.run={...run};this.plan=plan;this.e=e;
     this.classic=run.mode==='classic'?classicRules(run):null;
     this.journey=isJourney(run.mode);
@@ -110,9 +110,9 @@ export class SoloMatch extends Match {
     this.birds=[];this.forts=[];this.stats=[];
     const user=this.add({type:plan.hero},0,0);
     const allies=()=>plan.allies.map((f,i)=>this.add(f,0,i+1));
-    if(this.journey||this.rush||flockRun)this.friends=allies();
+    if(this.journey||this.rush||flockRun||daily)this.friends=allies();
     this.waves=plan.waves.map((team,k)=>team.map((f,i)=>this.add(f,1,i,k)));
-    if(!this.journey&&!this.rush&&!flockRun)this.friends=allies();
+    if(!this.journey&&!this.rush&&!flockRun&&!daily)this.friends=allies();
     this.keys=this.birds.map(b=>b.key);
     if(this.escape){this.buildCave();return;}
     if(isRock(user.key,flockRun||daily?user.skinKey:skin)){
@@ -126,13 +126,13 @@ export class SoloMatch extends Match {
       if(this.job[2]==='defend')this.positionRaiders();
     }
     if(this.rush||this.rushIndex!==undefined){this.bossRush=new BossRushBattle(this);return;}
-    if(flockRun){
+    if(flockRun||daily){
       prepareEncounter(this);
-      this.addToKillFeed('FLOCK RUN TWIST: '+ruleLabel(e.twist));
+      this.addToKillFeed((daily?'DAILY TWIST: ':'FLOCK RUN TWIST: ')+ruleLabel(e.twist));
+      if(daily&&e.mutator!=='none')this.addToKillFeed('CLASSIC MUTATOR: '+this.mutator);
       return;
     }
     if(this.trial){prepareTrial(this);return;}
-    if(daily){prepareDaily(this);return;}
     if(this.classic){
       this.mutator=ruleLabel(e.mutator);
       for(const b of this.birds){
@@ -170,7 +170,7 @@ export class SoloMatch extends Match {
       }
     }
     else if(this.trial)tuneTrial(this,b,f);
-    else if(this.daily)dailyFighter(b,f,this.run,e.cpuLevel);
+    else if(this.daily)dailyFighter(this,b,f);
     else{
       b.profile.dealt*=force;
       b.profile.speed*=(f.speed||f.speedMult||1)*(e.mutator==='turbo-brawl'?1.12:1);
@@ -246,7 +246,7 @@ export class SoloMatch extends Match {
     if(o===this.ghost||b.side===o.side)return;
     if(b.rage)damage*=1.35;
     if(b.sizeTime&&b.size>1){damage*=1.18;force*=1.2;}
-    if(b.hp&&!this.daily&&!this.rush&&!this.standardItems&&this.e.mutator==='rage-frenzy')damage*=1+.38*b.percent/b.hp;
+    if(b.hp&&!this.rush&&!this.standardItems&&this.e.mutator==='rage-frenzy')damage*=1+.38*b.percent/b.hp;
     const before=o.percent;
     const boss=o.staminaBoss&&this.route?.players[o.id];
     if(boss)damage*=this.route.classicStaminaBossIncomingDamageScale(boss);
@@ -391,7 +391,8 @@ export class SoloMatch extends Match {
     this.arena.tick(this);
     this.adventure?.before();
     if(!this.flockRun)this.bossRush?.before();
-    if(this.daily||this.classic)tickTwist(this);
+    if(this.daily&&this.time<=0&&!this.overtime)startSwarm(this);
+    if(this.classic)tickTwist(this);
     effects(this);
     const hero=this.birds[0];
     this.campaign?.before();
@@ -451,7 +452,7 @@ export class SoloMatch extends Match {
       this.ko(hero);
       if(!hero.stocks){this.finish(false,'Out of stamina');return;}
     }
-    if(!this.campaign&&!this.adventure&&!this.bossRush&&!this.route&&!this.daily&&!this.standardItems&&!this.smashTie)this.challenge();
+    if(!this.campaign&&!this.adventure&&!this.bossRush&&!this.route&&!this.standardItems&&!this.smashTie)this.challenge();
     for(const b of live)if((b.hp&&b.percent>=b.hp)||!b.classicTarget&&this.arena.outside(b))this.ko(b);
     if(this.campaign){this.campaign.tick();return;}
     if(this.e.style==='brood-recruitment')

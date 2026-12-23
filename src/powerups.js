@@ -13,7 +13,7 @@ export function applyBuffs(game,b){
   const power=Math.max(t.Rage?t.power??2:1,m==='Rage Frenzy'?1.6:1,titan?1.4:1,
     m==='Overcharge Brawl'||rapid&&!game.journey&&!game.rush&&!game.standardItems?1.35:1,neon?1.3:1);
   const turbo=m==='Turbo Brawl'&&!game.classic&&!game.rush&&!game.standardItems;
-  const speed=(neon?2.4:t.Speed?t.haste??1.7:1)*(turbo?(game.daily?1.12:1.14):1);
+  const speed=(neon?2.4:t.Speed?t.haste??1.7:1)*(turbo?1.14:1);
   b.speedBoost=speed;
   const old=b.size,shrink=game.standardItems?.6:.65;
   b.size=b.nullRock?b.rockSize:(b.baseSize||1)*(t.Shrink?shrink:titan?1.35:1);
@@ -22,7 +22,7 @@ export function applyBuffs(game,b){
   // Desktop Overcharge uses the shortened normal in combat.js. Specials keep
   // their own cooldown rate, and Shrink already affects damage through size.
   b.profile={...base,speed:base.speed*speed,rate:base.rate*(rapid&&!game.standardItems?2:1),
-    dealt:base.dealt*(t.Shrink&&!game.standardItems?.65:power)*(turbo?(game.daily?1.10:1.12):1)};
+    dealt:base.dealt*(t.Shrink&&!game.standardItems?.65:power)*(turbo?1.12:1)};
 }
 const pickupText={
   Health:'grabbed HEALTH! +40 HP',Speed:'got SPEED BOOST!',Rage:'is ENRAGED!',Shrink:'SHRANK + WEAKENED enemies!',

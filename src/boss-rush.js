@@ -1,7 +1,6 @@
 import {ruleLabel} from './daily.js';
-import {world} from './specials/world.js';
-import {CrowMinion} from './specials/desktop.js';
-import {alive,prepareEncounter,collectSupplies,flockHit,boost,rally,spawnSupport,swarm} from './solo-support.js';
+import {blocksEnemyUltimate} from './daily-match.js';
+import {alive,prepareEncounter,collectSupplies,flockHit,boost,rally,spawnSupport,swarm,crowSurge} from './solo-support.js';
 
 // The roster in episodes.js holds the raw ClassicFighter values. The desktop
 // applies boss easing only to named bosses, then scales each role separately.
@@ -20,7 +19,6 @@ const scales={
   'Boss: Null Roc':[1.55,1.08,1.00],
   'EX Boss: Void Sovereign':[1.34,1.12,1.08]
 };
-const noEnemyUltimate=['roadrunner','penguin','shoebill','titmouse'];
 export const rushCpu=(e,f)=>Math.max(1,(f.cpuLevel||e.cpuLevel)-(f.title.includes('Boss:')?3:0));
 export function tuneRush(g,b,f){
   const [size,power,speed]=scales[f.title]??[1,1,1];
@@ -33,7 +31,7 @@ export function tuneRush(g,b,f){
     b.profile.dealt*=1.10;b.profile.speed*=1.12;
   }
   if(b.id)b.cpu=rushCpu(g.e,f);
-  b.noUlt=!!b.side&&!g.flockRun&&noEnemyUltimate.includes(g.run.hero);
+  b.noUlt=!!b.side&&!g.flockRun&&blocksEnemyUltimate(g.run.hero);
   b.tag=b.id?b.title:'P1';
 }
 
@@ -137,23 +135,6 @@ const phases=[
       drops:[[1600,1480,'Health'],[2400,1360,'Speed'],[3000,1200,'Rage'],[3600,1360,'Overcharge'],[4400,1480,'Titan']]}
   ]
 ];
-
-function crowSurge(g){
-  const w=world(g);
-  w.run(()=>{
-    const pairs=2+Math.floor(g.random()*2);
-    for(let i=0;i<pairs;i++){
-      const y=220+g.random()*2100;
-      for(const side of [-1,1]){
-        const crow=new CrowMinion(side<0?-120:6120,y,null);
-        crow.vx=-side*(4.5+g.random()*2);crow.vy=(g.random()-.5)*3.5;
-        w.crowMinions.push(crow);
-      }
-    }
-  });
-  g.addToKillFeed('MUTATOR: Crow surge wave!');
-  g.arena.stage.shakeIntensity=Math.max(g.arena.stage.shakeIntensity,12);
-}
 
 export class BossRushBattle{
   constructor(g){

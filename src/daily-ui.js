@@ -1,13 +1,15 @@
 import {birds} from './catalog.js';
 import {imageFor,byKey} from './rewards.js';
 import {clock} from './progress.js';
-import {localDay,createDaily,dailyPlan,ruleLabel,firstClear,dailyRounds,dailyLives} from './daily.js';
+import {localDay,createDaily,dailyPlan,ruleLabel,dailyWinCoins,firstClear,dailyRounds,dailyLives} from './daily.js';
+import {dailyStats,blocksEnemyUltimate} from './daily-match.js';
 
 const $=id=>document.getElementById(id);
 const dateFormat=new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
 const dateText=day=>dateFormat.format(new Date(day));
 const lives=r=>(dailyLives-r.deaths)+(r.deaths===dailyLives-1?' life':' lives');
 const describe=e=>ruleLabel(e.mutator)+'  •  '+ruleLabel(e.twist);
+const reward=e=>dailyWinCoins(e)+' Bird Coins for a win';
 const seedText=plan=>'Seed '+plan.seed;
 
 export function dailyScreens(api,book,ui,{mount,controls,show,change}){
@@ -46,9 +48,16 @@ export function dailyScreens(api,book,ui,{mount,controls,show,change}){
       const info=$('dailyPreview');
       const team=lineup([{type:r.hero,skinKey:r.skin},...e.allies],e.enemies);
       const back=btn('Back to route',()=>info.close(),'smallBtn');
+      const stats=f=>{
+        const {hp,cpu}=dailyStats(e,f);
+        return getBird(f.type).name+' '+Math.ceil(hp)+' HP · CPU '+cpu;
+      };
       info.replaceChildren(label('Round '+(i+1)+'  /  '+getStage(e.stage).name),heading(e.name),team,
-        note(e.briefing),block('goal',describe(e)),note(clock(e.timerFrames)+'  •  '+e.enemies.map(f=>
-          getBird(f.type).name+' '+f.health+' HP').join('  •  ')),back);
+        note(e.briefing),block('goal',describe(e)));
+      if(e.allies.length)info.append(note('Ally  •  '+e.allies.map(stats).join('  •  ')));
+      info.append(note(e.enemies.map(stats).join('  •  ')));
+      if(blocksEnemyUltimate(r.hero))info.append(note('Enemy Ultimates are disabled for this fighter.'));
+      info.append(label(clock(e.timerFrames)+'  •  '+reward(e)),back);
       info.showModal();back.focus();
     },'dailyRow'+(active?' current':'')+(past?' cleared':''));
     row.dataset.dailyRound=i;row.setAttribute('aria-haspopup','dialog');
@@ -94,7 +103,7 @@ export function dailyScreens(api,book,ui,{mount,controls,show,change}){
     const plan=dailyPlan(r);
     const details=block('roundBody',label('Daily Challenge  /  Round '+(r.index+1)+' of '+dailyRounds+'  •  '+lives(r)),
       heading(e.name),note(e.briefing),block('goal',describe(e)),
-      note(clock(e.timerFrames)+'  •  '+(1+e.allies.length)+' vs '+e.enemies.length+'  •  Survive the crow swarm if time runs out.'),
+      note(clock(e.timerFrames)+'  •  '+(1+e.allies.length)+' vs '+e.enemies.length+'  •  '+reward(e)+'. Survive the crow swarm if time runs out.'),
       label(plan.name+'   /   '+seedText(plan)),block('actions',action,btn('Back',back)));
     const page=block('briefing dailyBrief',lead,details);page.dataset.daily=r.day;mount(page,action,true);
   }
@@ -107,12 +116,13 @@ export function dailyScreens(api,book,ui,{mount,controls,show,change}){
   }
   function summary(r){
     const won=r.part==='done',plan=dailyPlan(r);
+    const earned=plan.rounds.slice(0,r.index).reduce((sum,e)=>sum+dailyWinCoins(e),r.payout||0);
     const back=btn('Daily Challenge',()=>change('daily'),'primary','finishSolo');
     const actions=block('actions',back);
     const detail=block('confirmSolo dailyResult',label(plan.name+'  /  '+dateText(r.day)),
       heading(won?'Daily Challenge cleared':'Daily run failed'),
       lineup([{type:r.hero,skinKey:r.skin}]),note(getBird(r.hero).name+'  •  '+r.index+' / '+dailyRounds+' cleared  •  '+clock(r.elapsed)),
-      status(r.day));
+      label(earned+' Bird Coins earned'),status(r.day));
     if(won&&!data.vault.claimed.includes(35)){
       const prize=data.vault.owned.includes('MINT_PENGUIN')?'300 Bird Coins':'Mint Penguin';
       detail.append(note('Daily Dynasty unlocked. Claim '+prize+' in Achievements.'));

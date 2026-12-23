@@ -44,8 +44,8 @@ async function shot(name){
 }
 // Batch player inputs only in this test page. Combat resolves every hit,
 // reward and save through the running game.
-async function selfPlay(walkOff=false){
-  await page.evaluate(async walkOff=>{
+async function selfPlay(passive=false){
+  await page.evaluate(async passive=>{
     const {SoloMatch}=await import('./src/solo-match.js');
     const {drive,daily}=await import('./test/pilot.js');
     const {LEFT}=await import('./src/match.js');
@@ -56,12 +56,12 @@ async function selfPlay(walkOff=false){
       const player=this.birds[0];player.cpu=9;
       let t=frames.get(this)||0;
       for(let i=0;i<15&&this.winner===null;i++){
-        const mask=walkOff?LEFT:player.stocks?drive(this,player,t,daily):0;
+        const mask=passive?LEFT:player.stocks?drive(this,player,t,daily):0;
         step.call(this,mask);t++;
       }
       frames.set(this,t);
     };
-  },walkOff);
+  },passive);
 }
 async function fight(){
   await click('#launchSolo');await page.waitForSelector('#overlay:visible');
@@ -75,15 +75,22 @@ try{
   assert.match(await page.textContent('.dailyTitle'),/Ghost Circuit.*9CDD41EFB392AFA2/);
   assert.equal(await page.locator('.dailyRow').count(),5);
   await click('[data-daily-round="4"]');await shot('preview');
-  assert.match(await page.textContent('#dailyPreview'),/Crown Circuit/);await page.keyboard.press('Escape');
+  const preview=await page.textContent('#dailyPreview');
+  assert.match(preview,/Crown Circuit/);assert.match(preview,/Turkey 198 HP · CPU 4/);
+  assert.match(preview,/140 Bird Coins for a win/);await page.keyboard.press('Escape');
   await page.selectOption('#dailyBird','eagle');assert.doesNotMatch(await page.textContent('.dailyTitle'),/9CDD41EFB392AFA2/);
   await click('#dailySkin');await click('[data-skin=SKY_KING_EAGLE]');await click('#equip');await click('#exitVault');
   await page.waitForSelector('.dailyPortrait img[src*="sky-king-eagle"]');
   await click('#begin');await click('#launchSolo');await page.waitForSelector('#battle:visible');
-  await page.waitForTimeout(2150);await page.keyboard.press('d');await page.keyboard.press('Escape');
+  await page.waitForTimeout(3300);await page.keyboard.press('d');await page.keyboard.press('Escape');
+  await page.waitForSelector('#overlay:visible');await click('#retry');
+  assert.equal(await page.textContent('#retry'),'Confirm forfeit');assert.equal((await disk()).daily.run.deaths,0);
+  await click('#retry');await page.waitForSelector('#launchSolo');
+  assert.equal((await disk()).daily.run.deaths,1);
+  await click('#launchSolo');await page.waitForSelector('#battle:visible');await page.keyboard.press('Escape');
   await page.waitForSelector('#overlay:visible');await click('#menu');
   const saved=(await disk()).daily.run;
-  assert.equal(saved.skin,'SKY_KING_EAGLE');
+  assert.equal(saved.skin,'SKY_KING_EAGLE');assert.equal(saved.deaths,1);
   await reload();await shot('resume');assert.deepEqual((await disk()).daily.run,saved);
   await click('#restartDaily');await click('#keepDaily');assert.deepEqual((await disk()).daily.run,saved);
   await click('#restartDaily');await page.selectOption('#dailyBird','pigeon');await click('#begin');
@@ -98,6 +105,7 @@ try{
     }else await click('#resume');
   }
   await shot('clear');assert.equal((await disk()).coins,850);
+  assert.match(await page.textContent('.dailyResult'),/850 Bird Coins earned/);
   assert.equal((await disk()).daily.days['2026-12-23'].bonusBird,'pigeon');
   await click('#dailyAwards');await shot('award');await click('[data-award="35"] button');
   await click('#exitVault');await reload();
@@ -113,7 +121,7 @@ try{
   await page.setViewportSize({width:320,height:640});await shot('narrow');
   await page.setViewportSize({width:844,height:390});await shot('landscape');
   await page.setViewportSize({width:390,height:844});
-  // Walk off the stage to test all three retries independently of CPU matchups.
+  // Move left without attacking to spend all three lives on the same encounter.
   await fixed('2026-12-20T18:00:00Z');await reload();
   await page.selectOption('#dailyBird','shoebill');await page.tap('#begin');await selfPlay(true);
   for(let loss=1;loss<=3;loss++){

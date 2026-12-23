@@ -115,7 +115,7 @@ function occupied(g,b,o,q,d,toward){
 }
 function pickup(g,b,o,d,ideal){
   // Story supplies are reserved for the hero. These modes contest pickups.
-  if(!g.daily&&!g.classic&&!g.standardItems&&!g.rules)return;
+  if(!g.classic&&!g.standardItems&&!g.rules)return;
   let best,score=Infinity;
   const hp=durability(b);
   for(const item of g.items){

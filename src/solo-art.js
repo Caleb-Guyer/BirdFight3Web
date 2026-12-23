@@ -2,6 +2,7 @@ import {clock} from './progress.js';
 import {objectiveStatus} from './adventure/objectives.js';
 import {boltCount,blossomCount} from './classic.js';
 import {perks} from './flock.js';
+import {ruleLabel} from './daily.js';
 const gold='#ffdf42',mint='#6efcbf',red='#ff624c',ink='#081426',ice='#7acfff';
 function box(c,x,y,w,h,fill){
   c.fillStyle=fill;c.fillRect(x,y,w,h);
@@ -39,7 +40,7 @@ export function soloWorld(c,m,img,cam){
     box(c,f.x-88,f.y-6,176,10,red);
     text(c,'!',f.x,f.y-216,56,gold);
   }
-  if(!m.daily&&!m.classic&&!m.story&&!m.journey&&!m.rush&&!m.standardItems)for(const p of m.items){
+  if(!m.classic&&!m.story&&!m.journey&&!m.rush&&!m.standardItems)for(const p of m.items){
     const col=p.kind==='heal'?mint:p.kind==='speed'?ice:gold;
     oval(c,p.x,p.y-47,36,36,ink);oval(c,p.x,p.y-47,33,33,col,4);
     const glyph={heal:'+',speed:'»',neon:'N',thermal:'↑','vine-grapple':'V',titan:'T',shrink:'S',rage:'!',overcharge:'⚡'};
@@ -164,8 +165,9 @@ export function soloHud(c,w,h,m,touch,cam){
     for(const [i,f] of m.bossRush.gates.entries())
       box(c,x+mw*f-1,base-1,2,bar+2,i+1<m.bossRush.phase?ink:'#ffef9b');
   }
-  if(m.flockRun&&m.run.ranks.some(Boolean)){
-    const active=perks.flatMap(({name},i)=>m.run.ranks[i]?[name+' '+m.run.ranks[i]]:[]);
+  if(m.daily||m.flockRun&&m.run.ranks.some(Boolean)){
+    const active=m.daily?[m.mutator==='None'?null:m.mutator,ruleLabel(m.e.twist)].filter(Boolean):
+      perks.flatMap(({name},i)=>m.run.ranks[i]?[name+' '+m.run.ranks[i]]:[]);
     const n=compact?3:6,top=cy+mh/2+(m.bossRush?7:0),line=Math.max(14,size);
     for(let i=0;i<active.length;i+=n){
       const y=top+line*i/n;

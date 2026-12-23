@@ -531,8 +531,8 @@ export class Renderer {
     if(game.solo)soloHud(c,w,h,game,small,cam);
     else hud(c,w,h,game,images,small);
     if(countdown<=0&&game.killFeed?.length)matchFeed(c,w,h,game,small);
-    if(countdown>0||game.flockRun&&game.ticks<40){
-      const count=game.flockRun?countdown:countdown-32,period=game.flockRun?60:44;
+    if(countdown>0||game.introFrames&&game.ticks<40){
+      const count=game.introFrames?countdown:countdown-32,period=game.introFrames?60:44;
       const txt=count>0?Math.ceil(count/period):'FIGHT!';
       const pulse=1+.15*Math.pow((count%period)/period,4);
       label(c,txt,w/2,h*.41,Math.min(w*.25,h*.2)*pulse,gold);

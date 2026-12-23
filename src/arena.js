@@ -7,6 +7,7 @@ import {bodyScale} from './hitboxes.js';
 import {encounterLayout} from './stages/encounters.js';
 import {ArenaStage} from './stages/runtime.js';
 import { stages } from './catalog.js';
+import {JavaRandom} from './java-random.js';
 
 export const battlefield='main-battlefield';
 export const covers=(p,x)=>x>=p.left && x<=p.right;
@@ -25,7 +26,10 @@ const starts={
 };
 export class Arena {
   constructor(key=battlefield,seed=0,style){
-    const stage=encounterLayout(stages.find(s=>s.key===key),style);
+    // Daily terrain and scenery share a separate java.util.Random stream.
+    const map=new JavaRandom(BigInt(style==='daily'?seed:seed>>>0)^0x4a9e3a706e2dn);
+    if(style==='daily'&&key==='main-beacon-crown')style='adventure-crown';
+    const stage=encounterLayout(stages.find(s=>s.key===key),style,map);
     if(!stage)throw Error('Unknown stage '+key);
     this.data=stage;this.key=key;this.classic=key===battlefield;
     const floors=stage.surfaces.filter(([x,y,w,h])=>y>0 && h<2800 && w>0);
@@ -66,7 +70,7 @@ export class Arena {
     this.bottom=Math.max(...this.floors.map(p=>p.y));
     this.top=Math.min(...this.floors.map(p=>p.y));
     this.ice=stage.base==='frostbite-fjord'||key==='variant-frozen-caldera';
-    this.stage=new ArenaStage(this,seed);
+    this.stage=new ArenaStage(this,map);
     this.movePlatforms(0,[]);
     const pickup={'main-city':[11,'NEON'],'main-skycliffs':[13,'THERMAL'],'main-vibrant-jungle':[16,'VINE']}[key];
     if(pickup)this.boost={id:pickup[0],name:pickup[1],cool:150};

@@ -126,8 +126,8 @@ function frame(now) {
     accumulator-=1;
     if(countdown>0) {
       countdown--;
-      if(countdown===120||countdown===(game.flockRun?60:76))effects.cue('playMatchIntroCountSfx');
-      if(countdown===(game.flockRun?0:32))sound('start');
+      if(countdown===120||countdown===(game.introFrames?60:76))effects.cue('playMatchIntroCountSfx');
+      if(countdown===(game.introFrames?0:32))sound('start');
       if(countdown===0)taps=[0,0,0,0];
       continue;
     }
@@ -203,7 +203,7 @@ function beginMatch(){
   $('battle').hidden=false; $('home').hidden=true; $('overlay').hidden=true;
   $('tools').hidden=false; $('touch').hidden=touchPlayer<0;
   renderer.resize();renderer.reset();
-  countdown=game.online||game.training?0:game.flockRun?game.arena.stage.tickOffset:game.solo?110:164;
+  countdown=game.online||game.training?0:game.introFrames||(game.solo?110:164);
   if(music.hasAttribute('src'))music.currentTime=0;
   game.startCoins=book.data.coins;
   effects.stop();
@@ -253,15 +253,15 @@ function panel(next) {
     $('stats').textContent=result?.info||game.goal;
     $('resume').textContent=result?.next||'Resume';
     $('menu').textContent=['cup','trial'].includes(solo.mode)?'Challenges':modeNames[solo.mode];
-    $('retry').textContent=game.trial?'Forfeit rite':game.rush?'Forfeit boss':game.classic?'Forfeit round':'Restart from checkpoint';
-    if(game.classic||game.rush||game.trial)delete $('retry').dataset.confirm;
+    $('retry').textContent=game.trial?'Forfeit rite':game.rush?'Forfeit boss':game.classic||game.daily?'Forfeit round':'Restart from checkpoint';
+    if(game.classic||game.rush||game.trial||game.daily)delete $('retry').dataset.confirm;
     if(game.trial&&!over){
       $('stats').textContent=game.mutator+'  •  Lives '+(3-game.run.deaths)+'/3';
       $('menu').textContent=book.status==='saved'?'Save & exit trial':'Back to Challenges';
     }
     if(game.daily&&!over){
       $('outcome').textContent='Daily Challenge • Round '+(game.run.index+1)+' / 5';
-      $('stats').textContent=game.plan.title+'  •  '+(3-game.run.deaths)+' lives left';
+      $('stats').textContent=game.plan.title+'  •  '+game.run.index+'/5 cleared  •  Lives '+(3-game.run.deaths)+'/3';
       $('menu').textContent=book.status==='saved'?'Save & exit daily':'Return to daily';
     }
     if(game.flockRun){
@@ -293,7 +293,7 @@ function panel(next) {
   $('earnings').hidden=!over||(!delta&&book.status==='saved');
   $('earnings').textContent=(delta?'+'+delta.toLocaleString()+' Bird Coins':'')+
     (book.status==='saved'?'':'  •  Progress is only saved in this tab');
-  $('retry').hidden=over||game.solo&&['cup','daily'].includes(solo.mode);
+  $('retry').hidden=over||game.solo&&solo.mode==='cup';
   if(over){
     victory=showVictory(game,renderer,book,delta,song=>{
       resultSong=song;audioState(true);
@@ -356,9 +356,10 @@ $('resume').onclick=()=>{
   beginMatch();
 };
 $('retry').onclick=()=>{
-  if(game.classic||game.rush||game.trial){
+  if(game.classic||game.rush||game.trial||game.daily){
     if(!$('retry').dataset.confirm){
-      $('stats').textContent=game.trial?(game.run.deaths===2?'Forfeiting costs your last life and ends the Ashfall Trial.':
+      $('stats').textContent=game.trial||game.daily?(game.run.deaths===2?
+        'Forfeiting costs your last life and ends the '+(game.daily?'Daily Challenge.':'Ashfall Trial.'):
         'Forfeiting costs one life. Retry '+game.plan.title+' with '+(2-game.run.deaths)+'/3 lives.'):
         game.rush?(game.run.deaths===2?'Forfeiting spends your last repair stock and ends this run.':
         'Forfeiting spends a repair stock and breaks a perfect run.'):

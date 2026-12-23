@@ -8,7 +8,7 @@ import {challengePlan,challengeNames,createChallenge,resolveChallenge} from './c
 import {newBattles,validBattles,recordBout,checkpointed,prepareRun} from './battles.js';
 import {grantDeveloper,grantCatalog,grantCampaigns,isDeveloperCode,validDeveloper,recordVictory} from './developer.js';
 import {newFlock,restoreFlock,createFlock,finished,flockEncounter,chooseRoute,choosePerk,finishBattle,recordFlock} from './flock.js';
-import {newDaily,restoreDaily,createDaily,dailyEncounter,resolveDaily} from './daily.js';
+import {newDaily,restoreDaily,createDaily,dailyEncounter,dailyWinCoins,resolveDaily} from './daily.js';
 export const missions=story.flatMap(act=>act.missions);
 export const levels=['easy','normal','hard'];
 export const SAVE_KEY='birdfight3-web.campaigns.v1';
@@ -332,7 +332,8 @@ export class Journal{
         if(!match.story){
           const players=match.solo?1+match.friends.length+Math.max(0,...match.waves.map(w=>w.filter(b=>!b.classicTarget).length)):2;
           const bonus=match.solo?({adventure:40,episodes:30,rush:80,cup:0}[match.run.mode]??60):0;
-          match.coinsWon=40+10*(match.slots?.length||players)+bonus+(match.rules?.wins>1?20:0);
+          match.coinsWon=match.daily?dailyWinCoins(match.e):
+          40+10*(match.slots?.length||players)+bonus+(match.rules?.wins>1?20:0);
           this.data.coins+=match.coinsWon;changed=true;
         }
       }
@@ -365,6 +366,17 @@ export class Journal{
     const daily=this.data.daily;
     daily.run=createDaily(this.data.vault,hero,day);daily.last=hero;
     this.save();return daily.run;
+  }
+  dailyAttempt(r,m){
+    const a=m.run;
+    return this.data.daily.run===r&&r.part==='fight'&&m.daily===r&&!m.accounted&&
+      a?.mode==='daily'&&a.day===r.day&&a.index===r.index&&a.hero===r.hero&&a.deaths===r.deaths;
+  }
+  forfeitDaily(r,m){
+    if(m.winner!==null||!this.dailyAttempt(r,m))return false;
+    m.accounted=true;
+    resolveDaily(this.data,r,m);
+    this.save();return true;
   }
   startFlock(hero,seed){
     const flock=this.data.flock;
@@ -445,8 +457,7 @@ export class Journal{
     if(r.mode==='rush'&&(!this.rushAttempt(r,match)||match.winner==null))return;
     if(r.mode==='trial'&&(!this.trialAttempt(r,match)||match.winner==null))return;
     if(r.mode==='daily'){
-      if(this.data.daily.run!==r||!match.daily||match.winner===null||match.run.day!==r.day||
-        match.run.index!==r.index||match.run.hero!==r.hero||match.run.deaths!==r.deaths)return;
+      if(!this.dailyAttempt(r,match)||match.winner==null)return;
       this.collect(match,true);
       resolveDaily(this.data,r,match);this.save();return;
     }

@@ -497,6 +497,7 @@ export function setupSolo(api,book){
     }
   }
   return {hub,present,back,keys,interlude,checkpoint,resolve,change,refresh,
-    forfeit:match=>match.trial?book.forfeitTrial(run,match):match.rush?book.forfeitRush(run,match,lap()):book.forfeitClassic(run,match),
+    forfeit:match=>match.daily?book.forfeitDaily(run,match):
+      match.trial?book.forfeitTrial(run,match):match.rush?book.forfeitRush(run,match,lap()):book.forfeitClassic(run,match),
     confirmFlock:flock.confirm,get mode(){return mode;}};
 }

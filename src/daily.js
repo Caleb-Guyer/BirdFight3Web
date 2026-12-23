@@ -30,7 +30,9 @@ function seedFor(day,hero){
   const epoch=BigInt(Date.parse(day)/86400000),ordinal=BigInt(roster.indexOf(hero)+1);
   return BigInt.asUintN(64,(epoch*0x9e3779b97f4a7c15n)^(ordinal*0xbf58476d1ce4e5b9n)^0x6a09e667f3bcc909n);
 }
-export const roundSeed=r=>Number(BigInt.asUintN(32,seedFor(r.day,r.hero)^(BigInt(r.index+1)*seedStep)));
+// Keep the signed Java long through reseeding. Two rounds can share the low
+// 32 bits while producing different fights and hazard layouts.
+export const roundSeed=r=>BigInt.asIntN(64,seedFor(r.day,r.hero)^(BigInt(r.index+1)*seedStep));
 export const ruleLabel=s=>s.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
 export const newDaily=()=>({version:1,days:{},run:null,last:'pigeon'});
 export function createDaily(vault,hero,day=localDay()){
@@ -76,12 +78,17 @@ export function dailyPlan(r){
   return {day:r.day,seed:seed.toString(16).toUpperCase(),name,rounds};
 }
 export function dailyEncounter(r){return dailyPlan(r).rounds[r.index];}
+export const dailyWinCoins=e=>100+10*(1+e.allies.length+e.enemies.length);
 export function resolveDaily(d,r,m){
   const bucket=d.daily,won=m.winner===0;
   r.elapsed+=m.ticks;
-  if(won){
+  if(won)r.index++;
+  else if(++r.deaths>=dailyLives)r.part='out';
+
+  // The daily score is the number of encounters cleared. An equal score
+  // keeps the first bird to reach it, even after starting another route.
+  if(r.index){
     const result=bucket.days[r.day]??={best:0,bestBird:null,bonusBird:null};
-    r.index++;
     if(r.index>result.best){result.best=r.index;result.bestBird=r.hero;}
     if(r.index===dailyRounds){
       r.part='done';r.payout=0;
@@ -90,7 +97,7 @@ export function resolveDaily(d,r,m){
         d.coins+=firstClear;m.coinsWon+=firstClear;r.payout=firstClear;
       }
     }
-  }else if(++r.deaths>=dailyLives)r.part='out';
+  }
   if(r.part!=='fight')bucket.run=null;
 }
 

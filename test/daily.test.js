@@ -6,6 +6,7 @@ import {Journal,SAVE_KEY,encounter} from '../src/progress.js';
 import {SoloMatch} from '../src/solo-match.js';
 import {world} from '../src/specials/world.js';
 import {profiles} from '../src/match.js';
+import {normal} from '../src/combat.js';
 import {birds} from '../src/catalog.js';
 import {claim,equip,howToGet,byKey,newVault,imageFor} from '../src/rewards.js';
 import {localDay,createDaily,dailyPlan,roundSeed} from '../src/daily.js';
@@ -25,7 +26,7 @@ function clear(j,hero='pigeon',day=date){
 }
 
 // Output from the desktop's seeded buildClassicRun branch using java.util.Random.
-// The last field in each fight is the low 32 bits passed to the web simulation.
+// Compare the low 32 bits here and the full signed Java longs below.
 const vectors=[
   '2026-12-20|pigeon|start|BBB7D2B231B32263|Ghost Crown|Skirmish: Twin Talons;vibrant-jungle;overcharge-brawl;nectar-bloom;[];[hummingbird, shoebill];578958216|Wingmate: Lockstep Clash;forest;turbo-brawl;medic-cache;[turkey];[mockingbird];399573429|Rush: Lone Pack;city;rage-frenzy;crow-carnival;[];[razorbill, eagle, penguin];136320930|Gauntlet: Three-Flock Crush;skycliffs;crow-surge;overcharge-fury;[];[hummingbird, mockingbird, shoebill];2104976847|Finale: Crown Circuit;city;titan-rumble;storm-lifts;[penguin];[razorbill, turkey];1850113012',
   '2026-12-30|shoebill|all|8E6A18D3049FD796|Abyss Gauntlet|Qualifier: First Impact;prison;rage-frenzy;storm-lifts;[];[vulture];397330045|Ambush: Split-Lane Pressure;vibrant-jungle;overcharge-brawl;overcharge-fury;[];[rooster, phoenix];587068480|Lockdown: Control Lanes;stormglass-refinery;turbo-brawl;rage-ritual;[hummingbird];[goose, falcon];1024254551|Breaker: Boss Escort;worldseam;overcharge-brawl;medic-cache;[];[pigeon, penguin];1213960250|Finale: Crown Circuit;signal-spire;crow-surge;titan-cache;[pelican];[titmouse, bat];1533709825',
@@ -38,7 +39,7 @@ test('date, bird ordinal, unlock order, codename, rosters, maps, rules and round
     if(pool==='all')j.enterCode('FEATHERDEV');
     j.data.vault.birds.reverse();j.data.vault.stages.reverse();
     const r=j.startDaily(hero,day),plan=dailyPlan(r);
-    const actual=plan.rounds.map((e,index)=>[e.name,e.stage.slice(5),e.mutator,e.twist,ids(e.allies),ids(e.enemies),roundSeed({...r,index})].join(';'));
+    const actual=plan.rounds.map((e,index)=>[e.name,e.stage.slice(5),e.mutator,e.twist,ids(e.allies),ids(e.enemies),Number(BigInt.asUintN(32,roundSeed({...r,index})))].join(';'));
     assert.equal([day,hero,pool,plan.seed,plan.name,...actual].join('|'),expected);
     assert.deepEqual(dailyPlan(r),plan);
   }
@@ -70,11 +71,15 @@ test('all 14 templates, 11 twists, six rule sets, 23 fighters and 21 main stages
       seen.add(e.name);twists.add(e.twist);rules.add(e.mutator);maps.add(e.stage);
       assert.equal(m.birds[0].hp,112);assert.equal(m.birds[0].key,b.key);assert.ok(m.daily);
       assert.equal(m.time,e.timerFrames);
+      assert.deepEqual(m.birds.slice(1).map(f=>f.key),[...e.allies,...e.enemies].map(f=>f.type));
+      assert.ok(m.birds.every(f=>f.healLimit===100));
+      const blocked=['roadrunner','penguin','shoebill','titmouse'].includes(r.hero);
+      assert.ok(m.foes.every(f=>f.noUlt===blocked));
       assert.ok(m.items.length>0);assert.ok(m.birds.every(f=>f.stocks===1));
       assert.equal(m.friends.length,e.allies.length);assert.equal(m.foes.length,e.enemies.length);
       for(const [k,f] of e.enemies.entries()){
         const o=m.foes[k];
-        assert.deepEqual([o.key,o.hp,o.cpu],[f.type,f.health,Math.max(1,(f.cpuLevel||5)-Number(/boss/i.test(f.title)))]);
+        assert.deepEqual([o.key,o.hp,o.cpu],[f.type,f.health*(f.title.startsWith('Boss:')?.94:1),Math.max(1,(f.cpuLevel||5)-Number(/boss/i.test(f.title)))]);
         assert.notEqual(o.key,b.key);
         if(f.title.startsWith('Boss: ')){
           const outfit=byKey.get(o.skinKey);assert.equal(outfit.bird,o.key);
@@ -83,8 +88,8 @@ test('all 14 templates, 11 twists, six rule sets, 23 fighters and 21 main stages
       }
       if(e.name==='Finale: Storm Crown')assert.deepEqual(m.foes.map(o=>o.cpu),[4,1,1]);
       if(e.mutator==='titan-rumble')assert.ok(m.birds.every(b=>b.size===1.35));
-      if(e.mutator==='overcharge-brawl')assert.equal(m.birds[0].profile.rate,b.rate*2);
-      if(e.twist==='crow-carnival')assert.equal(m.crows.length,6);
+      if(e.mutator==='overcharge-brawl')assert.equal(m.birds[0].profile.rate,b.rate);
+      if(e.twist==='crow-carnival')assert.equal(world(m).crowMinions.length,6);
       m.step();assert.ok(m.birds.every(b=>Number.isFinite(b.percent)));
     }
   }
@@ -92,6 +97,97 @@ test('all 14 templates, 11 twists, six rule sets, 23 fighters and 21 main stages
   assert.deepEqual([templates.length,twists.size,rules.size,maps.size],[14,11,6,21]);
   assert.deepEqual(profiles,original);
 });
+const near=(value,expected)=>assert.ok(Math.abs(value-expected)<1e-7,value+' differs from '+expected);
+const opening=(r,index=0)=>{
+  const m=new SoloMatch({...r,index});
+  m.cpu=()=>0;
+  return m;
+};
+const pickups=m=>m.items.map(it=>[it.x+3000,it.y+m.arena.origin,it.kind]);
+
+test('desktop round seeds drive independent arena and combat streams, including retries',()=>{
+  const r=createDaily(newVault(),'pigeon',date),m=opening(r),a=m.arena;
+  assert.equal(roundSeed(r),580129086566022729n);
+  assert.equal(m.random(),.7283712635305278);
+  assert.deepEqual([m.introFrames,a.stage.simTick,m.time,a.boost],[179,179,5280,null]);
+  assert.deepEqual(m.birds.map(b=>[b.x+3000,b.y+a.origin,b.facing,b.hp,b.size]),
+    [[2174.4,2400,1,112,1.35],[3825.6,2400,1,132,1.35]]);
+  near(m.birds[0].profile.dealt/profiles.pigeon.dealt,1.47);
+  near(m.foes[0].profile.dealt/profiles.razorbill.dealt,1.568);
+  const [x,y,w]=a.data.surfaces[27];
+  near(x,518.1540049788942);near(y,1650.0967708239698);near(w,208.21634538865874);
+  near(a.nectar[0].x+3000,x+w/2);near(a.nectar[0].y+a.origin,y-36);
+  assert.deepEqual(pickups(m),[[2000,1580,'Titan'],[3000,1420,'Overcharge'],[4000,1580,'Titan']]);
+  m.step();assert.deepEqual([a.stage.simTick,m.time],[180,5279]);
+  const next=opening(createDaily(newVault(),'pigeon','2026-12-20'));
+  assert.notDeepEqual(next.arena.data.surfaces[27],a.data.surfaces[27]);
+  assert.deepEqual(opening({...r,deaths:1}).arena.data.surfaces,a.data.surfaces);
+});
+
+test('Crown Circuit fields the ally first and applies Turbo on top of boss difficulty',()=>{
+  const m=opening(createDaily(newVault(),'pigeon',date),4);
+  assert.equal(m.time,6600);assert.equal(m.arena.vents.length,9);
+  assert.deepEqual(m.birds.map(b=>[b.key,b.side,b.cpu,Math.round(b.hp*10)]),[
+    ['pigeon',0,undefined,1120],['razorbill',0,5,1120],['turkey',1,4,1974],['eagle',1,4,1645]
+  ]);
+  const t=m.foes[0];
+  near(t.profile.dealt/profiles.turkey.dealt,1.40844);
+  near(t.profile.speed/profiles.turkey.speed,1.185408);
+  assert.ok(m.birds.every(b=>b.healLimit===100&&b.facing===1));
+});
+
+test('split piers, prison bounds, the narrow Crown and island caches use desktop coordinates',()=>{
+  const j=new Journal(memory());j.enterCode('FEATHERDEV');
+  const at=(hero,i)=>opening(createDaily(j.data.vault,hero,'2027-01-01'),i);
+  const dock=at('eagle',0);
+  assert.deepEqual(dock.birds.map(b=>[b.x+3000,b.y+dock.arena.origin]),[[1640,2260],[4000,2180]]);
+  const prison=at('penguin',4);
+  assert.deepEqual(prison.birds.map(b=>Math.round(b.x+3000)),[400,2133,3867,5600]);
+  assert.deepEqual(prison.foes.map(b=>[b.hp,b.cpu,b.noUlt]),[[188,4,true],[80,1,true],[72,1,true]]);
+  const crown=at('rooster',3);
+  near(crown.birds[0].x+3000,2346.8);near(crown.foes.at(-1).x+3000,3653.2);
+  assert.ok(world(crown).chickMinions.length>0);
+  assert.deepEqual(pickups(at('titmouse',1)),[[2000,1580,'Titan'],[3000,1420,'Overcharge'],[4000,1580,'Titan']]);
+  const seam=at('pigeon',2);
+  near(seam.birds[0].x+3000,1086.4);near(seam.birds.at(-1).x+3000,4913.6);
+  near(at('turkey',4).arena.data.surfaces.at(-1)[0],5493.393457217215);
+});
+
+test('Crow Carnival attackers can hit a bird and Crow Surge sends pairs on tick 361',()=>{
+  const r=createDaily(newVault(),'pigeon',date),m=opening(r,3),w=world(m);
+  assert.equal(roundSeed({...r,index:3}),-3486798744625158130n);
+  near(m.arena.data.surfaces.at(-1)[0],1728.3742298329119);
+  assert.equal(w.crowMinions.length,6);
+  const c=w.crowMinions[0];
+  near(c.x,1128.4166837573018);near(c.y,647.2360727539032);
+  near(c.vx,-1.9808594790201899);near(c.vy,.373894351798973);
+  assert.equal(m.random(),.5208499741826729);
+  Object.assign(c,{x:m.birds[0].x+3000,y:m.arena.origin-40});m.step();
+  assert.ok(m.birds[0].percent>0);assert.equal(w.crowMinions.length,5);
+  const retry=opening(r,3),crows=world(retry).crowMinions;
+  retry.ticks=180;retry.step();assert.equal(crows.length,6);
+  retry.step();assert.equal(retry.arena.stage.simTick,361);
+  assert.equal(retry.shocks.length,0);
+  assert.deepEqual(crows.slice(6).map(c=>c.x),[-120,6120,-120,6120,-120,6120]);
+  assert.ok(crows.slice(6).every(c=>!c.owner&&Math.abs(c.vx)>=4.5&&Math.abs(c.vx)<6.5));
+});
+
+test('Overcharge shortens normals, resets specials once, and regular supplies are contested',()=>{
+  const m=opening(createDaily(newVault(),'pigeon','2026-12-20')),b=m.birds[0],p=world(m).players[0];
+  p.specialCooldown=80;m.ticks=300;m.random=()=>0;m.randomIndex=()=>0;
+  m.step();assert.equal(m.arena.stage.simTick,480);assert.equal(p.specialCooldown,79);
+  assert.deepEqual(pickups(m).at(-1),[300,415,'Vine']);
+  assert.equal(b.buffs.power,1.35);assert.equal(b.buffs.Overcharge,14399);
+  m.items=[{kind:'Overcharge',x:b.x,y:b.y-40}];m.step();assert.equal(p.specialCooldown,0);
+  normal(m,b,'SIDE_TILT');assert.equal(b.cooldown.attack,12);
+  const ordinary=opening(createDaily(newVault(),'pigeon',date)),o=ordinary.foes[0];
+  normal(ordinary,ordinary.birds[0],'SIDE_TILT');assert.equal(ordinary.birds[0].cooldown.attack,19);
+  for(const [before,after] of [[0,0],[37,32],[95,55]]){
+    o.percent=before;ordinary.items=[{kind:'Health',x:o.x,y:o.y-40}];ordinary.step();
+    assert.equal(ordinary.items.length,0);assert.equal(o.percent,after);
+  }
+});
+
 test('Simulated controls beat a full daily through reloads, pays each win and awards the bonus just once',()=>{
   const disk=memory();let j=new Journal(disk);j.startDaily('pigeon',date);
   const payouts=[];
@@ -132,6 +228,26 @@ test('retries repeat the same round with one life spent and a third loss preserv
   assert.deepEqual(j.data.daily.days[date],{best:2,bestBird:'eagle',bonusBird:null});
   finish(j);finish(j);assert.equal(j.data.daily.days[date].bestBird,'pigeon');
   assert.equal(j.data.daily.days[date].best,3);
+});
+test('forfeiting spends one life and stale results cannot alter a replacement or a retry',()=>{
+  const disk=memory();let j=new Journal(disk);
+  const old=j.startDaily('pigeon',date),stale=new SoloMatch(old);
+  const current=j.startDaily('pigeon',date);
+  assert.equal(j.forfeitDaily(current,stale),false);
+  stale.finish(true,'test');j.resolve(old,stale);j.resolve(current,stale);
+  assert.equal(j.data.coins,0);assert.equal(current.index,0);
+  finish(j);
+  for(let loss=1;loss<=3;loss++){
+    j=new Journal(disk);
+    const r=j.data.daily.run,attempt=new SoloMatch(r),duplicate=new SoloMatch(r);
+    attempt.ticks=80;j.resolve(r,attempt);assert.equal(r.deaths,loss-1);
+    assert.ok(j.forfeitDaily(r,attempt));assert.equal(j.forfeitDaily(r,attempt),false);
+    duplicate.finish(true,'test');j.resolve(r,duplicate);
+    assert.equal(r.deaths,loss);assert.equal(r.elapsed,350+loss*80);
+    assert.equal(r.part,loss<3?'fight':'out');assert.equal(j.data.coins,120);
+  }
+  const saved=new Journal(disk).data.daily;
+  assert.equal(saved.run,null);assert.deepEqual(saved.days[date],{best:1,bestBird:'pigeon',bonusBird:null});
 });
 test('the saved outfit and unlock pools stay fixed when the wardrobe and collection change',()=>{
   const disk=memory(),j=new Journal(disk);

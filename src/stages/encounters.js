@@ -1,7 +1,45 @@
 import {clips} from '../audio/desktop.js';
+
+// Map generation in setupMatchArenaGeometry and setupVibrantJungleArena.
+// Replace only the randomized platforms, preserving desktop insertion order
+// for platform selection and keeping the shared catalog immutable.
+const orchids=[
+  [520,1640,220],[1040,1280,190],[1540,840,210],[2140,1680,180],
+  [2480,1150,240],[2980,690,220],[3360,1420,200],[3860,940,230],
+  [4320,1640,200],[4680,1220,210],[5180,860,220],[5460,1540,180]
+];
+function dailyLayout(stage,map){
+  const roll=()=>map.nextDouble();
+  switch(stage.key){
+    case 'main-forest':{
+      const surfaces=stage.surfaces.slice(0,-25);
+      for(let i=0;i<25;i++)surfaces.push([300+roll()*5400,800+roll()*1400,200+roll()*400,30]);
+      return {...stage,surfaces};
+    }
+    case 'main-cave':{
+      const surfaces=stage.surfaces.slice(0,-20);
+      for(const x of [650,1300,2050,2800,3550,4300,5050,5650])surfaces.push([x-140,240+roll()*300,280,34]);
+      for(let i=0;i<12;i++)surfaces.push([260+i*470+roll()*120,500+roll()*1500,220+roll()*180,30]);
+      return {...stage,surfaces};
+    }
+    case 'main-vibrant-jungle':{
+      const surfaces=stage.surfaces.slice(),nectar=[];
+      orchids.forEach(([x,y,w],i)=>{
+        x+=(roll()-.5)*36;y+=(roll()-.5)*30;w+=(roll()-.5)*40;
+        surfaces[27+i]=[x,y,w,38];
+        if(i%3!==1)nectar.push([x+w/2,y-36,i%2===0]);
+      });
+      nectar.push(...stage.nectar.slice(-3));
+      return {...stage,surfaces,nectar};
+    }
+    default:return stage;
+  }
+}
+
 // Some solo encounters alter the selected stage before fighters spawn.
 // Always leave the shared stage catalog intact for the next match.
-export function encounterLayout(stage,style){
+export function encounterLayout(stage,style,map){
+  if(style==='daily')return dailyLayout(stage,map);
   // Flock Run keeps the guardian platforms but selects the original base map
   // for collisions, environmental hazards, and the scenery behind them.
   if(style==='flock-guardian'){
