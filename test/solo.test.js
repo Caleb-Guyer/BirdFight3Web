@@ -373,11 +373,12 @@ test('the first 39 Story missions can be cleared on Easy with the initial lead f
   // Hunt the defenders on Needle Route. Use charged strikes against
   // armored commanders and bait Raven to the edge for a backward throw.
   const plans={
+    0:[1,{smash:true,charge:27,range:110,approach:0}],
     9:[11,{smash:true,charge:12,range:145,approach:0,hunt:true}],
-    22:[11,{smash:true,charge:27,range:190,approach:540}],
+    22:[12,{smash:true,charge:0,range:145,approach:540}],
     26:[13,{smash:true,charge:27,range:145,approach:0}],
     28:[22,{smash:true,charge:0,range:110,approach:540}],
-    29:[2,{...jab,ledge:true,range:110,approach:600}],
+    29:[1,{...jab,ledge:true,range:110,approach:600}],
     36:[18,{smash:true,charge:0,range:170,approach:0}]
   };
   for(const [index,mission] of missions.slice(0,-1).entries()){

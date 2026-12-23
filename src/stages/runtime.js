@@ -157,7 +157,7 @@ export class ArenaStage extends Stage{
       if(!a||a.web!==b||a.life!==b.cooldown){
         a=this.players[b.id]=new StageBird(this,b);a.life=b.cooldown;
       }
-      this.isAI[b.id]=!!this.fx.getCpuLevel(b.id);
+      this.isAI[b.id]=!b.classicScripted&&!!this.fx.getCpuLevel(b.id);
       if(b.wind)b.wind--;
       if(b.haste)b.haste--;
       if(!g.rules&&!g.classic&&!g.journey&&!g.rush&&!g.standardItems&&b.buffs?.Vine)b.buffs.Vine--;

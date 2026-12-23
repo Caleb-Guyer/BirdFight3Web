@@ -19,7 +19,7 @@ const timeouts={'perfect-pitch':'PerfectPitch','between-lines':'BetweenLines','q
 // Desktop scripts use top-left world coordinates. Actor translates those to the
 // web engine's foot positions. Only the Classic-specific operations live here.
 class RouteBird extends Bird {
-  getMaxHealth(){return this.classicMaxHealthOverride||this.web.hp||100;}
+  getMaxHealth(){return this.classicMaxHealthOverride||this.web.healLimit||this.web.hp||100;}
   smashDamagePercent(){return this.web.percent;}
   setTrailerSmashDamagePercent(n){
     if(this.web.respawn)this.web.returnPercent=n;
@@ -189,7 +189,7 @@ export class RouteBattle extends ClassicScripts {
       for(const b of g.birds)this.support(b);
       this['setup'+this.kit+'ClassicRoute']?.(this.classicEncounter);
       for(const b of g.foes)if(b.classicTarget){
-        b.marker={x:b.x,y:b.y};b.invuln=0;b.cpu=0;
+        b.marker={x:b.x,y:b.y};b.invuln=0;
       }
       this.objective();
       this.syncArena();

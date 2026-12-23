@@ -7,6 +7,7 @@ import {profiles,Match,RIGHT,DOWN} from '../src/match.js';
 import {scaledCombat} from '../src/combat.js';
 import {bonusRewards,boltCount,redlineTick,redlineRank,needsAudition} from '../src/classic.js';
 import {claim} from '../src/rewards.js';
+import {world} from '../src/specials/world.js';
 
 const disk=()=>({raw:null,getItem(){return this.raw;},setItem(k,v){this.raw=v;}});
 const fight=(hero,index,extra={})=>new SoloMatch({mode:'classic',index,hero,intensity:5,level:'normal',
@@ -45,6 +46,33 @@ test('184 desktop rosters include 160 Smash battles, seven stamina bosses and 20
   assert.equal(fight('shoebill',3,{trail:'swift'}).e,swift);
 });
 
+test('Classic rounds intensity before the boss reduction and retains fractional HP scaling',()=>{
+  for(let intensity=1;intensity<=9;intensity+=.5){
+    const base=Math.round(intensity),boss=Math.max(1,base-1);
+    const duel=fight('pigeon',7,{intensity}),rock=duel.foes[0];
+    assert.equal(rock.cpu,boss);assert.equal(world(duel).getCpuLevel(rock.id),boss);
+    assert.ok(Math.abs(rock.hp-(130+5.85*(intensity-5)))<1e-9);
+    assert.equal(duel.birds[0].hp,112);assert.equal(duel.birds[0].healLimit,100);
+    assert.equal(fight('eagle',5,{intensity}).foes[0].cpu,boss); // Carrion Regent
+    assert.equal(fight('eagle',3,{intensity}).foes[0].cpu,base); // Migration Wall
+    for(const b of fight('turkey',0,{intensity}).waves.flat())assert.equal(b.cpu,base);
+  }
+});
+
+test('scripted Classic bosses, choir masks and targets bypass generic CPU input',()=>{
+  const scripted=['mockingbird','razorbill','grinchhawk','vulture','opiumbird','heisenbird','titmouse'];
+  for(const [hero,index] of [...scripted.map(key=>[key,7]),['mockingbird',6],['pigeon',6]]){
+    const g=fight(hero,index,{intensity:5.5});
+    g.cpu=()=>assert.fail('generic AI ran for '+g.e.name);
+    tick(g,15);
+    for(const b of g.waves.flat()){
+      assert.equal(world(g).getCpuLevel(b.id),6);
+      assert.equal(world(g).isAI[b.id],false);
+      assert.equal(g.arena.stage.isAI[b.id],false);
+    }
+  }
+});
+
 test('Smash has no HP cutoff, preserves sealed Ultimates across stocks, and starts handicaps only once',()=>{
   const g=fight('falcon',7),[p,b]=g.birds;
   assert.equal(b.percent,125);assert.equal(b.noUlt,true);
@@ -52,7 +80,7 @@ test('Smash has no HP cutoff, preserves sealed Ultimates across stocks, and star
   const speed=b.profile.speed;
   b.x=12000;g.step();assert.equal(b.stocks,1);
   tick(g,81);assert.equal(b.respawn,0);assert.equal(b.percent,132);assert.equal(b.noUlt,true);
-  assert.ok(Math.abs(b.profile.speed-speed*1.08/1.04)<1e-6);assert.equal(b.cpu,5);
+  assert.ok(Math.abs(b.profile.speed-speed*1.08/1.04)<1e-6);assert.equal(b.cpu,4);
   g.ko(b);g.freeze=0;g.step();assert.equal(g.winner,0);
 });
 

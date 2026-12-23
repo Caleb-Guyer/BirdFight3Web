@@ -6,6 +6,7 @@ import {world} from '../src/specials/world.js';
 import {wardrobe,missionSkin} from '../src/story/wardrobe.js';
 import {storyArchive} from '../src/featherpedia.js';
 import {shellDamage} from '../src/null-rock.js';
+import {healFighter} from '../src/specials/support.js';
 
 const store=()=>{const disk=new Map();return {getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v)};};
 const battle=(index,phase=0,props={})=>new SoloMatch({mode:'story',index,phase,part:'fight',
@@ -40,13 +41,33 @@ test('Story handoffs persist separately from equipped skins and clear only the a
   assert.deepEqual(after.story,{runs:{},seen:[],cleared:[],recruits:[],last:'dead_air',level:'hard'});
 });
 
+test('Story health matches desktop mission starts, commanders, reflections and the final duel',()=>{
+  // Desktop combat harness values before the first simulation tick.
+  for(const [level,lead,ally,enemy,commander,echo,rock] of [
+    ['easy',69.23193652705605,78.60428443164221,135.7666365952934,301.97748218769453,100.03337752157253,600.2002651294353],
+    ['normal',71.25596860901379,80.35563463393488,157.84142517380064,309.4332550037535,104.55586298485153,738.0413857754226],
+    ['hard',64.12496990812657,74.13056973149831,181.33016720036312,455.57975169865716,148.55519857814502,1153.487424253832]
+  ]){
+    const g=battle(0,0,{level}),duel=battle(39,4,{level});
+    const close=(b,hp)=>assert.ok(Math.abs(b.hp-hp)<1e-9,level+' '+b.title+' '+b.hp);
+    close(g.birds[0],lead);close(g.friends[0],ally);close(g.foes[0],enemy);
+    close(battle(7,0,{level}).foes[0],commander);
+    close(battle(39,2,{level}).foes[0],echo);close(duel.foes[0],rock);
+    assert.equal(duel.foes[0].healLimit,1000);
+    const foe=g.foes[0];
+    foe.percent=10;healFighter(foe,40);assert.equal(foe.percent,10);
+    foe.percent=foe.hp-80;healFighter(foe,40);assert.equal(foe.hp-foe.percent,100);
+  }
+});
+
 test('all mission checkpoints use the authored CPU levels, tuning and stable objective surfaces',()=>{
   for(const [index,e] of missions.entries())for(const [i,p] of e.phases.entries())for(const level of levels){
     const g=battle(index,i,{level}),t=e.difficulty[level];
     assert.equal(g.goal,p.label);
     assert.equal(g.hold,t.hold);
     if(g.timed)assert.equal(g.time,t.ticks[i]);
-    for(const b of g.birds.slice(1))assert.equal(b.cpu,{easy:3,normal:5,hard:7}[level]);
+    const base={easy:3,normal:5,hard:7}[level];
+    for(const b of g.birds.slice(1))assert.equal(b.cpu,b.boss?base-1:base,e.id+' '+b.title);
     if(!g.finalCore)assert.equal(g.birds[0].hp,110*t.hp);
     if(g.targetPoint){
       const m=g.targetPoint;
@@ -69,6 +90,7 @@ test('ten withheld commanders enter only on the boss phase, including Null Roc a
     }else g.campaign.tick();
     assert.equal(g.objective,'boss-phases',g.e.id);
     assert.equal(boss.respawn,0);assert.equal(g.phaseBeat,1);assert.equal(g.checkpoint,1);
+    assert.equal(boss.cpu,4);assert.equal(world(g).getCpuLevel(boss.id),4);
     assert.ok(g.arena.stage.shakeIntensity>=18);assert.equal(g.target(g.birds[0]),boss);
     assert.ok(!battle(i,1).foes.some(b=>b.reserved));
     if(i===36)assert.equal(boss.size,2.25);
@@ -135,6 +157,7 @@ test('the cavern charge carries the lead into a live solo duel with five stages 
   assert.equal(g.birds[0],p);assert.equal(g.arena.key,'variant-null-rock-duel');
   assert.equal(p.percent,.28*p.hp);assert.equal(p.x,-1020);
   const b=g.foes[0];assert.equal(b.x,760);assert.ok(b.nullRock);assert.equal(b.hp,1200*g.tuning.eh);
+  assert.equal(b.cpu,4);
   g.step();assert.equal(world(g).players.length,2);
   for(const [i,n] of [0,2,1,0].entries()){
     b.percent=b.hp*((i+1)*.20+.001);g.campaign.tick();

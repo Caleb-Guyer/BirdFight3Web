@@ -92,7 +92,13 @@ try{
       if(i===1)await shot('echoes');
     }
     await shot('boss');
-    assert.equal(await page.evaluate(()=>window.testBattle.foes[0].nullRock),true);
+    const duel=await page.evaluate(()=>{
+      const {nullRock,cpu,hp}=window.testBattle.foes[0];
+      return {nullRock,cpu,hp};
+    });
+    assert.equal(duel.nullRock,true);
+    assert.equal(duel.cpu,2);
+    assert.ok(Math.abs(duel.hp-600.2002651294353)<1e-9);
     await open();await click('#begin');
     assert.match(await page.textContent('.skySelection .note'),/Phase 5/);
     assert.equal((await saved()).story.runs.the_null_rock.skin,'CITY_PIGEON');

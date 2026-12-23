@@ -108,7 +108,7 @@ class World extends S.Summons {
         fresh.casts={};
         this.players[b.id]=fresh;
       }
-      this.isAI[b.id]=!!this.getCpuLevel(b.id);
+      this.isAI[b.id]=!b.classicScripted&&!!this.getCpuLevel(b.id);
     }
   }
   clear(a){

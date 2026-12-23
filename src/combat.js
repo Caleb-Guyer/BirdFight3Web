@@ -142,7 +142,7 @@ function displace(arena,b,x,y){
 const axisX=m=>Number(!!(m&RIGHT))-Number(!!(m&LEFT));
 const axisY=m=>Number(!!(m&(DOWN|AIM_DOWN)))-Number(!!(m&(UP|AIM_UP)));
 function influence(g,o){
-  const level=o.cpu||(!g.solo&&!g.rules&&o.id===1&&presets[g.mode]);
+  const level=o.classicScripted?0:o.cpu||(!g.solo&&!g.rules&&o.id===1&&presets[g.mode]);
   const mask=level?influenceMask(g,o,level):o.last;
   const pressed=level?mask&~o.last:o.pressed;
   let x=axisX(mask),y=axisY(mask);

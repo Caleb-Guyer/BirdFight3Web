@@ -28,6 +28,10 @@ export function tuneClassic(g,b){
   const delta=b.side?level-5:0;
   b.hp=f.hp?f.hp*(1+.045*delta):0;
   b.staminaBoss=c.smash&&!!f.hp;
+  b.classicTarget=!!b.side&&g.job?.[2]==='hit';
+  if(b.hp&&(!b.side||b.classicTarget))b.healLimit=100;
+  // These slots have a difficulty level, but never run the generic fighter AI.
+  b.classicScripted=!!b.side&&(b.staminaBoss||b.classicTarget||g.e.style==='choir-mask-gauntlet');
   b.stocks=b.initialStocks=f.stocks;
   b.size=f.size||1;b.percent=f.percent||0;b.noUlt=!!f.noUlt;
   b.profile.dealt*=f.power*(f.fixed?1:1+.015*delta);

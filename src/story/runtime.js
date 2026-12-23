@@ -8,7 +8,6 @@ import {openFinale,coalitionTick,relayCleared} from './finale.js';
 
 const active=b=>b.stocks>0&&!b.respawn;
 const bossPhase=p=>p.objective==='boss-phases';
-const enemyScale={easy:.85,normal:1,hard:1.10};
 const timed=['hold-zone','capture','reach-exit','protect','survive'];
 
 export function tuneStory(g,b,f){
@@ -16,10 +15,13 @@ export function tuneStory(g,b,f){
   const hp=player?(g.finalCore?g.phase===4?130:120:110):f.health;
   b.stocks=1;b.cpu=player?0:presets[level];
   b.boss=!!b.side&&!!f.boss;b.reflection=!!f.reflection;
-  b.hp=Math.max(1,hp*(player?t.hp:b.side?t.eh*(f.reflection?1:enemyScale[level]):t.ah));
+  const healthScale=player?t.hp:!b.side?t.ah:b.reflection?t.echoHp:t.eh;
+  b.hp=Math.max(1,hp*healthScale);
   b.size=g.e.id==='free_the_flock'&&b.boss&&b.key==='vulture'?2.25:1;
   const {dealt,speed}=b.profile;
   if(g.finalCore&&b.boss)awaken(b);
+  // Starting stamina and the healing ceiling are independent on desktop.
+  b.healLimit=b.bossHealth||100;
   b.nullRoc=g.e.arenaVariant==='null-roc'&&b.boss&&b.key==='vulture';
   b.tag=player?'P1':b.title;b.buffs={};b.baseSize=b.size;
   b.baseProfile=b.profile={...b.profile,dealt:dealt*(f.power??1)*(b.side?t.ep:t.ap),speed:speed*(f.speed??1)};

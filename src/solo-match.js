@@ -157,10 +157,7 @@ export class SoloMatch extends Match {
       title:(f.name||f.title||b.profile.name).replace(/^(EX Boss|Ally|Elite|Boss|Giant): /,''),
       profile:{...b.profile}});
     if(this.story&&!this.escape)tuneStory(this,b,f);
-    else if(this.classic){
-      tuneClassic(this,b);
-      if(side&&this.job?.[2]==='hit')b.classicTarget=true;
-    }
+    else if(this.classic)tuneClassic(this,b);
     else if(this.journey)tuneAdventure(this,b,f);
     else if(this.rush||this.flockRun){
       tuneRush(this,b,f);
@@ -175,10 +172,12 @@ export class SoloMatch extends Match {
       b.profile.dealt*=force;
       b.profile.speed*=(f.speed||f.speedMult||1)*(e.mutator==='turbo-brawl'?1.12:1);
     }
-    if(!user&&!this.classic&&!this.story&&!this.rush&&!this.standardItems){
+    if(!user&&!this.rush&&!this.standardItems){
+      // Classic rounds intensity first. Desktop checks the original name,
+      // including "Miniboss", before stripping titles for the HUD.
       const base=this.journey?presets[this.run.level]||5:b.cpu||f.cpuLevel||e.cpuLevel||5;
-      const bossName=/boss/i.test(f.name||f.title);
-      b.cpu=clamp(base-(bossName?1:0),1,9);
+      const namedBoss=this.story?b.boss:/boss/i.test(f.name||f.title);
+      b.cpu=clamp(base-(namedBoss&&!b.classicScripted?1:0),1,9);
     }
     const p=b.floor;
     b.x=clamp(b.x+(side?1:-1)*order*141,p.left+16,p.right-16);
@@ -402,7 +401,7 @@ export class SoloMatch extends Match {
       const o=this.target(b);
       let mask=input;
       if(b.id){
-        mask=this.campaign?this.campaign.input(b,o):b.nest||o===this.ghost?0:this.cpu(b,o);
+        mask=this.campaign?this.campaign.input(b,o):b.classicScripted||b.nest||o===this.ghost?0:this.cpu(b,o);
         if(b.side&&this.job&&this.job[2]==='defend'&&abs(b.x-this.arena.center)>154&&distance(b,hero)>125)
           mask=b.x>this.arena.center?LEFT:RIGHT;
       }

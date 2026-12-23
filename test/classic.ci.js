@@ -49,6 +49,8 @@ try{
         renderer.reset();renderer.draw(g,1,0);
         if(label)shots[label]=canvas.toDataURL('image/png').split(',')[1];
       }
+      const mini=match('eagle',5,{intensity:5.5}).foes[0];
+      if(mini.cpu!==5)throw Error('Carrion Regent should fight at CPU level 5 at intensity 5.5');
       const t=match('turkey',0);
       t.ko(t.foes[0]);t.freeze=0;t.step();
       if(!t.route.classicTurkeyFeastDecisionActive)throw Error('Missing Turkey decision');
@@ -67,6 +69,7 @@ try{
       render(boss,'bells');
       for(const hero of ['mockingbird','razorbill','grinchhawk','vulture','opiumbird','heisenbird','titmouse']){
         const g=match(hero,7);g.foes[0].percent=g.foes[0].hp*.8;
+        if(g.foes[0].cpu!==5||g.arena.stage.isAI[g.foes[0].id])throw Error('Unexpected scripted CPU for '+hero);
         for(let i=0;i<142;i++)g.step();
         if(g.route.classicStaminaBossMovement()!==3)throw Error('Failed final phase for '+hero);
         render(g,hero==='mockingbird'?'boss':null);
