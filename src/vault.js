@@ -260,9 +260,9 @@ export function setupVault(book,api){
       const hero=r?.hero||(trial?'phoenix':cupHero);
       const banner=trial?portrait(byKey.get('ASHEN_SOVEREIGN_PHOENIX'),true):block('skinArt',pic('vault/awards/29.png'));
       const panel=block('challengeTile',banner,block('challengeText',
-        small(r?'Round '+(r.index+1)+' / 3 • '+birdName(hero):trial?wallet().trials+' clears':wallet().cups+' titles'),
+        small(r?'Round '+(r.index+1)+' / 3 • '+(trial?'Lives '+(3-r.deaths)+'/3':birdName(hero)):trial?wallet().trials+' clears':wallet().cups+' titles'),
         node('h3','',challengeNames[mode]),
-        note(trial?'Win three fights at Ashfall Cathedral with Phoenix. You have three lives. Earn Ashen Sovereign Phoenix and 650 coins on your first clear.':
+        note(trial?'Win three rites with Phoenix in three lives. '+(wallet().trials?'Each repeat clear earns 160 bonus Bird Coins.':'Your first clear unlocks Ashen Sovereign Phoenix and 650 bonus Bird Coins.'):
           'Choose a bird and win three rounds of an eight-bird knockout bracket to earn Bracket Boss.')));
       const actions=block('vaultActions');
       const locked=trial&&!r&&!owns(wallet(),'phoenix');

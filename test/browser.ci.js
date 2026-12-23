@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { checkVersus } from './versus.ci.js';
+import { checkAshfall } from './ashfall.ci.js';
 
 assert.equal(process.env.GITHUB_ACTIONS,'true');
 assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
@@ -624,11 +625,16 @@ try {
   await store.waitForSelector('#arena:visible');
   await store.waitForTimeout(2190);
   await capture(store,'trial');
-  await store.keyboard.press('Escape');await store.click('#menu');
+  await store.keyboard.press('Escape');await store.click('#retry');
+  assert.equal(await store.textContent('#retry'),'Confirm forfeit');
+  await store.click('#resume');await store.keyboard.press('Escape');
+  assert.equal(await store.textContent('#retry'),'Forfeit rite');
+  await store.click('#menu');
   await store.click('[data-challenge=cup]');
   await soloShot(store,'tournament');
   const after=await disk(store);
   assert.equal(after.vault.runs.trial.index,0);
+  assert.equal(after.vault.runs.trial.deaths,0);
   assert.equal(after.vault.runs.cup.bracket.length,8);
   assert.equal(after.coins,purchased.coins);
   assert.equal(after.story.cleared.length,16);
@@ -651,6 +657,7 @@ try {
   await pocket.tap('#shop');await vaultShot(pocket,'shop-horizontal');
   await pocket.close();
 
+  await checkAshfall(open,earnPhoenix,disk,capture);
   await checkVersus(open,capture);
 
   // Render every spawn with the real assets at the same aspect ratio as play.

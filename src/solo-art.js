@@ -38,7 +38,7 @@ export function soloWorld(c,m,img,cam){
     box(c,f.x-88,f.y-6,176,10,red);
     text(c,'!',f.x,f.y-216,56,gold);
   }
-  if(!m.daily&&!m.classic&&!m.story&&!m.journey&&!m.rush)for(const p of m.items){
+  if(!m.daily&&!m.classic&&!m.story&&!m.journey&&!m.rush&&!m.trial)for(const p of m.items){
     const col=p.kind==='heal'?mint:p.kind==='speed'?ice:gold;
     oval(c,p.x,p.y-47,36,36,ink);oval(c,p.x,p.y-47,33,33,col,4);
     const glyph={heal:'+',speed:'»',neon:'N',thermal:'↑','vine-grapple':'V',titan:'T',shrink:'S',rage:'!',overcharge:'⚡'};
@@ -142,7 +142,7 @@ export function soloHud(c,w,h,m,touch,cam){
     detail=m.run.index===7?bolts:bolts+' • Redline '+(ready?100:Math.floor((m.redline||0)/4.2))+'%';
   }
   const [goal,info]=m.journey?objectiveStatus(m):m.bossRush?.hud()??m.route?.hud()??[];
-  let objective=goal||m.goal;
+  let objective=m.trial?m.plan.title+'  •  '+m.mutator:goal||m.goal;
   if(m.campaign){
     const progress=m.objective==='survive'||m.objective==='protect'?m.phaseTime/m.tuning.ticks[m.phase]:
       m.objective==='capture'||m.objective==='hold-zone'?(m.count+m.charge/m.hold)/m.total:null;
@@ -152,7 +152,7 @@ export function soloHud(c,w,h,m,touch,cam){
   text(c,objective,w*.5,cy-size*.55,size,'white',mw-15);
   if(info)detail=info;
   const lives=m.rush||m.daily||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
-  const suffix=m.rush?'   •   Repairs '+lives+'/3':m.journey&&info?'':spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':m.story?
+  const suffix=m.trial?'   •   Lives '+lives+'/3':m.rush?'   •   Repairs '+lives+'/3':m.journey&&info?'':spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':m.story?
     (m.friends.length?'   •   '+m.friends.filter(b=>b.stocks&&!b.respawn).length+' allies':''):'   •   '+lives+(lives===1?' life':' lives');
   text(c,time+'   •   '+detail+suffix,w*.5,cy+size*.56,size*.93,m.time<600?red:gold,mw-16);
   if(m.bossRush){

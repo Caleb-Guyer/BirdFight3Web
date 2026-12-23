@@ -114,9 +114,8 @@ function occupied(g,b,o,q,d,toward){
   if(m.type==='windup')return 0;
 }
 function pickup(g,b,o,d,ideal){
-  // Story supplies are reserved for the hero. Versus, Classic and Daily have
-  // contested pickups which any fighter can take.
-  if(!g.daily&&!g.classic&&!g.rules)return;
+  // Story supplies are reserved for the hero. These modes contest pickups.
+  if(!g.daily&&!g.classic&&!g.trial&&!g.rules)return;
   let best,score=Infinity;
   const hp=durability(b);
   for(const item of g.items){

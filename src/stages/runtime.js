@@ -147,7 +147,7 @@ export class ArenaStage extends Stage{
       // Vent selection and vine movement must not change AI rolls.
       this.rng=new SceneryRandom(g.seed);
     }
-    this.simTick=g.ticks;
+    this.simTick=g.ticks+(this.tickOffset||0);
     this.fx=world(g);this.particles=this.fx.particles;
     this.hits.length=0;this.shakeIntensity*=.81;this.hitstopFrames=0;
     this.flashAlpha*=.88;this.redFlashAlpha*=.88;
@@ -220,7 +220,8 @@ export class ArenaStage extends Stage{
     if(this.piranhaHazards.length>10)this.piranhaHazards.splice(0,this.piranhaHazards.length-10);
   }
   campaign(g){
-    this.classicModeActive=g.rush||g.run?.mode==='classic';
+    this.classicModeActive=g.rush||!!g.trial||g.run?.mode==='classic';
+    this.ashfallTrialModeActive=!!g.trial;
     this.bossRushModeActive=g.rush;this.classicSelectedBird=token(g.keys[0]);
     this.classicEncounter??={style:token(g.e.style||'')};
     this.classicPhoenixRebirthPhaseActive=g.alerts.has('Phoenix • Rebirth');

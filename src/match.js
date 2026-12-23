@@ -176,7 +176,7 @@ export class Match {
     defenseTick(b,pressed);
     for(const k in b.cooldown){
       if(['up','down','neutral','side'].includes(k))continue;
-      const rapid=k==='attack'&&(b.buffs?.Overcharge||this.mutator==='Overcharge Brawl');
+      const rapid=!this.trial&&k==='attack'&&(b.buffs?.Overcharge||this.mutator==='Overcharge Brawl');
       b.cooldown[k]=Math.max(0,b.cooldown[k]-p.rate/(rapid?2:1));
     }
     if(!b.bufferTime) b.buffer=0;

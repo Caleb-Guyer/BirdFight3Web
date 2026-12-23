@@ -1,5 +1,6 @@
 import {bodyScale} from './hitboxes.js';
 import {drawFighters,finishArt} from './art/scene.js';
+import {drawTrialItems} from './art/trial-items.js';
 import {trainingArt} from './training-art.js';
 import { clamp } from './match.js';
 import { soloHud,soloWorld } from './solo-art.js';
@@ -212,7 +213,8 @@ function drawEffect(c,e,t,color){
 }
 function powers(c,game,t){
   for(const crow of game.crows||[])drawEffect(c,{...crow,kind:'crow'},t,ink);
-  for(const item of game.items||[]){
+  if(game.trial)drawTrialItems(c,game.items,t);
+  else for(const item of game.items||[]){
     const hue={Health:'#ff674a',Speed:'#37e8ff',Rage:'#ff8122',Shrink:'#d972ff',Titan:gold,
       Neon:'#ff81d4',Overcharge:'#3ecaff',Thermal:'#ffab35',Vine:'#68f99b'}[item.kind];
     const y=item.y+6*Math.sin(t*5);

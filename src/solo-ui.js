@@ -8,6 +8,7 @@ import {balanceText} from './developer.js';
 import {classicRules,needsAudition,auditionOrder,continuePrice,boltCount,blossomCount} from './classic.js';
 import {imageFor,look} from './rewards.js';
 import {challengeNames} from './challenges.js';
+import {ruleLabel} from './daily.js';
 import {missions,levels,encounter,clock,pages,bestRush,rushTime} from './progress.js';
 import {rushHints,rushRules} from './boss-rush.js';
 import {fightPlan,modeNames} from './solo-match.js';
@@ -280,7 +281,7 @@ export function setupSolo(api,book){
     if(e.style==='feast-gauntlet')parts.push('Between courses, touch the plate to heal or tap Block for speed and power.');
     return note(parts.join(' • '));
   }
-  function present(){
+  function present(forfeited=false){
     if(mode==='flock'){hub();return;}
     if(mode==='daily'&&run.part!=='fight'){api.music(null);daily.summary(run);return;}
     if(run.part==='done'||run.part==='out'){summary();return;}
@@ -312,27 +313,47 @@ export function setupSolo(api,book){
     if(mode==='story'&&!escape){sky.handoff(run,action,present);return;}
     const stage=getStage(plan.stage),foes=plan.waves.flat();
     const player=mode==='daily'?{type:plan.hero,skinKey:run.skin}:{type:plan.hero,player:true};
-    const arenaName=mode==='rush'?({1:'Ashfall Cathedral',5:'Beacon Crown'}[run.index]||stage.name):stage.name;
+    const arenaName=mode==='trial'?'Ashfall Cathedral  •  Rebirth Route':
+      mode==='rush'?({1:'Ashfall Cathedral',5:'Beacon Crown'}[run.index]||stage.name):stage.name;
     const lead=block('arenaLead',image((plan.stage==='main-battlefield'?'thumbs/':'stages/')+stage.key+(plan.stage==='main-battlefield'?'.png':'.jpg')),
       lineup([player,...plan.allies],foes.slice(0,4)),label(escape?'The Still Sky':arenaName));
     if(mode==='daily'){daily.briefing(run,e,lead,action,hub);return;}
     if(escape)action.textContent='Run!';
-    const extra=isJourney(mode)?trips.subtitle(run):Object.hasOwn(challengeNames,mode)?'Round '+(run.index+1)+' of 3'+(mode==='trial'?'  /  '+(3-run.deaths)+' lives':''):mode==='story'?levels.find(l=>l===run.level):mode==='rush'?
+    const extra=mode==='trial'?'Rite '+(run.index+1)+'/3  /  Lives '+(3-run.deaths)+'/3':
+      isJourney(mode)?trips.subtitle(run):mode==='cup'?'Round '+(run.index+1)+' of 3':mode==='story'?levels.find(l=>l===run.level):mode==='rush'?
       (run.index===6?'EX':'Boss '+(run.index+1)+'/6')+'  /  Repairs '+(3-run.deaths)+'/3  /  '+rushTime(run.elapsed):'Intensity '+run.intensity.toFixed(1)+'  /  '+run.score+' pts';
     const details=block('roundBody',label(isJourney(mode)?extra:modeNames[mode]+'   /   '+extra),
       heading(isJourney(mode)?plan.title.replace(/^(Battle|Chapter) \d+: /,''):plan.title),
-      note(escape?'Pigeon has 65 seconds. Keep moving and double jump over the taller rocks.':e.briefing),
+      note(escape?'Pigeon has 65 seconds. Keep moving and double jump over the taller rocks.':
+        mode==='trial'?e.announcer+'  •  '+e.briefing:e.briefing),
       el('div','goal',plan.goal));
     if(mode==='cup')details.append(lineup(...Array.from({length:run.bracket.length/2},(_,i)=>run.bracket.slice(2*i,2*i+2).map(type=>({type})))));
     if(mode==='classic')details.append(classicBriefing(e,plan));
+    else if(mode==='trial'){
+      details.append(note([clock(e.timerFrames),ruleLabel(e.mutator),ruleLabel(e.twist)].join('  •  ')));
+      if(forfeited){
+        details.append(note('Trial Broken  •  One life spent. Return to the altar and retry this rite.'));
+        action.textContent='Retry rite';
+      }
+    }
     else if(mode==='rush')details.append(note(clock(e.timerFrames)+'  •  '+rushRules(e)),
       note(e.announcer+'  •  '+rushHints[run.index]));
     else if(isJourney(mode))details.append(note(clock(e.timerFrames)+' • '+battleAdvice(e)));
     else if(!escape)details.append(note((plan.waves.length>1?plan.waves.length+' waves • ':'')+clock(e.timerFrames)+(e.bonus?' • Bonus round. Your run continues on timeout.':' • Knock out every rival or deplete their HP.')));
     if(isJourney(mode))details.append(trips.options(run,present));
     if(mode==='classic'&&data.vault.developer)details.append(roundPicker());
-    details.append(block('actions',action,btn('Back',hub)));
+    const actions=block('actions',action,btn('Back',hub));
+    if(mode==='trial')actions.append(btn('End trial',confirmEndTrial,'smallBtn danger','endTrial'));
+    details.append(actions);
     mount(block('briefing',lead,details),action,true);
+  }
+  function confirmEndTrial(){
+    api.cancelLaunch();
+    const keep=btn('Keep progress',()=>present());
+    const end=btn('End trial',()=>{if(book.abandonTrial(run))hub();},'smallBtn danger','confirmEndTrial');
+    mount(block('confirmSolo',heading('End the Ashfall Trial?'),
+      note('This clears your checkpoint at '+encounter(run).name+'. You keep your Bird Coins, unlocks and previous clears.'),
+      block('actions',keep,end)),keep,true);
   }
   function scene(){
     if(!isJourney(mode)){
@@ -375,16 +396,28 @@ export function setupSolo(api,book){
     api.music(null);
     if(isJourney(mode)){trips.summary(run);return;}
     if(mode==='rush'){rushSummary();return;}
+    if(mode==='trial'){trialSummary();return;}
     const fail=run.part==='out',storyMode=mode==='story',e=encounter(run);
-    const special=Object.hasOwn(challengeNames,mode);
-    const title=fail?'Run over':special?mode==='cup'?'Champion!':'Trial complete':storyMode?run.index===39?'The Still Sky complete':'Mission clear':'Route complete';
+    const special=mode==='cup';
+    const title=fail?'Run over':special?'Champion!':storyMode?run.index===39?'The Still Sky complete':'Mission clear':'Route complete';
     const msg=fail?'Cleared '+run.index+' encounters in '+clock(run.elapsed)+'.':
-      special?'+'+run.payout+' Bird Coins'+(mode==='trial'?' • Ashen Sovereign Phoenix':' • Bracket Boss'):
+      special?'+'+run.payout+' Bird Coins • Bracket Boss':
       storyMode?e.title+(e.recruit?' • Recruited '+getBird(e.recruit).name:''):
       classic[hero].name+' • '+run.final.toLocaleString()+' points';
     const next=storyMode&&run.index<39;
     const action=btn(next?'Next mission':'Return',()=>{if(special)hub();else if(next)chooseMission(missions[run.index+1]);else change(mode);},'primary','finishSolo');
     mount(block('confirmSolo',label(modeNames[mode]),heading(title),lineup([{type:hero}]),note(msg),action),action,true);
+  }
+  function trialSummary(){
+    const fail=run.part==='out',action=btn('Return',hub,'primary','finishSolo');
+    const card=block('confirmSolo',label('Rebirth Oracle'),
+      heading(fail?'Ashfall Trial Failed':'Ashfall Trial Cleared'),
+      lineup([{type:'phoenix',skinKey:fail?null:'ASHEN_SOVEREIGN_PHOENIX'}]));
+    if(fail)card.append(note('The route collapsed in '+encounter(run).name+'. The cathedral stays lit, but the trial must be restarted.'));
+    else card.append(note('The final flame answers Phoenix.'),
+      el('div','goal','+'+run.payout+' bonus Bird Coins'),
+      note(run.newSkin?'You unlocked Ashen Sovereign Phoenix.':'Ashen Sovereign Phoenix already unlocked.'));
+    card.append(action);mount(card,action,true);
   }
   function rushSummary(){
     const fail=run.part==='out',ex=run.index===6;
@@ -430,12 +463,17 @@ export function setupSolo(api,book){
     const lost=run.part==='out';
     if(book.status!=='saved')api.error(states[book.status]);
     if(match.rush)return rushResult(match);
+    if(match.trial){
+      if(lost)return {subtitle:'Ashfall Trial Failed',info:'No trial lives remaining',next:'Results'};
+      if(failed)return {subtitle:'Trial Broken',info:'Lives remaining '+(3-run.deaths)+'/3',next:'Retry rite'};
+      if(run.part==='done')return {subtitle:'Ashfall Trial Cleared',info:'All three rites cleared',next:'Results'};
+      return {subtitle:'Rite Cleared',info:'Advance to Trial '+(run.index+1)+'  •  '+encounter(run).name,next:'Continue'};
+    }
     if(mode==='daily')return daily.result(run,match);
     if(mode==='classic'&&run.part==='continue')return {subtitle:'Defeat',info:match.reason+'  •  Intensity '+run.intensity.toFixed(1),next:'Continue options'};
     const subtitle=lost?'Run over':bonus&&(failed||match.route?.expired)?'Bonus ended':failed?'Try again':match.escape?'Escaped!':'Victory!';
     let info=match.reason;
-    if(mode==='trial')info+='  •  '+(3-run.deaths)+' lives';
-    else if(mode==='cup')info+=failed?'  •  Eliminated':'  •  Round '+(match.run.index+1);
+    if(mode==='cup')info+=failed?'  •  Eliminated':'  •  Round '+(match.run.index+1);
     else if(mode==='classic')info+='  •  '+run.score.toLocaleString()+' points';
     else if(isJourney(mode))info+='  •  '+trips.subtitle(run);
     else if(failed&&!match.escape)info+='  •  Phase '+(run.phase+1);
@@ -459,6 +497,6 @@ export function setupSolo(api,book){
     }
   }
   return {hub,present,back,keys,interlude,checkpoint,resolve,change,refresh,
-    forfeit:match=>match.rush?book.forfeitRush(run,match,lap()):book.forfeitClassic(run,match),
+    forfeit:match=>match.trial?book.forfeitTrial(run,match):match.rush?book.forfeitRush(run,match,lap()):book.forfeitClassic(run,match),
     confirmFlock:flock.confirm,get mode(){return mode;}};
 }

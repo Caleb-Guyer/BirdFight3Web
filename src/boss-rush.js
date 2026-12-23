@@ -1,9 +1,7 @@
 import {ruleLabel} from './daily.js';
-import {prepareTwist} from './daily-match.js';
-import {applyBuffs} from './powerups.js';
 import {world} from './specials/world.js';
 import {CrowMinion} from './specials/desktop.js';
-import {alive,formation,collectSupplies,flockHit,boost,rally,spawnSupport,swarm} from './solo-support.js';
+import {alive,prepareEncounter,collectSupplies,flockHit,boost,rally,spawnSupport,swarm} from './solo-support.js';
 
 // The roster in episodes.js holds the raw ClassicFighter values. The desktop
 // applies boss easing only to named bosses, then scales each role separately.
@@ -156,19 +154,6 @@ function crowSurge(g){
   g.arena.stage.shakeIntensity=Math.max(g.arena.stage.shakeIntensity,12);
 }
 
-// MatchController renews these effects every frame, even while a stronger
-// pickup is active. Only the initial Overcharge resets the special cooldown.
-function renewMutator(g,t){
-  const duration=120*60*2;
-  const rapid=g.mutator==='Overcharge Brawl';
-  if(rapid)t.Overcharge=duration;
-  if(rapid||g.mutator==='Rage Frenzy'){
-    t.power=Math.max(t.Rage?t.power:1,rapid?1.35:1.6);
-    t.Rage=duration;
-  }
-  if(g.mutator==='Titan Rumble')t.Titan=duration;
-}
-
 export class BossRushBattle{
   constructor(g){
     this.game=g;
@@ -176,15 +161,7 @@ export class BossRushBattle{
     this.phase=0;
     this.maxHealth=g.foes.reduce((total,b)=>total+b.hp,0);
     this.gates=this.events.slice(1).map(e=>e.at);
-    g.mutator=ruleLabel(g.e.mutator);
-    for(const b of g.birds){
-      b.buffs={};b.baseSize=b.size;b.baseProfile=b.profile;
-      renewMutator(g,b.buffs);
-      applyBuffs(g,b);
-    }
-    formation(g);
-    prepareTwist(g);
-    g.arena.stage.syncNodes();
+    prepareEncounter(g);
     g.addToKillFeed(arenas[g.run.index]);
     g.addToKillFeed('BOSS RUSH TWIST: '+ruleLabel(g.e.twist));
     if(g.e.mutator!=='none')g.addToKillFeed('CLASSIC MUTATOR: '+g.mutator);
@@ -201,9 +178,7 @@ export class BossRushBattle{
     return [round+'  •  '+status+'  •  '+Math.ceil(100*this.ratio)+'% HP',rushRules(g.e)];
   }
   before(){
-    const g=this.game;
-    for(const b of g.birds)renewMutator(g,b.buffs);
-    collectSupplies(g);
+    collectSupplies(this.game);
   }
   tick(){
     const g=this.game,ratio=this.ratio;

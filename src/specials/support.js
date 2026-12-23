@@ -37,6 +37,15 @@ export function seeded(g,fn){
 // A scripted phase or later Stamina stock can grant more than 20 HP.
 // Ordinary healing cannot extend that grant or reduce the current HP.
 export function healFighter(b,amount){
+  // Trial starting health and the ordinary healing ceiling are independent.
+  if(b.healLimit&&!b.reborn){
+    const hp=b.hp-b.percent;
+    if(hp<=0||hp>=b.healLimit||amount<=0)return;
+    const healed=Math.min(b.healLimit,hp+amount);
+    b.hp=Math.max(b.hp,healed);
+    b.percent=b.hp-healed;
+    return;
+  }
   const limit=b.reborn?Math.max(0,b.hp-20):0;
   if(b.percent>limit)b.percent=Math.max(limit,b.percent-Math.max(0,amount));
 }

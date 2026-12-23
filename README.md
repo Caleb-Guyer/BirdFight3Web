@@ -78,6 +78,20 @@ A clear earns Bronze, 1,100 points earns Silver and 1,550 earns Gold. The game k
 
 The browser saves a single run, including your fighter, outfit, route, health, score, time and every perk pick. Return to **Flock Run** to continue. **Save & exit run** returns to the map. **Resume encounter** restarts the same fight with its opening HP and perks. **End run** forfeits the run and keeps your records.
 
+### Ashfall Trial
+
+Unlock Phoenix and enter **Shop → Challenges → Ashfall Trial**. Each rite starts Phoenix at 128 HP. You have three lives for the entire route. Phoenix can revive once at 20 HP in each fight without spending a life.
+
+| Rite | Opponents | Arena and rules |
+| --- | --- | --- |
+| Geyser Rite · 85 s | Ember Duelist | Turbo Brawl boosts power and speed. Storm Lifts brings the cathedral to nine vents and two Thermal pickups. |
+| Cinder Crosswind · 95 s | Cinder Runner and Spark Courier | Overcharge Brawl speeds up normal attacks. Four crow sentries hunt both teams. Shock Drops puts Overcharge between two Titan pickups. |
+| Ashen Mirror · 110 s | Ashen Phoenix | Rage Frenzy boosts both fighters. Watch the extra vents around the altar and collect the Overcharge Fury pickups. Your rival can also revive once. |
+
+Pause and confirm **Forfeit rite** to spend a life and retry. The third loss ends the run. **Save & exit trial** keeps the current rite and remaining lives in your browser. Returning starts that fight from the beginning. To clear the checkpoint, choose **End trial** on the briefing and confirm.
+
+The first clear unlocks Ashen Sovereign Phoenix and awards 650 bonus Bird Coins. Repeat clears award 160 bonus coins. You also earn the usual coins for each fight you win.
+
 ### Daily Challenge
 
 Choose **Daily** or open **Shop → Challenges → Daily Challenge**. Select an unlocked bird and skin, then tap a round to preview its stage, opponents, rules and power-ups. Each local calendar date and fighter has a fixed seed and codename. The desktop rotation draws from your unlocked birds and main stages. The web game saves those pools when the run starts so later unlocks cannot reroll an unfinished route.
@@ -339,7 +353,7 @@ Pigeon alone can jump again in midair. Hold Jump to fly or glide where the bird 
 
 Choose a CPU level from 1 to 9 in **Opponent** or use the arrows for Easy (3), Normal (5), Hard (7) and Player 2. The saved default comes from Versus rules. Reaction time ranges from 26 to 3 simulation frames and attack decision intervals from 18 to 4, each with up to three extra frames of seeded variation. Fighters consider their own abilities, the opponent’s reach, objectives and available routes back to the stage.
 
-Version 0.32 records replay revision 7 and uses online protocol BF3W-9. Everyone in a lobby should refresh to the same build. Revision 6 replays still play with their original combat rules. Earlier files stay stored and require the version that recorded them. Campaign and unlock saves are unchanged.
+Version 0.33 records replay revision 7 and uses online protocol BF3W-9. Everyone in a lobby should refresh to the same build. Revision 6 replays still play with their original combat rules. Earlier files stay stored and require the version that recorded them. Campaign and unlock saves are unchanged.
 
 The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield after unlocking it through Story Keeper or a pack.
 

@@ -1,28 +1,35 @@
 import {profiles} from './match.js';
 import {world} from './specials/world.js';
 import {healFighter} from './specials/support.js';
+import {trialPickup} from './art/trial-items.js';
 const buffs=['Speed','Rage','Shrink','Neon','Thermal','Vine','Overcharge','Titan'];
+export const commonItems=['Health','Speed','Rage','Shrink','Overcharge','Titan'];
 
-// Classic and Boss Rush apply Turbo Brawl directly to the base profile.
+// Classic, Boss Rush and Ashfall apply Turbo Brawl to the base profile.
 export function applyBuffs(game,b){
   const m=game.mutator,t=b.buffs,base=b.baseProfile||profiles[b.key];
   const titan=t.Titan||m==='Titan Rumble',rapid=t.Overcharge||m==='Overcharge Brawl';
   const neon=t.Neon&&!game.rush;
   const power=Math.max(t.Rage?t.power??2:1,m==='Rage Frenzy'?1.6:1,titan?1.4:1,
-    m==='Overcharge Brawl'||rapid&&!game.journey&&!game.rush?1.35:1,neon?1.3:1);
-  const turbo=m==='Turbo Brawl'&&!game.classic&&!game.rush;
+    m==='Overcharge Brawl'||rapid&&!game.journey&&!game.rush&&!game.trial?1.35:1,neon?1.3:1);
+  const turbo=m==='Turbo Brawl'&&!game.classic&&!game.rush&&!game.trial;
   const speed=(neon?2.4:t.Speed?t.haste??1.7:1)*(turbo?(game.daily?1.12:1.14):1);
   b.speedBoost=speed;
-  b.size=b.nullRock?b.rockSize:(b.baseSize||1)*(t.Shrink?.65:titan?1.35:1);
-  b.profile={...base,speed:base.speed*speed,rate:base.rate*(rapid?2:1),
-    dealt:base.dealt*(t.Shrink?.65:power)*(turbo?(game.daily?1.10:1.12):1)};
+  const old=b.size,shrink=game.trial?.6:.65;
+  b.size=b.nullRock?b.rockSize:(b.baseSize||1)*(t.Shrink?shrink:titan?1.35:1);
+  // Airborne resizes keep the top left fixed. Grounded fighters keep their feet.
+  if(game.trial&&!b.floor&&old!==b.size){b.x+=40*(b.size-old);b.y+=80*(b.size-old);}
+  // Trial Overcharge uses the shortened normal in combat.js. Specials keep
+  // their own cooldown rate, and Shrink already affects damage through size.
+  b.profile={...base,speed:base.speed*speed,rate:base.rate*(rapid&&!game.trial?2:1),
+    dealt:base.dealt*(t.Shrink&&!game.trial?.65:power)*(turbo?(game.daily?1.10:1.12):1)};
 }
 const pickupText={
   Health:'grabbed HEALTH! +40 HP',Speed:'got SPEED BOOST!',Rage:'is ENRAGED!',Shrink:'SHRANK + WEAKENED enemies!',
   Neon:'grabbed NEON BOOST! HYPERSPEED!',Thermal:'rides a THERMAL! SOARING!',Vine:'grabbed VINE GRAPPLE! One summoned swing!',
   Overcharge:'got OVERCHARGE! Special reset + rapid attacks!',Titan:'entered TITAN FORM! (attack + defense)'
 };
-export function takeItem(game,b,kind){
+export function takeItem(game,b,kind,item){
   game.pickup(b,{Neon:11,Thermal:13,Vine:16}[kind]);
   if(kind==='Health')healFighter(b,40);
   else if(kind==='Shrink'){
@@ -30,9 +37,10 @@ export function takeItem(game,b,kind){
   }else{
     const rapid=b.buffs.Overcharge||0;
     b.buffs[kind]=({Speed:480,Rage:420,Neon:360,Thermal:600,Vine:480,Overcharge:300,Titan:420})[kind];
-    if(game.journey||game.rush){
+    if(game.journey||game.rush||game.trial){
       if(kind==='Rage')b.buffs.power=2;
       if(kind==='Speed')b.buffs.haste=1.7;
+      if(game.trial&&kind==='Titan'&&b.buffs.Rage)b.buffs.power=Math.max(b.buffs.power,1.4);
       if(game.rush&&kind==='Neon'){
         Object.assign(b.buffs,{Neon:180,Speed:360,haste:2.4,Rage:360,power:1.3});
         b.double=true;
@@ -45,11 +53,18 @@ export function takeItem(game,b,kind){
       }
     }else if(kind==='Overcharge')b.cooldown={};
     if(kind==='Neon'){b.vy=-18;b.vx=b.facing*24;b.floor=null;}
-    if(kind==='Thermal'){b.vy=-27;b.floor=null;b.canRise=b.double=true;}
+    if(kind==='Thermal'&&!game.trial){b.vy=-27;b.floor=null;b.canRise=b.double=true;}
     applyBuffs(game,b);
   }
+  if(game.trial&&(kind==='Thermal'||kind==='Titan')){
+    const stage=game.arena.stage;
+    stage.shakeIntensity=Math.max(stage.shakeIntensity,kind==='Titan'?18:15);
+    if(kind==='Thermal')stage.hitstopFrames=Math.max(stage.hitstopFrames,10);
+  }
   game.addToKillFeed(game.feedName(b)+' '+pickupText[kind]);
-  game.emit('spawn',b);game.emit('call',b,b.tag+' • '+kind.toUpperCase());
+  if(game.trial)trialPickup(world(game),b,kind,item);
+  else game.emit('spawn',b);
+  game.emit('call',b,b.tag+' • '+kind.toUpperCase());
 }
 export function tickBuffs(game){
   for(const b of game.birds)if(!b.respawn){

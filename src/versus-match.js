@@ -3,14 +3,13 @@ import {isRock} from './null-selector.js';
 import {decideMatch} from './sudden-death.js';
 import { positionHeld } from './grabs.js';
 import {Match,fighter,clamp,HZ} from './match.js';
-import {applyBuffs,takeItem,tickBuffs,tickCrows} from './powerups.js';
+import {applyBuffs,takeItem,tickBuffs,tickCrows,commonItems} from './powerups.js';
 import {tryRebirth} from './health.js';
 import {effects} from './moves.js';
 import {bout,mutators,entrantName,teamName,seriesScore} from './battles.js';
 
 const holding=b=>['hold','carry'].includes(b?.move?.type);
 const heavy=b=>['rush','slide','fall','flop','sovereign','throw','dodge'].includes(b.move?.type);
-const common=['Health','Speed','Rage','Shrink','Overcharge','Titan'];
 const special={city:'Neon',skycliffs:'Thermal','vibrant-jungle':'Vine'};
 
 // Local fighters share the web movement, attack and projectile systems.
@@ -99,7 +98,7 @@ export class VersusMatch extends Match{
       const list=a.floors.filter(p=>p.right-p.left>=140&&Math.abs((p.left+p.right)/2-a.center)<1650&&Math.abs(p.y)<980);
       const floor=list[Math.floor(this.random()*list.length)]||a.starts[0].floor;
       const kind=special[a.data.base];
-      const item=kind&&this.random()<(kind==='Thermal'?.35:.4)?kind:common[Math.floor(this.random()*common.length)];
+      const item=kind&&this.random()<(kind==='Thermal'?.35:.4)?kind:commonItems[Math.floor(this.random()*commonItems.length)];
       this.items.push({kind:item,floor,life:HZ*21,u:.2+this.random()*.6});
     }
     this.items=this.items.filter(item=>{

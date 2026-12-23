@@ -5,6 +5,8 @@ import {CrowMinion,ChickMinion} from './specials/desktop.js';
 import {Particle} from './art/cues.js';
 import {Color} from './art/canvas.js';
 import {applyBuffs,takeItem,tickBuffs} from './powerups.js';
+import {ruleLabel} from './daily.js';
+import {prepareTwist} from './daily-match.js';
 
 export const alive=b=>b.stocks&&!b.respawn&&b.percent<b.hp;
 const {cos,sin,PI,max}=Math;
@@ -25,13 +27,39 @@ export function formation({birds,arena:a}){
   }else line(birds,-825.6,825.6,2400-a.origin);
 }
 
+// MatchController renews these effects every frame, even while a stronger
+// pickup is active. Only the initial Overcharge resets the special cooldown.
+function renewMutator(g,t){
+  const duration=120*60*2;
+  const rapid=g.mutator==='Overcharge Brawl';
+  if(rapid)t.Overcharge=max(t.Overcharge||0,duration);
+  if(rapid||g.mutator==='Rage Frenzy'){
+    t.power=Math.max(t.Rage?t.power:1,rapid?1.35:1.6);
+    t.Rage=max(t.Rage||0,duration);
+  }
+  if(g.mutator==='Titan Rumble')t.Titan=max(t.Titan||0,duration);
+}
+
+export function prepareEncounter(g,extra){
+  g.mutator=ruleLabel(g.e.mutator);
+  for(const b of g.birds){
+    b.buffs={};b.baseSize=b.size;b.baseProfile=b.profile;
+    renewMutator(g,b.buffs);
+    applyBuffs(g,b);
+  }
+  formation(g);
+  prepareTwist(g,extra);
+  g.arena.stage.syncNodes();
+}
+
 export function collectSupplies(g){
+  if(g.rush||g.trial)for(const b of g.birds)renewMutator(g,b.buffs);
   tickBuffs(g);
   g.items=g.items.filter(item=>{
     const box={x:item.x,y:item.y,w:40,h:40};
     const bird=g.birds.find(b=>b.stocks&&!b.respawn&&overlaps(box,b));
     if(!bird)return true;
-    takeItem(g,bird,item.kind);
+    takeItem(g,bird,item.kind,item);
     return false;
   });
 }

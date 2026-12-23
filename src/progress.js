@@ -278,6 +278,25 @@ export class Journal{
     const run=createChallenge(mode,hero,this.data.vault);
     this.data.vault.runs[mode]=run;this.save();return run;
   }
+  trialAttempt(r,m){
+    const a=m.run;
+    // Check both the live checkpoint and its snapshot at the start of the
+    // fight. Replacing a run can produce the same round and life count.
+    return this.data.vault.runs.trial===r&&r.part==='fight'&&m.trial===r&&!m.accounted&&
+      a?.mode==='trial'&&a.hero===r.hero&&a.index===r.index&&a.deaths===r.deaths;
+  }
+  forfeitTrial(r,m){
+    if(m.winner!==null||!this.trialAttempt(r,m))return false;
+    // A restart spends a life like a defeat, without recording a finished match.
+    m.accounted=true;
+    resolveChallenge(this.data,r,m);
+    this.save();return true;
+  }
+  abandonTrial(r){
+    if(this.data.vault.runs.trial!==r||r.part!=='fight')return false;
+    delete this.data.vault.runs.trial;
+    r.part='out';this.save();return true;
+  }
   // Long-running counters use deltas. Single-match goals keep a personal
   // best. Flushing on pause or pagehide cannot count an event twice.
   collect(match,finished=false){
@@ -424,6 +443,7 @@ export class Journal{
     if(match.accounted)return;
     if(r.mode==='classic'&&(!this.classicAttempt(r,match)||match.winner===null))return;
     if(r.mode==='rush'&&(!this.rushAttempt(r,match)||match.winner==null))return;
+    if(r.mode==='trial'&&(!this.trialAttempt(r,match)||match.winner==null))return;
     if(r.mode==='daily'){
       if(this.data.daily.run!==r||!match.daily||match.winner===null||match.run.day!==r.day||
         match.run.index!==r.index||match.run.hero!==r.hero||match.run.deaths!==r.deaths)return;

@@ -4,6 +4,7 @@ import {bodyScale} from './hitboxes.js';
 import {spawnPoint} from './sudden-death.js';
 import {interrupt} from './grabs.js';
 import {profileFor} from './specials/support.js';
+import {applyBuffs} from './powerups.js';
 import {world} from './specials/world.js';
 
 // Bird.tryPhoenixRebirth is independent of the Ultimate and the scripted
@@ -29,6 +30,12 @@ export function tryRebirth(g,b){
     b.x+=40*(b.size-old);b.y+=80*(b.size-old);
   }
   b.reborn=actor.phoenixRebornActive=true;
+  if(g.trial){
+    // Rebirth resets temporary power and speed. The encounter's permanent
+    // mutator still applies, now relative to the smaller Phoenix.
+    b.buffs.Speed=b.buffs.Rage=b.buffs.Shrink=0;
+    applyBuffs(g,b);
+  }
   b.hp=20;b.percent=0;b.stun=0;b.double=true;b.projectedKo=null;
   actor.phoenixAfterburnTimer=0;
   g.addToKillFeed(g.feedName(b)+' REBORN FROM THE ASHES!');
