@@ -14,32 +14,6 @@ export function doubleBits(value){
   bits.setFloat64(0,value);
   return bits.getBigUint64(0);
 }
-// java.util.Random for the desktop's fixed tree shapes, constellations,
-// surface details and weather. Physics uses its own independent instance.
-export class SceneryRandom{
-  constructor(seed=0){this.setSeed(seed);}
-  setSeed(seed){
-    const n=BigInt(seed)^0x5deece66dn;
-    this.lo=Number(n&0xffffffn);
-    this.hi=Number(n>>24n&0xffffffn);
-  }
-  next(count){
-    // Two 24-bit limbs preserve all 48 state bits without per-point BigInts.
-    const v=this.lo*0xece66d+11;
-    this.hi=(this.hi*0xece66d+this.lo*0x5de+Math.floor(v/16777216))&0xffffff;
-    this.lo=v&0xffffff;
-    return Math.floor((this.hi*16777216+this.lo)/2**(48-count));
-  }
-  nextDouble(){return (this.next(26)*134217728+this.next(27))/9007199254740992;}
-  nextBoolean(){return this.next(1)!==0;}
-  nextInt(n){
-    if((n&(n-1))===0)return Math.floor(n*this.next(31)/2147483648);
-    let v;
-    do{v=this.next(31);}while(v-v%n+n-1>=2147483648);
-    return v%n;
-  }
-}
-
 export class Stop{
   constructor(offset,color){this.offset=offset;this.color=color;}
 }

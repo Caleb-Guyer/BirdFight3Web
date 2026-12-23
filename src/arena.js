@@ -36,7 +36,9 @@ export class Arena {
     this.origin=spawn[0][1];
     this.floors=floors.map(([x,y,w,h,...swing],i)=>({surface:stage.surfaces.indexOf(floors[i]),left:x-3000,right:x+w-3000,y:y-this.origin,
       base:x-3000,rest:y-this.origin,h,swing:swing.length?[swing[0],7*Math.PI/180,...swing.slice(2)]:null}));
-    const [index,island,left,right,x,y,w]=style==='story-coalition'?[0,true,180,5820]:
+    const [index,island,left,right,x,y,w]=style==='flock-guardian'&&stage.base==='cave'?[0,false,0,6000]:
+      style==='flock-guardian'&&stage.base==='battlefield'?[0,true,0,6000]:
+      style==='story-coalition'?[0,true,180,5820]:
       style==='adventure-crown'?[0,true,768,5232]:stagePhysics[key];
     this.island=island;this.bounds=[island?left-3000:-3000,island?right-3000:3000];
     this.water=w?{left:x-3000,right:x+w-3000,y:y-this.origin}:null;
@@ -146,7 +148,7 @@ export class Arena {
   }
   tick(game) {
     this.stage.before(game);
-    this.movePlatforms(game.ticks,game.birds);
+    this.movePlatforms(this.stage.simTick,game.birds);
     const boost=this.boost;
     if(!boost)return;
     if(boost.cool&&!--boost.cool){

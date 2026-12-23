@@ -1,6 +1,6 @@
 import {bodyScale} from './hitboxes.js';
 import {drawFighters,finishArt} from './art/scene.js';
-import {drawTrialItems} from './art/trial-items.js';
+import {drawPickups} from './art/pickups.js';
 import {trainingArt} from './training-art.js';
 import { clamp } from './match.js';
 import { soloHud,soloWorld } from './solo-art.js';
@@ -213,7 +213,7 @@ function drawEffect(c,e,t,color){
 }
 function powers(c,game,t){
   for(const crow of game.crows||[])drawEffect(c,{...crow,kind:'crow'},t,ink);
-  if(game.trial)drawTrialItems(c,game.items,t);
+  if(game.standardItems)drawPickups(c,game.items,t);
   else for(const item of game.items||[]){
     const hue={Health:'#ff674a',Speed:'#37e8ff',Rage:'#ff8122',Shrink:'#d972ff',Titan:gold,
       Neon:'#ff81d4',Overcharge:'#3ecaff',Thermal:'#ffab35',Vine:'#68f99b'}[item.kind];
@@ -240,7 +240,7 @@ export function matchFeed(c,w,h,game,small){
   const x=Math.round(beside?w*.58:Math.max(8,w*.02)),width=Math.min(w*(beside?.34:portrait?.43:.26),size*20);
   let y=portrait?game.solo?Math.max(190,h*.117+103):112+Math.ceil(game.birds.length/2)*Math.min(105,w*.18):
     compact?small?Math.min(157,74+h*.16):86:Math.max(62,h*.09);
-  if(portrait&&(game.campaign||game.journey||game.rush))y=h*.56;
+  if(portrait&&(game.campaign||game.journey||game.rush||game.flockRun))y=h*.56;
   if(game.training&&!beside){
     // Leave the live telemetry and practice controls unobscured.
     const hud=c.canvas.ownerDocument?.getElementById('telemetry');
@@ -531,9 +531,10 @@ export class Renderer {
     if(game.solo)soloHud(c,w,h,game,small,cam);
     else hud(c,w,h,game,images,small);
     if(countdown<=0&&game.killFeed?.length)matchFeed(c,w,h,game,small);
-    if(countdown>0){
-      const txt=countdown>32?Math.ceil((countdown-32)/44):'FIGHT!';
-      const pulse=1+.15*Math.pow(((countdown-32)%44)/44,4);
+    if(countdown>0||game.flockRun&&game.ticks<40){
+      const count=game.flockRun?countdown:countdown-32,period=game.flockRun?60:44;
+      const txt=count>0?Math.ceil(count/period):'FIGHT!';
+      const pulse=1+.15*Math.pow((count%period)/period,4);
       label(c,txt,w/2,h*.41,Math.min(w*.25,h*.2)*pulse,gold);
     }else if(this.call && this.call.life>0) {
       label(c,this.call.text,w/2,h*(small?.25:.18),Math.min(w*.06,h*.067,1.45*w/this.call.text.length),gold);

@@ -2,6 +2,7 @@ import {birds} from './catalog.js';
 import {imageFor,look,byKey} from './rewards.js';
 import {clock} from './progress.js';
 import {fightPlan} from './solo-match.js';
+import {rushCpu,rushHints,rushRules} from './boss-rush.js';
 import {encounters,maxHealth,perks,routes,medals,medal,finished,choices,flockEncounter,offeredPerks} from './flock.js';
 
 const $=id=>document.getElementById(id);
@@ -124,10 +125,10 @@ export function flockScreens(api,book,ui,{mount,controls}){
   function routeCard(r,key){
     const resume=r.part==='fight',rest=key==='rest',boss=key==='boss',route=routes[key];
     const e=rest?null:flockEncounter(r,key),enemy=e?.enemies[0];
-    const stage=e?.stage||'main-forest',arena=e?.rushIndex===1?'Ashfall Cathedral':getStage(stage).name;
+    const stage=e?.stage||'main-forest',arena=boss?e.name:getStage(stage).name;
     const art=block('flockArt',image('thumbs/'+stage+'.png'),
       image(rest?portrait(r.hero,r.skin):portrait(enemy.type,enemy.skinKey)));
-    const tag=rest?'Rest stop':boss?'Guardian':getBird(enemy.type).name+'  ·  '+enemy.health+' HP';
+    const tag=rest?'Rest stop':boss?'Guardian  ·  '+e.timerFrames/60+'s':getBird(enemy.type).name+'  ·  '+enemy.health+' HP';
     art.append(el('span','',tag));
     const card=tint(btn(art,()=>{
       if(resume){launch(r);return;}
@@ -136,12 +137,14 @@ export function flockScreens(api,book,ui,{mount,controls}){
       if(r.part==='fight')launch(r);
     },'flockCard'+(resume||boss?' flockWide':''),resume?'launchFlock':''),route.color);
     card.dataset.route=key;
-    const title=boss?enemy.title.replace('Boss: ',''):route.name;
-    const detail=rest?'Uses one encounter  ·  No fight or perk':arena+'  ·  '+e.timerFrames/60+'s  ·  CPU '+e.cpuLevel;
+    const title=boss?e.enemies.map(b=>b.title.replace('Boss: ','')).join(' & '):route.name;
+    const detail=rest?'Uses one encounter  ·  No fight or perk':boss?
+      arena+'  ·  CPU '+rushCpu(e,enemy)+'  ·  '+rushRules(e):
+      arena+'  ·  '+e.timerFrames/60+'s  ·  CPU '+e.cpuLevel;
     const prize=resume?'Resume encounter':rest?'Restore 45 HP':boss?'Fight for your medal':
       route.points+' pts  +  '+route.picks+(route.picks===1?' perk':' perks');
     const copy=block('flockCopy',el('strong','',title),el('span','',detail));
-    if(boss)copy.append(note(e.briefing));
+    if(boss)copy.append(note(rushHints[e.rushIndex]));
     else if(resume)copy.append(note('Restart with this encounter’s opening HP and perks.'));
     copy.append(el('b','flockPrize',prize));card.append(copy);
     return card;
@@ -164,13 +167,16 @@ export function flockScreens(api,book,ui,{mount,controls}){
     const reward=r.part==='reward',resume=r.part==='fight',last=r.index===encounters-1;
     const title=reward?'Choose a perk':resume?'Resume encounter '+(r.index+1):last?'The Final Ascent':'Choose encounter '+(r.index+1);
     const caption=reward?r.picksRemaining+(r.picksRemaining===1?' pick left':' picks left'):
-      resume?'Opening checkpoint':last?'350 points + remaining HP':'Win quickly for up to 60 extra points';
+      resume?'Opening checkpoint':last?'350 points + speed bonus + remaining HP':'Win quickly for a speed bonus';
     const head=block('flockHead',block('',label('The Broken Migration'),heading(title)),el('span','',caption));
     const list=reward?offeredPerks(r).map(id=>perkCard(r,id)):
       (resume?[r.path.at(-1)]:choices(r)).map(route=>routeCard(r,route));
     const cards=block('flockCards',...list);
     const end=btn('End run',()=>confirm(false),'smallBtn danger','endFlock');
-    const foot=block('flockFoot',note('Victory  +'+(6+8*r.ranks[5])+' HP    •    Roosts used  '+r.rests+'/2    •    Defeat or timeout ends the run'),end);
+    const ally=last&&flockEncounter(r,'boss').allies?.[0];
+    const bonus=last?(ally?'Fighting beside '+ally.title.replace('Ally: ',''):'Solo fight')+'  •  One life':
+      'Victory  +'+(6+8*r.ranks[5])+' HP  •  Roosts used  '+r.rests+'/2';
+    const foot=block('flockFoot',note(bonus+'  •  Defeat or timeout ends the run'),end);
     mount(block('flockPage',banner(r),head,cards,rack(r),foot),list[0],true);
     if(resume)controls(fightPlan(r));
   }

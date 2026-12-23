@@ -3,11 +3,12 @@ import {Particle} from './cues.js';
 
 const bronze=Color.web('#B8860B');
 const colors={Health:Color.RED,Speed:Color.CYAN,Rage:Color.ORANGE,Shrink:Color.PURPLE,
+  Neon:Color.MAGENTA.brighter(),Vine:Color.LIMEGREEN.brighter(),
   Thermal:Color.GOLD.brighter(),Overcharge:Color.DEEPSKYBLUE.brighter(),Titan:bronze};
 
 // BirdGame3.drawPowerUpSprite at the desktop combat scale. The floating
 // sprite moves independently of the pickup's stationary collision box.
-export function drawTrialItems(ctx,items,time){
+export function drawPickups(ctx,items,time){
   ctx.save();
   const g=new Canvas(ctx);
   for(const {x,y,kind} of items){
@@ -36,6 +37,16 @@ export function drawTrialItems(ctx,items,time){
         g.setFill(Color.MEDIUMPURPLE.brighter());
         for(let i=0;i<4;i++){g.fillPolygon([-24,-12,-12],[0,-6,6],3);g.rotate(90);}
         break;
+      case 'Neon':
+        g.setStroke(color);g.setLineWidth(3);
+        for(let i=0;i<6;i++){g.strokeLine(0,0,22,0);g.rotate(60);}
+        g.setFill(Color.CYAN);g.fillOval(-8,-8,16,16);
+        break;
+      case 'Vine':
+        g.setStroke(color);g.setLineWidth(4);g.strokeOval(-15,-15,30,30);
+        g.strokeLine(10,10,22,22);
+        g.setFill(Color.FORESTGREEN);g.fillOval(18,20,10,10);
+        break;
       case 'Thermal':
         g.setFill(Color.GOLD);
         g.fillPolygon([-14,0,14],[6,-16,6],3);g.fillPolygon([-10,0,10],[18,0,18],3);
@@ -56,18 +67,21 @@ export function drawTrialItems(ctx,items,time){
   ctx.restore();
 }
 
-const bursts={Thermal:[100,Color.GOLD,8],Overcharge:[65,Color.DEEPSKYBLUE,6],Titan:[80,Color.GOLDENROD,6]};
-export function trialPickup(w,b,kind,item){
+// Each burst uses the particle stream so visuals cannot affect combat rolls.
+const bursts={Thermal:[100,Color.GOLD,8,18,10],Overcharge:[65,Color.DEEPSKYBLUE,8,16,7],
+  Titan:[80,Color.GOLDENROD,6,13,5],Neon:[80,Color.MAGENTA,10,20,8],Vine:[80,Color.LIMEGREEN,8,16,6]};
+export function pickupParticles(w,b,kind,item){
   const a=w.players[b.id];
-  function spray(x,y,count,color,range,lift){
+  function spray(x,y,count,color,min,range,lift){
     for(let i=0;i<count;i++){
       const angle=w.nextParticleRandom()*2*Math.PI;
-      w.particles.push(new Particle(x,y,Math.cos(angle)*w.nextParticleRandom()*range,
-        Math.sin(angle)*w.nextParticleRandom()*range-lift,color));
+      const speed=range?min+w.nextParticleRandom()*range:min;
+      const tint=color===Color.MAGENTA&&w.nextParticleRandom()>=.5?Color.CYAN:color;
+      w.particles.push(new Particle(x,y,Math.cos(angle)*speed,Math.sin(angle)*speed-lift,tint.brighter()));
     }
   }
   const burst=bursts[kind];
-  if(burst)spray(a.x+40,a.y+40,...burst,3);
+  if(burst)spray(a.x+40,a.y+40,...burst);
   const x=item?item.x+3000:a.bodyCenterX(),y=item?item.y+w.origin:a.bodyCenterY();
-  spray(x,y,30,colors[kind].brighter(),8,0);
+  spray(x,y,30,colors[kind],8,0,4);
 }

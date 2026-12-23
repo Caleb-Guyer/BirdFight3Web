@@ -104,16 +104,6 @@ export class AdventureBattle{
 function vents(m,points){
   for(const [x,y,w] of points)m.arena.vents.push({x:x-3000+w/2,y:y-m.arena.origin,w});
 }
-export function prepareBattle(m){
-  const {arena:a,e,foes}=m;
-  vents(m,e.vents||[]);
-  for(const [x,y,speed] of e.nectar||[])a.nectar.push({x:x-3000,y:y-a.origin,speed,cool:0});
-  for(const [x,y,type] of e.items||[]){
-    const kind=type==='health'?'heal':type;
-    m.items.push({x:x-3000,y:y-a.origin+47,kind,life:e.timerFrames});
-  }
-  if(e.crows)m.flock(e.alliedCrows?m.birds[0]:foes[0],e.crows);
-}
 export function useItem(m,b,kind){
   m.pickup(b,{neon:11,thermal:13,'vine-grapple':16}[kind]);
   switch(kind){

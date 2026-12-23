@@ -1,8 +1,7 @@
 import {ruleLabel} from './daily.js';
-import {prepareEncounter,collectSupplies} from './solo-support.js';
+import {prepareEncounter} from './solo-support.js';
 import {world} from './specials/world.js';
 import {CrowMinion} from './specials/desktop.js';
-import {commonItems} from './powerups.js';
 
 // These additions go on top of the cathedral itself, before the shared twist.
 // Vents use the left edge, pickups and crow sentries use their centers.
@@ -33,7 +32,6 @@ export function tuneTrial(g,b,f){
 export function prepareTrial(g){
   const rite=rites[g.run.index],stage=g.arena.stage;
   prepareEncounter(g,rite);
-  for(const b of g.birds)b.facing=1;
   if(rite.crows){
     const w=world(g);
     w.run(()=>{
@@ -41,34 +39,7 @@ export function prepareTrial(g){
     });
   }
   if(rite.flash)stage.redFlashAlpha=Math.max(stage.redFlashAlpha,rite.flash);
-  // The desktop advances the hazard clock during its countdown. The first
-  // playable frame is simulation tick 180, with a full match timer.
-  stage.tickOffset=3*60-1;
-  stage.simTick=stage.tickOffset;
   g.addToKillFeed('ASHFALL TRIAL: '+rite.line);
   g.addToKillFeed('ASHFALL TRIAL TWIST: '+ruleLabel(g.e.twist));
   g.addToKillFeed('CLASSIC MUTATOR: '+g.mutator);
-}
-
-function dropPoint(g){
-  const a=g.arena,{left,right}=a.main;
-  const margin=Math.min(140,Math.max(80,(right-left)*.08)),lo=left+margin,hi=right-margin;
-  if(g.random()<.72){
-    const tops=a.floors.filter(p=>p.right>=lo&&p.left<=hi&&p.right-p.left>=140&&
-      p.y+a.origin<=2370&&p.y+a.origin>120);
-    if(tops.length){
-      const p=tops[Math.floor(g.random()*tops.length)];
-      const x=p.left+40+g.random()*(p.right-p.left-80);
-      return {x:Math.max(lo,Math.min(hi,x)),y:Math.max(120-a.origin,p.y-45)};
-    }
-  }
-  return {x:lo+g.random()*(hi-lo),y:260+g.random()*1880-a.origin};
-}
-
-export function tickTrial(g){
-  collectSupplies(g);
-  if(g.arena.stage.simTick%480===0&&g.random()<.8){
-    const point=dropPoint(g);
-    g.items.push({...point,kind:commonItems[Math.floor(g.random()*commonItems.length)]});
-  }
 }

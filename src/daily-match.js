@@ -37,8 +37,9 @@ export function prepareDaily(m){
 export function prepareTwist(m,extra){
   const {arena:a,e}=m;
   m.crows=[];
-  // Adapt the spread to the web game's compact Battlefield island.
-  const dx=a.classic?.25:1,px=x=>(x-3000)*dx,py=y=>a.classic?(y-2400)*.27:y-a.origin;
+  // Flock Run uses the authored coordinates even on the short island.
+  const compact=a.classic&&!m.flockRun,dx=compact?.25:1;
+  const px=x=>(x-3000)*dx,py=y=>compact?(y-2400)*.27:y-a.origin;
   for(const t of [extra,twists[e.twist]]){
     if(!t)continue;
     for(const [x,y,w] of t.vents||[])a.vents.push({x:px(x+w/2),y:py(y),w:w*dx});

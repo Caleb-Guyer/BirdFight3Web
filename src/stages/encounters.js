@@ -2,6 +2,12 @@ import {clips} from '../audio/desktop.js';
 // Some solo encounters alter the selected stage before fighters spawn.
 // Always leave the shared stage catalog intact for the next match.
 export function encounterLayout(stage,style){
+  // Flock Run keeps the guardian platforms but selects the original base map
+  // for collisions, environmental hazards, and the scenery behind them.
+  if(style==='flock-guardian'){
+    if(stage.key==='variant-ashfall-rebirth')return {...stage,base:'cave'};
+    if(stage.key==='variant-titan-dock')return {...stage,base:'battlefield'};
+  }
   if(style==='adventure-crown')return {...stage,surfaces:[
     [2070,2280,1860,86],[2190,2070,420,46],[3390,2070,420,46],
     [2720,1870,560,52],[2430,1630,280,38],[3290,1630,280,38]

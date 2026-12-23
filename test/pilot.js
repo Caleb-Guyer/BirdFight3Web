@@ -8,9 +8,13 @@ export const close={range:100};
 // inputs portable between the in-memory and isolated browser tests.
 const smash=(range,charge,approach=0)=>({smash:true,range,charge,approach});
 export const daily=[{...jab,range:120,approach:0},{...jab,range:175,approach:490},{...tilt,range:145,approach:0},{...tilt,range:120,approach:0},{...jab,range:110,approach:0}];
-export const rush=[smash(120,0),smash(120,12),smash(140,30),null,smash(110,0),smash(200,0),smash(200,12),smash(175,12)];
-export const ash=[{...special,range:175,approach:0},{...tilt,range:110,approach:0},{...tilt,range:110,approach:0},null,{...jab,range:145,approach:0},{...jab,range:175,approach:490},{...tilt,range:200,approach:490},{...tilt,range:110,approach:0}];
-export const carrion=[{...tilt,range:175,approach:280},{...jab,range:200,approach:0},{...special,range:120,approach:0},null,{...jab,range:145,approach:0},{...jab,range:120,approach:0},{...tilt,range:110,approach:0},{...tilt,range:175,approach:0}];
+const runIn=(range,move=tilt,approach=0)=>({...move,range,approach});
+export const titan=[runIn(145,jab,490),runIn(145),runIn(120,jab),null,
+  smash(110,0),runIn(145,jab,490),runIn(140),smash(175,12)];
+export const ash=[runIn(140),runIn(145,special,490),runIn(145),null,
+  smash(120,12),runIn(145,jab,490),runIn(110,tilt,490),runIn(145,tilt,490)];
+export const carrion=[runIn(145,jab),runIn(145),smash(110,30),null,
+  runIn(110,jab),runIn(145,special),smash(145,12),runIn(145)];
 export function drive(m,b,t,style=tilt){
   if(Array.isArray(style))style=style[m.run.index]||tilt;
   const {range,charge=0,approach=540}=style;

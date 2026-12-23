@@ -126,8 +126,8 @@ function frame(now) {
     accumulator-=1;
     if(countdown>0) {
       countdown--;
-      if(countdown===120||countdown===76)effects.cue('playMatchIntroCountSfx');
-      if(countdown===32)sound('start');
+      if(countdown===120||countdown===(game.flockRun?60:76))effects.cue('playMatchIntroCountSfx');
+      if(countdown===(game.flockRun?0:32))sound('start');
       if(countdown===0)taps=[0,0,0,0];
       continue;
     }
@@ -203,7 +203,7 @@ function beginMatch(){
   $('battle').hidden=false; $('home').hidden=true; $('overlay').hidden=true;
   $('tools').hidden=false; $('touch').hidden=touchPlayer<0;
   renderer.resize();renderer.reset();
-  countdown=game.online||game.training?0:game.solo?110:164;
+  countdown=game.online||game.training?0:game.flockRun?game.arena.stage.tickOffset:game.solo?110:164;
   if(music.hasAttribute('src'))music.currentTime=0;
   game.startCoins=book.data.coins;
   effects.stop();

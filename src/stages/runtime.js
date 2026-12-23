@@ -3,7 +3,8 @@ import {Stage} from './desktop.js';
 import {updateEncounter} from './encounters.js';
 import {StageBird} from './fighter.js';
 import {Vine,Snowbank} from './objects.js';
-import {SceneryRandom,StageCanvas} from './paint.js';
+import {JavaRandom} from '../java-random.js';
+import {StageCanvas} from './paint.js';
 import {normalBox} from '../hitboxes.js';
 import {scaledCombat} from '../combat.js';
 import {boltCount} from '../classic.js';
@@ -69,9 +70,9 @@ export class ArenaStage extends Stage{
     this.classicLastIceMeltPlatforms=a.key==='variant-last-ice-shelf'?
       [6,7,3,5].map(i=>this.platforms[i]):[];
     this.classicClosedHeartbloomPetal=null;this.classicDawnBells=[];
-    this.seconds=0;this.renderRandom=new SceneryRandom();
+    this.seconds=0;this.renderRandom=new JavaRandom();
     this.cityStars=[];
-    const map=new SceneryRandom(BigInt(seed>>>0)^0x4a9e3a706e2dn);
+    const map=new JavaRandom(BigInt(seed>>>0)^0x4a9e3a706e2dn);
     if(this.selectedMap==='CITY'){
       for(let i=0;i<250;i++)this.cityStars.push([map.nextDouble()*6000,map.nextDouble()*2200]);
       const names=['CLUB','BAR','HOTEL','EAT','LIVE','24/7','OPEN','PIZZA','DIVE','LOUNGE'];
@@ -144,8 +145,8 @@ export class ArenaStage extends Stage{
     if(g.escape)return;
     if(g!==this.match){
       this.match=g;this.configure(g);
-      // Vent selection and vine movement must not change AI rolls.
-      this.rng=new SceneryRandom(g.seed);
+      // Flock uses the encounter's simulation stream for wind and vines.
+      this.rng=g.simRandom??new JavaRandom(g.seed);
     }
     this.simTick=g.ticks+(this.tickOffset||0);
     this.fx=world(g);this.particles=this.fx.particles;
@@ -160,7 +161,7 @@ export class ArenaStage extends Stage{
       this.isAI[b.id]=!!this.fx.getCpuLevel(b.id);
       if(b.wind)b.wind--;
       if(b.haste)b.haste--;
-      if(!g.rules&&!g.daily&&!g.classic&&!g.journey&&!g.rush&&b.buffs?.Vine)b.buffs.Vine--;
+      if(!g.rules&&!g.daily&&!g.classic&&!g.journey&&!g.rush&&!g.standardItems&&b.buffs?.Vine)b.buffs.Vine--;
       if(b.shock)b.shock--;
       if(b.nectarSpeed&&!--b.nectarSpeed)b.nectarBoost=1;
       if(b.nectarHover)b.nectarHover--;
@@ -220,9 +221,9 @@ export class ArenaStage extends Stage{
     if(this.piranhaHazards.length>10)this.piranhaHazards.splice(0,this.piranhaHazards.length-10);
   }
   campaign(g){
-    this.classicModeActive=g.rush||!!g.trial||g.run?.mode==='classic';
+    this.classicModeActive=g.rush||g.standardItems||g.run?.mode==='classic';
     this.ashfallTrialModeActive=!!g.trial;
-    this.bossRushModeActive=g.rush;this.classicSelectedBird=token(g.keys[0]);
+    this.bossRushModeActive=g.rush||g.flockRun;this.classicSelectedBird=token(g.keys[0]);
     this.classicEncounter??={style:token(g.e.style||'')};
     this.classicPhoenixRebirthPhaseActive=g.alerts.has('Phoenix • Rebirth');
     this.campaignMissionController??={phaseIndex:()=>g.phase||0};

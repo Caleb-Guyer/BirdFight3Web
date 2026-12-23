@@ -6,7 +6,7 @@ import {lift} from './movement.js';
 import {navigate,steer,fly,budget} from './navigation.js';
 import {kits,active,ready,setup,threat,preferred,durability,chooseSpecial,specialInterval} from './cpu-kits.js';
 
-const abs=Math.abs,rand=(g,n)=>Math.floor(g.random()*n);
+const abs=Math.abs,rand=(g,n)=>g.randomIndex(n);
 export const presets={easy:3,normal:5,hard:7};
 export const difficulties=[26,23,20,16,13,10,7,5,3].map((reaction,i)=>{
   const raw=i/8,skill=raw**2.1;
@@ -115,7 +115,7 @@ function occupied(g,b,o,q,d,toward){
 }
 function pickup(g,b,o,d,ideal){
   // Story supplies are reserved for the hero. These modes contest pickups.
-  if(!g.daily&&!g.classic&&!g.trial&&!g.rules)return;
+  if(!g.daily&&!g.classic&&!g.standardItems&&!g.rules)return;
   let best,score=Infinity;
   const hp=durability(b);
   for(const item of g.items){

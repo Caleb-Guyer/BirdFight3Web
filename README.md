@@ -72,7 +72,17 @@ Choose an unlocked bird and its skin for **The Broken Migration**. You have one 
 - **Sheltered Passage** awards 100 points and one perk. **Storm Front** awards 250 points and two consecutive picks against a tougher opponent. Both fights last up to 120 seconds. A win restores 6 HP before the draft.
 - **Recovery Roost** restores up to 45 HP and uses an encounter without a fight or reward. You can rest twice between the first fight and the guardian.
 - Each perk has three ranks. Honed Talons adds 12% damage per rank, Tailwind adds 8% speed, Quick Talons adds 15% cooldown recovery, Inner Fire adds 20% ultimate charge and Field Medicine adds 8 HP to future victory heals. Iron Feathers reduces damage taken by about 13%, 23% or 31%.
-- **The Final Ascent** pits you against Ashen Phoenix, Titan Pelican or Carrion Regent. A win gives 350 points plus your remaining HP. Each fight also awards up to 60 speed points, losing one for every full second spent fighting.
+- **The Final Ascent** gives you one of three guardians. The gold marks on the team health bar show when the next phase starts. Each guardian has a separate time limit.
+
+| Guardian | Time | What to watch for |
+| --- | --- | --- |
+| Ashen Phoenix | 100s | Ride the cave updrafts and contest the Overcharge drops. At 44% HP, Phoenix recovers to 100 HP. The second flame at 18% brings Health and Speed. Phoenix can still revive once at 20 HP. |
+| Titan Pelican | 95s | Fight beside Umbra Bat. Titan Rumble enlarges both teams. The left rigging falls at 68% HP and the right at 34%. This island has no cannon or water hazard. |
+| Carrion Regent and Opium Seer | 110s | Use vines and nectar to move through the canopy with Nova Phoenix. At 58% combined enemy HP, surviving allies recover to at least 90 HP and three crows and three chicks join you. At 18%, Titan and Health drop. Defeat both bosses. |
+
+Rivals rise from CPU 4 to 6 and elites from 6 to 7 as you climb. Both teams can collect supplies. Every eight seconds of simulation time there's an 80% chance of another pickup. Look for Neon in the city, Thermal on Sky Cliffs and Vine Grapple on Carrion Throne. Use Special in the air under a platform to spend a grapple.
+
+Each win earns a speed bonus of 60 minus the number of full seconds elapsed, down to zero. The count-in counts toward the bonus. Pauses and hitstop do not. Defeating the guardian adds 350 points plus your remaining HP rounded to the nearest whole point.
 
 A clear earns Bronze, 1,100 points earns Silver and 1,550 earns Gold. The game keeps the best medal for each bird and your highest completed score. Flock Run has its own results and does not pay Bird Coins or add fights to match history.
 
@@ -394,7 +404,7 @@ Campaigns use the desktop scripts, routes and encounter data. Story and Classic 
 
 All 47 arenas draw live in Canvas. Moving platforms, hazards and warnings follow the match clock, including freezes, Training frame steps and replay seeks. The Ambient Effects setting controls decorative motion. Warnings for active hazards remain visible with ambient effects off.
 
-- On Dock and Titan Dock, stand beside the lever and press Attack or Special. The cannon tracks an opponent for 72 ticks before firing. On Prison, either lever releases four prisoners from that side.
+- On Dock and Titan Dock outside Flock Run, stand beside the lever and press Attack or Special. The cannon tracks an opponent for 72 ticks before firing. On Prison, either lever releases four prisoners from that side.
 - Land on a vine grip, steer left or right to pump the swing and press Jump to release. With a Vine Grapple pickup, press Special in midair beneath a platform to create a temporary swing.
 - On Frostbite Fjord, land on a snowbank, chip it away with normal attacks or shatter it with Penguin ice. In Resonance Hall, hold a plate for 38 ticks to launch.
 - Watch the warning lights on Signal Spire, Stormglass Refinery and Eye of the Supercell. Ride the moving trays on Sorting Floor and time the magnets, presses, crosswinds and eruption columns. Worldseam gates preserve the height of your approach within their exit limits.

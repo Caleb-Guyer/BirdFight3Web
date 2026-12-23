@@ -21,6 +21,7 @@ const scales={
   'EX Boss: Void Sovereign':[1.34,1.12,1.08]
 };
 const noEnemyUltimate=['roadrunner','penguin','shoebill','titmouse'];
+export const rushCpu=(e,f)=>Math.max(1,(f.cpuLevel||e.cpuLevel)-(f.title.includes('Boss:')?3:0));
 export function tuneRush(g,b,f){
   const [size,power,speed]=scales[f.title]??[1,1,1];
   b.boss=!!b.side&&f.title.includes('Boss:');
@@ -31,8 +32,8 @@ export function tuneRush(g,b,f){
   if(g.e.mutator==='turbo-brawl'){
     b.profile.dealt*=1.10;b.profile.speed*=1.12;
   }
-  if(b.id)b.cpu=Math.max(1,(f.cpuLevel||g.e.cpuLevel)-(b.boss?3:0));
-  b.noUlt=!!b.side&&noEnemyUltimate.includes(g.run.hero);
+  if(b.id)b.cpu=rushCpu(g.e,f);
+  b.noUlt=!!b.side&&!g.flockRun&&noEnemyUltimate.includes(g.run.hero);
   b.tag=b.id?b.title:'P1';
 }
 
@@ -157,13 +158,14 @@ function crowSurge(g){
 export class BossRushBattle{
   constructor(g){
     this.game=g;
-    this.events=phases[g.run.index];
+    const index=g.rushIndex??g.run.index;
+    this.events=phases[index];
     this.phase=0;
     this.maxHealth=g.foes.reduce((total,b)=>total+b.hp,0);
     this.gates=this.events.slice(1).map(e=>e.at);
     prepareEncounter(g);
-    g.addToKillFeed(arenas[g.run.index]);
-    g.addToKillFeed('BOSS RUSH TWIST: '+ruleLabel(g.e.twist));
+    g.addToKillFeed(arenas[index]);
+    g.addToKillFeed((g.flockRun?'FLOCK RUN TWIST: ':'BOSS RUSH TWIST: ')+ruleLabel(g.e.twist));
     if(g.e.mutator!=='none')g.addToKillFeed('CLASSIC MUTATOR: '+g.mutator);
   }
   get ratio(){
@@ -173,6 +175,8 @@ export class BossRushBattle{
   get current(){return this.events[Math.max(0,this.phase-1)];}
   hud(){
     const g=this.game;
+    if(g.flockRun)return [this.current.name+'  •  '+Math.ceil(100*this.ratio)+'% HP',
+      'Flock Run 8/8  •  '+g.run.score+' pts'];
     const round=g.run.index===6?'EX':'Boss '+(g.run.index+1)+'/6';
     const status=g.birds[0].stocks?this.current.name:'Allies fighting';
     return [round+'  •  '+status+'  •  '+Math.ceil(100*this.ratio)+'% HP',rushRules(g.e)];

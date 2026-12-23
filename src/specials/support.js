@@ -56,7 +56,7 @@ export function healFighter(b,amount){
 export class Actor{
   constructor(game,b){
     this.game=game;this.web=b;this.playerIndex=b.id;this.type=b.key.toUpperCase();
-    this.random={nextInt:n=>Math.floor(game.match.random()*n)};
+    this.random={nextInt:n=>game.match.randomIndex(n)};
     this.specialCooldown=this.specialMaxCooldown=this.cooldownFraction=0;
     this.way='NEUTRAL';this.input=0;
   }

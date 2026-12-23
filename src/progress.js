@@ -451,10 +451,10 @@ export class Journal{
       resolveDaily(this.data,r,match);this.save();return;
     }
     if(r.mode==='flock'){
-      if(r!==this.data.flock.run||!match.flockRun||match.winner===null||
+      if(r!==this.data.flock.run||match.flockCheckpoint!==r||match.winner==null||
         match.run.seed!==r.seed||match.run.index!==r.index||match.run.hero!==r.hero)return;
       match.accounted=true;
-      finishBattle(r,match.winner===0,match.birds[0].stocks?match.remaining:0,match.ticks);
+      finishBattle(r,match.winner===0,match.remaining,match.ticks+match.arena.stage.tickOffset);
       recordFlock(this.data.flock);this.save();return;
     }
     if(isJourney(r.mode)&&this.data[r.mode][r.route].runs[r.index]!==r)return;

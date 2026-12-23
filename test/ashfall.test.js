@@ -8,9 +8,9 @@ import {Journal} from '../src/progress.js';
 import {buy} from '../src/rewards.js';
 import {SoloMatch} from '../src/solo-match.js';
 import {collectSupplies} from '../src/solo-support.js';
-import {tickTrial} from '../src/ashfall.js';
+import {tickItems} from '../src/solo-support.js';
 import {world} from '../src/specials/world.js';
-import {drawTrialItems} from '../src/art/trial-items.js';
+import {drawPickups} from '../src/art/pickups.js';
 import {drive,special,tilt} from './pilot.js';
 
 const match=(index,seed=8)=>new SoloMatch({...createChallenge('trial','phoenix',{birds:['phoenix']}),index},seed);
@@ -119,9 +119,9 @@ test('Contested pickups use body overlap, ordinary health caps, flight and size 
   near(power(hero),1.21);
 });
 
-test('All seven pickup sprites and collection effects leave the combat seed and item positions intact',()=>{
+test('Shared pickup sprites and collection effects leave the combat seed and item positions intact',()=>{
   const g=match(0),w=world(g),seed=g.seed;
-  const items=['Speed','Health','Rage','Titan','Thermal','Shrink','Overcharge'].map((kind,i)=>({kind,x:100*i,y:-125}));
+  const items=['Speed','Health','Rage','Titan','Thermal','Shrink','Overcharge','Neon','Vine'].map((kind,i)=>({kind,x:100*i,y:-125}));
   const initial=structuredClone(items);
   let depth=0,paint=0;
   const ctx=new Proxy({},{
@@ -133,10 +133,10 @@ test('All seven pickup sprites and collection effects leave the combat seed and 
       assert.ok(args.every(Number.isFinite));
     };}
   });
-  drawTrialItems(ctx,items,1);
+  drawPickups(ctx,items,1);
   assert.equal(depth,0);assert.ok(paint>=items.length*3);assert.deepEqual(items,initial);
   for(const item of items)takeItem(g,g.birds[0],item.kind,item);
-  assert.equal(w.particles.length,7*30+80+100+65);assert.equal(g.seed,seed);
+  assert.equal(w.particles.length,items.length*30+80+100+65+80+80);assert.equal(g.seed,seed);
   assert.ok(w.particles.every(p=>[p.x,p.y,p.vx,p.vy].every(Number.isFinite)));
 });
 
@@ -180,11 +180,11 @@ test('Ashen Mirror has sustained Rage, independent lethal revivals and no script
 test('Normal drops use the 480-tick chance and island bounds, and a timeout starts the crow swarm',()=>{
   const g=match(0),s=g.arena.stage,rolls=[.8,.79,.1,0,0,.99,.1,.9,.5,0,0];
   g.random=()=>rolls.shift();
-  s.simTick=479;tickTrial(g);assert.equal(rolls.length,11);
-  s.simTick++;tickTrial(g);assert.equal(g.items.length,2);
-  s.simTick=960;tickTrial(g);
+  s.simTick=479;tickItems(g);assert.equal(rolls.length,11);
+  s.simTick++;tickItems(g);assert.equal(g.items.length,2);
+  s.simTick=960;tickItems(g);
   assert.deepEqual(g.items.at(-1),{x:-2010,y:-45,kind:'Titan'});
-  s.simTick=1440;tickTrial(g);
+  s.simTick=1440;tickItems(g);
   assert.deepEqual(g.items.at(-1),{x:0,y:260-g.arena.origin,kind:'Health'});
   const c=match(1);c.time=1;c.step(0);
   assert.ok(c.overtime);assert.equal(c.winner,null);assert.equal(c.shocks.length,0);

@@ -21,13 +21,6 @@ export const routes={
 export const medals=['','Bronze','Silver','Gold'];
 const opponents=['pigeon','turkey','goose','falcon','eagle','pelican','bat','roadrunner'];
 const arenas=['main-forest','main-city','main-battlefield','main-skycliffs'];
-// Desktop map coordinates. Battlefield uses the web game's shorter island.
-const caches=[[1600,1580,'health'],[3000,1440,'speed'],[4400,1580,'health']];
-const twists={
-  1:{items:[[2000,1580,'titan'],[3000,1420,'overcharge'],[4000,1580,'titan']]},
-  2:{items:caches},
-  4:{items:[[2200,1200,'vine-grapple'],[3800,1200,'vine-grapple']],nectar:[[1200,1500,true],[4700,1500,true]]}
-};
 const roundLimit=240*60;
 export const newFlock=()=>({version:1,run:null,best:0,medals:{}});
 export const finished=r=>r.part==='won'||r.part==='lost';
@@ -48,11 +41,11 @@ function encounterSeed(r,route){
   const ordinal=Object.keys(routes).indexOf(route);
   return BigInt.asIntN(64,BigInt(r.seed)^(0x9e3779b97f4a7c15n*BigInt(r.index+1))^(BigInt(ordinal)*0x45d9f3bn));
 }
-export const combatSeed=r=>Number(BigInt.asUintN(32,encounterSeed(r,r.path.at(-1))));
+export const combatSeed=r=>encounterSeed(r,r.path.at(-1));
 export function flockEncounter(r,route=r.path.at(-1)){
   if(route==='boss'){
     const rushIndex=[1,2,4][randomInt(BigInt(r.seed)^0x426f7373n)(3)];
-    return {...rush[rushIndex],...twists[rushIndex],rushIndex};
+    return {...rush[rushIndex],rushIndex};
   }
   if(route!=='safe'&&route!=='elite')throw Error('Choose a combat route first');
   const next=randomInt(encounterSeed(r,route)),elite=route==='elite',i=r.index;
@@ -61,7 +54,6 @@ export function flockEncounter(r,route=r.path.at(-1)){
   return {name:routes[route].name,announcer:'Wayfinder',
     briefing:'Win before time runs out. Your remaining health carries into the next encounter.',
     stage,mutator:'none',twist:'medic-cache',timerFrames:120*60,
-    items:stage==='main-battlefield'?[[2560,2260,'health'],[3000,2040,'speed'],[3440,2260,'health']]:caches,
     allies:[],enemies:[{type,title:(elite?'Elite: ':'Rival: ')+name,health:elite?115+10*i:80+6*i,
       powerMult:(elite?.98:.75)+.03*i,speedMult:elite?1.06:.96}],
     cpuLevel:elite?6+Math.floor(i/4):4+Math.floor(i/3),bossFight:false};
@@ -115,24 +107,12 @@ export function choosePerk(r,id){
 export function boosts([talons,guard,wind,quicken,spirit]){
   return {dealt:1+.12*talons,taken:1/(1+.15*guard),speed:1+.08*wind,rate:1+.15*quicken,ult:1+.2*spirit};
 }
-const sizes={
-  'Boss: Ashen Phoenix':[1.05,1.03,1.01],'Ally: Umbra Bat':[1.02,1.04,1.05],
-  'Boss: Titan Pelican':[1.22,1.04,.96],'Boss: Carrion Regent':[1.14,1.05,1.01],
-  'Boss: Opium Seer':[1.04,1.04,1.04]
-};
-export function prepareFighter(b,f,run,cpuLevel){
-  if(b.id===0){
-    b.skinKey=run.skin;b.hp=maxHealth;b.percent=maxHealth-run.health;b.size=1;
-    const mods=boosts(run.ranks);
-    b.flockGuard=mods.taken;
-    mods.dealt*=1.05;mods.speed*=1.04;
-    for(const key in mods)b.profile[key]*=mods[key];
-  }else{
-    const [size,power,speed]=sizes[f.title]||[1,1,1];
-    b.hp=f.health;b.cpu=f.cpuLevel||cpuLevel;b.size=size;
-    b.profile.dealt*=power*f.powerMult;
-    b.profile.speed*=speed*f.speedMult;
-  }
+export function applyFlockPerks(b,run){
+  b.skinKey=run.skin;
+  b.hp=maxHealth;b.percent=maxHealth-run.health;
+  const mods=boosts(run.ranks);
+  b.flockGuard=mods.taken;
+  for(const key in mods)b.profile[key]*=mods[key];
 }
 
 const bounded=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;

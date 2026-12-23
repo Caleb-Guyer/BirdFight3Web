@@ -41,20 +41,21 @@ async function shot(name){
 }
 // Drive P1 through the same player inputs as the simulation tests. Only the
 // isolated page advances extra ticks per frame. Hits and outcomes are real.
-async function selfPlay(){
-  await page.evaluate(async()=>{
+async function selfPlay(style='titan'){
+  await page.evaluate(async style=>{
     const {SoloMatch}=await import('./src/solo-match.js');
-    const {drive,rush}=await import('./test/pilot.js');
+    const pilot=await import('./test/pilot.js');
     const step=SoloMatch.prototype.step;
     const frames=new WeakMap();
     SoloMatch.prototype.step=function(input){
       if(!this.flockRun)return step.call(this,input);
       const player=this.birds[0];player.cpu=9;
       let t=frames.get(this)||0;
-      for(let frame=0;frame<12&&this.winner===null;frame++)step.call(this,drive(this,player,t++,rush));
+      for(let frame=0;frame<12&&this.winner===null;frame++)step.call(this,pilot.drive(this,player,t++,pilot[style]));
+      if(this.bossRush)window.guardianPhase=this.bossRush.phase;
       frames.set(this,t);
     };
-  });
+  },style);
 }
 try{
   await open();await click(mode);await shot('select');
@@ -68,7 +69,7 @@ try{
   assert.equal(await page.locator('[data-route="rest"]').count(),0);
   await click('[data-route="elite"]');await page.waitForSelector('#battle:visible');
   const checkpoint=await stored();
-  await page.waitForTimeout(2120);await page.keyboard.press('KeyD');
+  await page.waitForTimeout(3320);await page.keyboard.press('KeyD');
   await page.keyboard.press('Escape');await page.waitForSelector('#overlay:visible');await shot('pause');
   await click('#retry');await click('#keepFlock');await click('#resume');
   await click('#pauseButton');await click('#menu');await click('#confirmFlock');
@@ -90,7 +91,10 @@ try{
       await shot('map');await page.setViewportSize({width:844,height:390});
       await shot('landscape');await page.setViewportSize({width:1440,height:900});
     }
-    if(key==='boss')await shot('ascent');
+    if(key==='boss'){
+      await shot('ascent');
+      assert.match(await page.textContent('.flockWide'),/CPU 3.*Titan Rumble/);
+    }
     await click('[data-route="'+key+'"]');
     if(key!=='rest'&&key!=='boss'){
       await page.waitForSelector('.flockPerk:visible');
@@ -108,12 +112,41 @@ try{
     }else if(key==='boss')await page.waitForSelector('.flockMedal');
     assert.equal((await stored()).run.index,i+1);
   }
+  assert.equal(await page.evaluate(()=>window.guardianPhase),3);
   await shot('medal');await reload();
-  assert.equal((await stored()).medals.pigeon,3);assert.equal((await stored()).best,1593);
+  assert.equal((await stored()).medals.pigeon,3);assert.equal((await stored()).best,1663);
   await click('#newFlock');assert.match(await page.textContent('.flockSelect .record'),/Gold/);
   await click('#begin');await click('#endFlock');await click('#confirmFlock');
-  assert.equal((await stored()).best,1593);
+  assert.equal((await stored()).best,1663);
   console.log('Verified Flock Run roster, skin, pausing, resume, both elite drafts, recovery, guardian and Gold after reload');
+  // Play the approach in memory, then reopen the final checkpoint in the UI.
+  for(const [seed,style,title,score] of [[15,'ash','Ashen Phoenix',1652],[23,'carrion','Carrion Regent & Opium Seer',1636]]){
+    await page.reload();await ready();
+    await page.evaluate(async({seed,style,path})=>{
+      const {Journal}=await import('./src/progress.js');
+      const {SoloMatch}=await import('./src/solo-match.js');
+      const {offeredPerks}=await import('./src/flock.js');
+      const pilot=await import('./test/pilot.js');
+      const book=new Journal(localStorage),r=book.startFlock('pigeon',seed);
+      for(const route of path.slice(0,-1)){
+        book.pickFlock(route);
+        if(route==='rest')continue;
+        const m=new SoloMatch(r),player=m.birds[0];player.cpu=9;
+        for(let t=0;t<10000&&m.winner===null;t++)m.step(pilot.drive(m,player,t,pilot[style]));
+        if(m.winner!==0)throw Error('Lost on approach to '+style+' in encounter '+r.index);
+        book.resolve(r,m);
+        while(r.part==='reward')book.pickFlock(offeredPerks(r)[0]);
+      }
+    },{seed,style,path});
+    await reload();await selfPlay(style);
+    await page.waitForSelector('[data-route="boss"]');
+    assert.equal(await page.textContent('.flockWide strong'),title);
+    await shot(style+'-ascent');await click('[data-route="boss"]');
+    await page.waitForSelector('.flockMedal');
+    assert.equal(await page.evaluate(()=>window.guardianPhase),3);
+    assert.equal((await stored()).run.score,score);
+  }
+  console.log('Verified the Ashfall Rebirth and Carrion Throne fights through all phases');
   await open(true);await page.tap(mode);await shot('mobile-select');
   await page.tap('#begin');await shot('mobile-opening');
   await page.tap('[data-route="safe"]');await page.waitForSelector('#battle:visible');

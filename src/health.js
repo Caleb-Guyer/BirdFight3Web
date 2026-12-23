@@ -30,7 +30,7 @@ export function tryRebirth(g,b){
     b.x+=40*(b.size-old);b.y+=80*(b.size-old);
   }
   b.reborn=actor.phoenixRebornActive=true;
-  if(g.trial){
+  if(g.standardItems){
     // Rebirth resets temporary power and speed. The encounter's permanent
     // mutator still applies, now relative to the smaller Phoenix.
     b.buffs.Speed=b.buffs.Rage=b.buffs.Shrink=0;

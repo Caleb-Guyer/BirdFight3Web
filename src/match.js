@@ -98,9 +98,11 @@ export class Match {
   target(b){return this.birds[1-b.id];}
   get fort(){return this.forts[1]||this.forts[0];}
   random() {
+    if(this.simRandom)return this.simRandom.nextDouble();
     this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;
     return this.seed/4294967296;
   }
+  randomIndex(n){return this.simRandom?.nextInt(n)??Math.floor(this.random()*n);}
   feedName(b){
     return this.names?.[b.id]||b.title||b.profile.name;
   }
@@ -176,7 +178,7 @@ export class Match {
     defenseTick(b,pressed);
     for(const k in b.cooldown){
       if(['up','down','neutral','side'].includes(k))continue;
-      const rapid=!this.trial&&k==='attack'&&(b.buffs?.Overcharge||this.mutator==='Overcharge Brawl');
+      const rapid=!this.standardItems&&k==='attack'&&(b.buffs?.Overcharge||this.mutator==='Overcharge Brawl');
       b.cooldown[k]=Math.max(0,b.cooldown[k]-p.rate/(rapid?2:1));
     }
     if(!b.bufferTime) b.buffer=0;
