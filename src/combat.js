@@ -127,17 +127,41 @@ function normalLaunch(b,o,source,force,scaled){
   const vy=-(scaled?6.5:5)*.85*vertical*(1+1.8*q*ramp)*bird*spot;
   return [o.vx+vx*force,o.vy+vy*force];
 }
+// A new direction can move the whole body seven units. Contact with a
+// platform edge is legal, penetration cancels the entire displacement.
+function displace(arena,b,x,y){
+  const len=Math.hypot(x,y);
+  if(!len)return;
+  const r=40*bodyScale(b),cx=b.x+7*x/len,bottom=b.y+7*y/len,top=bottom-2*r;
+  if(arena.ceiling&&top+arena.origin<arena.ceiling&&bottom+arena.origin>0)return;
+  for(const p of arena.floors){
+    if(cx+r>p.left&&cx-r<p.right&&bottom>p.y&&top<p.y+p.h)return;
+  }
+  b.x=cx;b.y=bottom;
+}
+const axisX=m=>Number(!!(m&RIGHT))-Number(!!(m&LEFT));
+const axisY=m=>Number(!!(m&(DOWN|AIM_DOWN)))-Number(!!(m&(UP|AIM_UP)));
 function influence(g,o){
   const level=o.cpu||(!g.solo&&!g.rules&&o.id===1&&presets[g.mode]);
   const mask=level?influenceMask(g,o,level):o.last;
-  const x=Number(!!(mask&RIGHT))-Number(!!(mask&LEFT));
-  const y=Number(!!(mask&(DOWN|AIM_DOWN)))-Number(!!(mask&(UP|AIM_UP)));
+  const pressed=level?mask&~o.last:o.pressed;
+  let x=axisX(mask),y=axisY(mask);
+  if(g.training&&o.id&&g.preset===4){
+    const p=g.arena.mainland(o.x),dx=(p.left+p.right)/2-o.x,dy=p.y-o.y;
+    displace(g.arena,o,dx,dy);
+    const sign=Math.sign(o.vx*(p.y-o.y)-o.vy*((p.left+p.right)/2-o.x))||1;
+    x=-o.vy*sign;y=o.vx*sign;
+  }else if(!g.legacyCombat){
+    displace(g.arena,o,axisX(pressed),axisY(pressed));
+  }
   const len=Math.hypot(x,y),speed=Math.hypot(o.vx,o.vy);
   if(!len||!speed)return;
-  const angle=(o.vx*y-o.vy*x)/(speed*len)*Math.PI/10;
+  const amount=(o.vx*y-o.vy*x)/(speed*len);
+  if(!g.legacyCombat&&Math.abs(amount)<=.001)return;
+  const angle=amount*Math.PI/10;
   const c=Math.cos(angle),s=Math.sin(angle);
   [o.vx,o.vy]=[o.vx*c-o.vy*s,o.vx*s+o.vy*c];
-  if((level?mask&~o.last:o.pressed)&(LEFT|RIGHT|DOWN|UP|AIM_UP|AIM_DOWN)){
+  if(g.legacyCombat&&pressed&(LEFT|RIGHT|DOWN|UP|AIM_UP|AIM_DOWN)){
     o.x+=7*x/len;o.y+=7*y/len;
   }
 }

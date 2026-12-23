@@ -1,4 +1,5 @@
 import {stockLoss} from './finishers.js';
+import {applyDamage,healthArena,healthBounds} from './health.js';
 import {shellDamage,voidReturn} from './null-rock.js';
 import {decideMatch,returnToNest} from './sudden-death.js';
 import {SoundCues} from './audio/cues.js';
@@ -278,6 +279,7 @@ export class Match {
     if(b.ledge||b.vine)return;
     const from=b.y,oldX=b.x,wasOn=b.floor;
     integrate(this,b,tickSpecial);
+    if(healthArena(this,b))healthBounds(this,b);
     if(this.arena.ceiling&&b.vy<0&&b.y+this.arena.origin-80*bodyScale(b)<this.arena.ceiling){
       b.y=this.arena.ceiling-this.arena.origin+80*bodyScale(b)+.5;b.vy=0;
     }
@@ -333,20 +335,21 @@ export class Match {
     if(!source?.bypass&&type!=='throw'&&type!=='pummel'&&block(this,b,o,amount,source?.m?damage:source?.native?0:force,dir))return;
     const adjusted=modifyDamage(this,b,o,amount,source);
     if(adjusted<=0)return;
-    const dealt=shellDamage(this,o,source?.native?adjusted:Math.max(1,Math.round(adjusted)));
+    const hit=shellDamage(this,o,source?.native?adjusted:Math.max(1,Math.round(adjusted)));
     o.lastHit={id:b.id,tick:this.ticks};
     o.flash=6;
+    const speed=type==='pummel'||source?.native?0:launch(this,b,o,hit,force,angle,type,source,dir);
+    const before=o.percent,dealt=applyDamage(this,o,hit);
+    if(this.stats)this.stats[b.id].damage+=Math.round(this.legacyCombat?o.percent-before:dealt);
     if(!source?.summon){
       meter(b,dealt*(source?.native ? .35 : .83));
       meter(o,dealt*(source?.native ? .45 : .52));
     }
     if(type==='pummel'){
       this.sounds.playHitSound(dealt);
-      o.percent+=dealt;this.freeze=Math.max(this.freeze,2);
+      this.freeze=Math.max(this.freeze,2);
       this.emit('hit',o,{dealt,speed:0,dir,type});return;
     }
-    const speed=source?.native?0:launch(this,b,o,dealt,force,angle,type,source,dir);
-    o.percent+=dealt;
     if(type==='throw'||!source?.native&&dealt>=5){
       const verb=source?.throw?.verb||(dealt>=35?'BRUTALIZED':dealt>=25?'SMASHED':'hit');
       const amount=type==='throw'?Math.round(dealt):Math.trunc(dealt);

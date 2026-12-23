@@ -154,7 +154,7 @@ test('a timeout, death or ring-out ends the run even with a living ally and neve
 });
 
 test('full seeded runs survive reloads and beat all three guardians with in-memory controls',()=>{
-  for(const [seed,title,score,style] of [[8,'Titan Pelican',1593,rush],[15,'Ashen Phoenix',1576,ash],[23,'Carrion Regent',1576,carrion]]){
+  for(const [seed,title,score,style] of [[8,'Titan Pelican',1593,rush],[15,'Ashen Phoenix',1603,ash],[23,'Carrion Regent',1619,carrion]]){
     const disk=memory();let j=new Journal(disk);j.startFlock('pigeon',seed);
     const prev=structuredClone(j.data);
     for(const route of ['elite','safe','safe','rest','safe','elite','safe','boss']){
@@ -171,7 +171,9 @@ test('full seeded runs survive reloads and beat all three guardians with in-memo
           }
         }
         for(let frame=0;frame<10000&&m.winner===null;frame++)m.step(drive(m,b,frame,style));
-        assert.equal(m.winner,0);return m;
+        assert.equal(m.winner,0);
+        if(route==='boss'&&title==='Ashen Phoenix')assert.ok(m.foes[0].reborn);
+        return m;
       }
       const a=play(15),b=play(999);
       assert.deepEqual([a.ticks,a.seed,a.remaining,a.stats],[b.ticks,b.seed,b.remaining,b.stats]);

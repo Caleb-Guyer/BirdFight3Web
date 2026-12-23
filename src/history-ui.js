@@ -1,5 +1,5 @@
 import {Archive} from './archive.js';
-import {Recording,revision} from './replay.js';
+import {Recording,playableRevision} from './replay.js';
 import {setupStudio} from './studio.js';
 import {timeLabel,teamName} from './battles.js';
 import {$,element,button,image,note,tabs} from './workshop.js';
@@ -87,7 +87,7 @@ export function setupHistory(hooks){
       const actions=element('div','labRow');
       if(row.coins)actions.append(element('span','coinGain','+'+row.coins.toLocaleString()+' BC'));
       if(tape){
-        if(tape.revision===revision)actions.append(button('Watch',btn=>watch(row.id,btn),true));
+        if(playableRevision(tape.revision))actions.append(button('Watch',btn=>watch(row.id,btn),true));
         else actions.append(element('span','labNote','Other version'));
         const star=button(tape.favorite?'★':'☆',async()=>{
           await library.favorite(row.id,!tape.favorite);render(true);

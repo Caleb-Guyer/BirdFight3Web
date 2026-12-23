@@ -83,6 +83,9 @@ const phases=[
     {at:1,name:'Open flame',line:"ASHFALL: the cathedral starts in open flame.",drops:[[3000,1080,'Overcharge']]},
     {at:.44,name:'Phoenix • Rebirth',line:"ASHEN PHOENIX: REBIRTH TRIGGERED.",flash:.78,shake:30,
       apply(g,b){
+        // A single heavy hit can trigger the fighter revival before this
+        // scripted health floor. Both effects are spent in that case.
+        b.hp=Math.max(b.hp,100);
         b.percent=Math.min(b.percent,b.hp-100);
         boost(g,b,180,180,0,1,1);
         g.emit('spawn',b);

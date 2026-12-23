@@ -228,7 +228,10 @@ test('all 23 bonus courses can be cleared with player controls alone',()=>{
         mask=Math.abs(dx)>75?dx>0?RIGHT:LEFT:Math.abs(enemy.x-p.x)<170?(pulse?ATTACK|SPECIAL:0):0;
         if(p.y>100&&p.canRise)mask|=UP|SPECIAL;
       }
-      if(key==='pelican'&&m.count===2&&p.x>650&&p.x<1350){
+      // Take off before the rooftop gaps. A fall now returns the bird to
+      // the desktop recovery point well behind the next target.
+      if((key==='pelican'||key==='pigeon')&&
+          (m.count===1&&p.x>-1350&&p.x<180||m.count===2&&p.x>650&&p.x<1350)){
         mask=RIGHT|UP;
         if(p.floor&&(p.last&UP)&&!p.jump)mask&=~UP;
         if(!p.floor&&p.canRise&&p.vy>-3)mask|=SPECIAL;
@@ -344,10 +347,11 @@ test('play both Adventure routes and all three Episodes through saved victories 
         journal=new Journal(storage);
         assert.equal(journal.status,'saved');
         run=journal.data[route.mode][key].runs[i];
-        // Stay out of Harbor Razorbill's side special and charge a close
-        // smash against the faster Razorbill on the cliffs.
+        // Keep away from Harbor Razorbill's side special. Release the
+        // approach attack early against both cliff opponents.
         const style=key==='tempest'&&i===0?{range:200,approach:0}:
-          key==='pigeon'&&i===2?{smash:true,range:110,charge:12,approach:0}:[tilt,jab,special][seed%3];
+          key==='main'&&i===13?{smash:true,range:240,approach:0}:
+          key==='pigeon'&&i===2?{smash:true,range:230,approach:0}:[tilt,jab,special][seed%3];
         const match=playEncounter(new SoloMatch(run,seed),style);
         journal.resolve(run,match);
         if(match.winner===0){
@@ -370,8 +374,9 @@ test('the first 39 Story missions can be cleared on Easy with the initial lead f
   // armored commanders and bait Raven to the edge for a backward throw.
   const plans={
     9:[11,{smash:true,charge:12,range:145,approach:0,hunt:true}],
+    22:[11,{smash:true,charge:27,range:190,approach:540}],
     26:[13,{smash:true,charge:27,range:145,approach:0}],
-    28:[43,{smash:true,charge:27,range:145,approach:350}],
+    28:[22,{smash:true,charge:0,range:110,approach:540}],
     29:[2,{...jab,ledge:true,range:110,approach:600}],
     36:[18,{smash:true,charge:0,range:170,approach:0}]
   };

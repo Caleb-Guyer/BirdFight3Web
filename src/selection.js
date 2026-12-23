@@ -71,7 +71,7 @@ export function updateMenu(){
 
 export function updateGuide(pair,goal=''){
   $('soloGuide').hidden=!goal;$('versusGuide').hidden=!!goal;
-  $('soloGuide').textContent=goal+'  •  Use the P1 controls. In stamina fights, losing all HP or falling off the arena costs one life.';
+  $('soloGuide').textContent=goal+'  •  Use the P1 controls. In HP battles, ordinary falls cost 50 HP. The void and deep harbor water drain all HP.';
   for(const [i,b] of pair.entries()){
     document.querySelector('.skills thead tr').cells[i+1].textContent=b.name;
     const rows=document.querySelector('.skills tbody').rows;

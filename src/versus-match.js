@@ -4,6 +4,7 @@ import {decideMatch} from './sudden-death.js';
 import { positionHeld } from './grabs.js';
 import {Match,fighter,clamp,HZ} from './match.js';
 import {applyBuffs,takeItem,tickBuffs,tickCrows} from './powerups.js';
+import {tryRebirth} from './health.js';
 import {effects} from './moves.js';
 import {bout,mutators,entrantName,teamName,seriesScore} from './battles.js';
 
@@ -112,11 +113,10 @@ export class VersusMatch extends Match{
   }
   hit(b,o,damage,force,angle,type,source){
     if(!this.canHit(b,o))return;
-    const before=o.percent;
     super.hit(b,o,damage*this.rules.damage/100,force*this.rules.launch/100,angle,type,source);
-    this.stats[b.id].damage+=Math.max(0,Math.round(o.percent-before));
   }
   ko(b){
+    if(tryRebirth(this,b))return;
     const attacker=b.lastHit&&this.birds[b.lastHit.id];
     if(attacker&&attacker.side!==b.side&&this.ticks-b.lastHit.tick<=480)this.stats[attacker.id].kos++;
     this.stats[b.id].falls++;
@@ -127,6 +127,10 @@ export class VersusMatch extends Match{
     if(b.respawn){
       if(!--b.respawn){
         const next=this.spawn(b.id,b.stocks);
+        if(b.reborn){
+          next.baseProfile=b.baseProfile;next.baseSize=b.baseSize;
+          applyBuffs(this,next);
+        }
         Object.assign(b,next,{ult:b.ult,y:next.y-590,floor:null,invuln:120,lastHit:null,lock:null});
         if(b.nullRock&&!this.slots[b.id].name)this.names[b.id]=entrantName(this.run,bout(this.run).ids[b.id]);
         this.emit('spawn',b);

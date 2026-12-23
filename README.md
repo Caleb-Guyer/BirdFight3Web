@@ -67,7 +67,7 @@ Select a mode across the top of the main menu. Use the P1 controls below or the 
 
 ### Flock Run
 
-Choose an unlocked bird and its skin for **The Broken Migration**. You have one life and 112 HP across eight encounters. Running out of time, falling out of the arena or losing all your HP ends the run, even with a surviving ally.
+Choose an unlocked bird and its skin for **The Broken Migration**. You have one life and 112 HP across eight encounters. Running out of time or being eliminated ends the run, even with a surviving ally. If you survive a 50 HP fall penalty, the fight continues.
 
 - **Sheltered Passage** awards 100 points and one perk. **Storm Front** awards 250 points and two consecutive picks against a tougher opponent. Both fights last up to 120 seconds. A win restores 6 HP before the draft.
 - **Recovery Roost** restores up to 45 HP and uses an encounter without a fight or reward. You can rest twice between the first fight and the guardian.
@@ -327,13 +327,19 @@ Esc pauses. With the default keys, P also pauses when P4 is inactive, and T taun
 
 ### Movement and CPU levels
 
+**Phoenix** returns once with 20 HP after lethal damage in an HP battle. The smaller form has 75% of its original size, 80% base power, 135% base speed and stronger flight. Watch for the gold and orange burst and “Reborn from the ashes!” in the feed. This is separate from Rebirth Supernova and Ashen Phoenix’s scripted 100 HP recovery in Boss Rush. Defeated Story enemy reflections stay gone.
+
+In solo HP fights, crossing the side boundary or falling below an ordinary stage costs 50 HP. Survivors return to the arena. Falling into the void below an island or drowning at the Dock drains all HP. Flying above the camera pushes you back down and costs a little HP. In Smash and Versus Stamina, crossing a blast line still costs a stock.
+
+When you’re launched, hold a direction to steer. A fresh directional press can also shift your bird seven units. If the shift would put any part of the fighter inside a platform, the game cancels the shift and keeps the steering.
+
 Tap Jump for a short hop or keep it held through the three-frame startup for a full jump. A press up to seven frames before landing is buffered. You can still jump for six frames after leaving a ledge. Press Down and Jump together to drop through a passable platform. Hold Down during descent to fast fall.
 
 Pigeon alone can jump again in midair. Hold Jump to fly or glide where the bird supports it. Pigeon, Turkey, Goose, Grinchhawk, Pelican and Rooster have limited lift that refills on landing. Pelican spends it faster when carrying cargo. Roadrunner builds momentum while running. Eagle and Falcon get stronger at altitude.
 
 Choose a CPU level from 1 to 9 in **Opponent** or use the arrows for Easy (3), Normal (5), Hard (7) and Player 2. The saved default comes from Versus rules. Reaction time ranges from 26 to 3 simulation frames and attack decision intervals from 18 to 4, each with up to three extra frames of seeded variation. Fighters consider their own abilities, the opponent’s reach, objectives and available routes back to the stage.
 
-The stage update uses replay revision 5 and online protocol BF3W-6. All players in a lobby should refresh to the same build. Earlier replays remain stored and need the game version that recorded them. Campaign and unlock saves are unchanged.
+Version 0.32 records replay revision 7 and uses online protocol BF3W-9. Everyone in a lobby should refresh to the same build. Revision 6 replays still play with their original combat rules. Earlier files stay stored and require the version that recorded them. Campaign and unlock saves are unchanged.
 
 The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield after unlocking it through Story Keeper or a pack.
 

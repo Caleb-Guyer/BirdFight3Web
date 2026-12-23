@@ -1,4 +1,5 @@
 import {shellDamage} from '../null-rock.js';
+import {applyDamage} from '../health.js';
 import {Actor} from '../specials/support.js';
 import {ShoebillSpecials,TurkeySpecials,RoadrunnerSpecials} from '../specials/desktop.js';
 import {world} from '../specials/world.js';
@@ -56,7 +57,7 @@ export class StageBird extends Actor{
       this.dropFromVine();
     }
     dealt=shellDamage(g,b,dealt);
-    b.percent+=dealt;b.flash=6;
+    dealt=applyDamage(g,b,dealt);b.flash=6;
     if(boss&&owner)g.route.onClassicStaminaBossDamaged(boss,owner,dealt);
     if(owner)b.lastHit={id:owner.playerIndex,tick:g.ticks};
     this.game.hits.push({b,dealt});

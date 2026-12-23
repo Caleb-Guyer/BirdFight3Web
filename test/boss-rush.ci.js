@@ -33,6 +33,13 @@ try{
         renderer.reset();
         for(let t=0;t<24000&&m.winner===null;t++){
           m.step(drive(m,p,t,style));
+          if(i===1&&m.foes[0].reborn&&!shots[7]){
+            const boss=m.foes[0];
+            if(boss.hp-boss.percent!==20||boss.stocks!==1||m.winner!==null||
+              Math.abs(boss.size-1.05*.75)>1e-8)throw Error('Missing Phoenix fighter revival');
+            renderer.draw(m,1,0);
+            shots[7]=canvas.toDataURL('image/png').split(',')[1];
+          }
           const capture=m.bossRush.phase>=(i<5?2:4)&&!m.freeze&&!shots[i]&&m.winner===null&&m.arena.stage.flashAlpha<.22;
           if(t===55||capture){
             renderer.draw(m,1,0);
@@ -50,7 +57,7 @@ try{
       return {shots,phases};
     },phone);
     assert.deepEqual(result.phases,[3,3,3,3,3,5,5]);
-    const names=['sky','rebirth','rigging','crows','canopy','roc','ex'];
+    const names=['sky','rebirth','rigging','crows','canopy','roc','ex','phoenix-20hp'];
     assert.equal(Object.keys(result.shots).length,names.length);
     for(const [i,png] of Object.entries(result.shots))await writeFile(file(names[i]),Buffer.from(png,'base64'));
     await page.reload();await page.waitForSelector('#fight:enabled');

@@ -174,7 +174,7 @@ export function integrate(g,b,update){
           }
         }
         if(b.flying&&overflow<=0)b.vy=Math.max(-11.5,b.vy-.55*scale);
-        if(b.key==='phoenix'&&overflow<=0)b.vy=Math.max(-8.5,b.vy);
+        if(b.key==='phoenix'&&overflow<=0)b.vy=b.reborn?Math.max(-11.5,b.vy-.4*scale):Math.max(-8.5,b.vy);
       }
     }
     if(thermal&&b.vy>0&&!water)b.vy*=.85;

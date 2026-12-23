@@ -6,7 +6,8 @@ import {HZ,clamp} from './match.js';
 
 // This revision identifies simulation and input compatibility, independent
 // of the profile and IndexedDB schema. Keep incompatible favorites visible.
-export const revision=6;
+export const revision=7;
+export const playableRevision=n=>n===revision||n===6;
 const maxFrames=20*60*HZ;
 
 export function resultRow(game,coins,frames){
@@ -58,7 +59,7 @@ export class Recording{
 
 export class Playback{
   constructor(tape){
-    if(tape?.revision!==revision)throw Error('This replay needs a different version of Bird Fight 3 Web.');
+    if(!playableRevision(tape?.revision))throw Error('This replay needs a different version of Bird Fight 3 Web.');
     this.tape=tape;
     this.reset();
     const n=tape.inputs?.length/this.size;
@@ -69,6 +70,8 @@ export class Playback{
   }
   reset(){
     this.game=new VersusMatch(structuredClone(this.tape.run));
+    // Recreate the original launch offsets and Stamina outcomes on every seek.
+    this.game.legacyCombat=this.tape.revision===6;
     this.game.projectedHitstop=this.tape.projectedHitstop===true;
     this.size=this.game.birds.length;
     this.frame=0;

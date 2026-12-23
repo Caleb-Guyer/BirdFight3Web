@@ -37,7 +37,7 @@ try{
         const run={route,index,mode:j.mode,hero:j.hero,level:j.mode==='adventure'?'easy':'normal',part:'fight',
           intensity:5,phase:0,echo:0};
         // Use fights that reach every threshold before a possible ring-out.
-        const m=new SoloMatch(run,e.finale==='stormglass'?34:31),p=m.birds[0];
+        const m=new SoloMatch(run,e.finale==='stormglass'?35:31),p=m.birds[0];
         if(!e.finale){
           for(let i=0;i<14;i++)m.step();
           render(m,({'pelican4':'duo','main25':'shell','tempest8':'harbor','pelican3':'swarm'})[route+index]);

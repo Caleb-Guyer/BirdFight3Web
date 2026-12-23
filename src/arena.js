@@ -1,4 +1,5 @@
 import {blastZone} from './finishers.js';
+import {applyDamage} from './health.js';
 import {shellDamage} from './null-rock.js';
 import {world} from './specials/world.js';
 import {stagePhysics} from './stage-physics.js';
@@ -95,12 +96,14 @@ export class Arena {
     }
     return first;
   }
-  outside(b) {
+  exitZone(b) {
     // A large fighter can start its scripted nest flight beyond the blast line.
-    if(b.nest)return false;
+    if(b.nest)return null;
     const r=b.key?40*bodyScale(b):0,y=b.y+this.origin;
-    return !!blastZone(this,b.x,b.y,r)||this.data.base==='dock'&&y>=2956;
+    const zone=blastZone(this,b.x,b.y,r);
+    return this.data.base==='dock'&&y>=2956&&(!zone||zone==='BOTTOM')?'HARBOR':zone;
   }
+  outside(b){return !!this.exitZone(b);}
   recovery(b) {
     // Prefer a reachable shelf over flying into the underside of the wide center deck.
     let best, cost=Infinity;
@@ -163,7 +166,7 @@ export class Arena {
     if(b.shock||b.invuln||b.guarding||b.nullRock&&world(game).players[b.id].nullRockInvincibilityTimer)return;
     if(b.flockGuard)dmg*=b.flockGuard;
     dmg=shellDamage(game,b,dmg);
-    b.shock=52;b.stun=b.nullRock?0:18;b.percent+=dmg;b.flash=6;b.vy=vy;b.vx+=Math.sign(b.x||1)*4;b.floor=null;
+    b.shock=52;b.stun=b.nullRock?0:18;dmg=applyDamage(game,b,dmg);b.flash=6;b.vy=vy;b.vx+=Math.sign(b.x||1)*4;b.floor=null;
     b.move=b.hopMove=null;b.jump=b.dash=b.hang=b.downed=b.tumble=b.meteor=0;
     game.emit('hit',b,{dealt:dmg,speed:13,dir:Math.sign(b.x)});
   }

@@ -1,5 +1,6 @@
 import {profiles} from './match.js';
 import {world} from './specials/world.js';
+import {healFighter} from './specials/support.js';
 const buffs=['Speed','Rage','Shrink','Neon','Thermal','Vine','Overcharge','Titan'];
 
 // Classic and Boss Rush apply Turbo Brawl directly to the base profile.
@@ -23,7 +24,7 @@ const pickupText={
 };
 export function takeItem(game,b,kind){
   game.pickup(b,{Neon:11,Thermal:13,Vine:16}[kind]);
-  if(kind==='Health')b.percent=Math.max(0,b.percent-40);
+  if(kind==='Health')healFighter(b,40);
   else if(kind==='Shrink'){
     for(const o of game.birds)if((game.canHit?game.canHit(b,o):b.side!==o.side)&&!o.respawn&&!o.nullRock){o.buffs.Shrink=360;applyBuffs(game,o);}
   }else{

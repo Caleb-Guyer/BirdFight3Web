@@ -124,7 +124,7 @@ export function useItem(m,b,kind){
       b.floor=null;b.vy=-28;b.double=b.canRise=true;
       break;
     case 'shrink':case 'titan':
-      b.size=kind==='titan'?1.4:.68;b.sizeTime=240;
+      b.size=(b.baseSize||1)*(kind==='titan'?1.4:.68);b.sizeTime=240;
       if(kind==='shrink')b.haste=240;
       break;
     case 'rage':b.rage=240;break;

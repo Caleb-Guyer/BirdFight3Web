@@ -34,6 +34,13 @@ export function seeded(g,fn){
   try{return fn();}finally{match=previous;}
 }
 
+// A scripted phase or later Stamina stock can grant more than 20 HP.
+// Ordinary healing cannot extend that grant or reduce the current HP.
+export function healFighter(b,amount){
+  const limit=b.reborn?Math.max(0,b.hp-20):0;
+  if(b.percent>limit)b.percent=Math.max(limit,b.percent-Math.max(0,amount));
+}
+
 // The desktop simulation stores the top left of an 80-unit body. The web
 // simulation stores its feet relative to the stage spawn. Write through
 // immediately so every player, projectile and counter sees the same pose.
@@ -131,7 +138,7 @@ export class Actor{
   refreshAirDodge(){this.web.airDodge=true;}
   heal(amount){
     const before=this.web.percent;
-    this.web.percent=Math.max(0,before-Math.max(0,amount));
+    healFighter(this.web,amount);
     this.lastHeal=before-this.web.percent;
   }
   get isVoidHeraldSkin(){return this.web.skinKey==='VOID_HERALD_RAVEN';}

@@ -100,6 +100,7 @@ class World extends S.Summons {
         const fresh=this.match.route?.makeBird(this,b)??new S.Bird(this,b);
         fresh.name=this.match.feedName(b);
         fresh.life=b.cooldown;
+        if(b.reborn)fresh.phoenixRebornActive=true;
         fresh.pelicanCargoCount=b.cargo;
         if(fresh.isOpiumEchoPair())fresh.opiumResourceMeter=b.resource;
         if(b.key==='goose')fresh.gooseTerritoryMeter=b.resource;

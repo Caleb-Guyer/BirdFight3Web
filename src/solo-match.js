@@ -22,6 +22,7 @@ import { roundSeed, ruleLabel } from './daily.js';
 import { dailyFighter, prepareDaily, prepareTwist, tickTwist } from './daily-match.js';
 import { applyBuffs } from './powerups.js';
 import { RouteBattle } from './classic/runtime.js';
+import {applyDamage,healthArena,recoverFromExit,tryRebirth} from './health.js';
 
 const abs=Math.abs;
 const distance=(b,p)=>Math.hypot(b.x-p.x,b.y-p.y);
@@ -213,16 +214,14 @@ export class SoloMatch extends Match {
         double:true,canRise:true,projectedKo:null});
       return;
     }
+    if(healthArena(this,b)){
+      const zone=this.arena.exitZone(b);
+      if(zone&&b.percent<b.hp&&recoverFromExit(this,b,zone))return;
+      if(tryRebirth(this,b))return;
+    }
     const by=b.lastHit&&this.birds[b.lastHit.id];
     if(by&&by.side!==b.side&&this.ticks-b.lastHit.tick<=480)this.stats[by.id].kos++;
     this.stats[b.id].falls++;
-    if(this.job&&!b.id&&b.hp&&!this.arena.island&&b.percent<b.hp&&this.arena.outside(b)){
-      b.percent+=50;
-      if(b.percent<b.hp){
-        b.returnPercent=b.percent;b.respawn=30;this.emit('spawn',b);
-        this.addToKillFeed('Fell but survived! −50 HP');return;
-      }
-    }
     super.ko(b);
     if(!b.stocks)b.respawn=Infinity;
     else if(this.classic&&b.side&&b.boss){
@@ -240,7 +239,6 @@ export class SoloMatch extends Match {
     if(boss)damage*=this.route.classicStaminaBossIncomingDamageScale(boss);
     super.hit(b,o,damage,this.classic||this.journey||this.rush?force:force*(o.boss?.75:.91),angle,type,source);
     if(boss&&o.percent>before)this.route.onClassicStaminaBossDamaged(boss,this.route.players[b.id],o.percent-before);
-    this.stats[b.id].damage+=Math.max(0,Math.round(o.percent-before));
   }
   announce(text){this.addToKillFeed(text);this.emit('call',this.birds[0],text);}
   finish(won,reason){
@@ -294,7 +292,7 @@ export class SoloMatch extends Match {
     const hero=this.birds[0],allies=this.friends.filter(active),enemies=this.foes.filter(active);
     if(text.startsWith('Nova')){
       this.sounds.playHitSound(24/enemies.length);
-      for(const b of enemies){b.percent+=24/enemies.length;b.flash=8;}
+      for(const b of enemies){applyDamage(this,b,24/enemies.length);b.flash=8;}
       this.flock(allies[0],3);
       for(const b of allies){b.haste=180;b.ult=100;b.percent=Math.max(0,b.percent-80);}
     }
@@ -324,7 +322,7 @@ export class SoloMatch extends Match {
       const kind=this.e.twist==='medic-cache'||this.ticks%900===300?'heal':'ult';
       this.supply(kind,hero.x+220*hero.facing);
     }
-    if(hero.sizeTime&&!--hero.sizeTime)hero.size=1;
+    if(hero.sizeTime&&!--hero.sizeTime)hero.size=hero.baseSize||1;
     if(hero.rage)hero.rage--;
     if(!this.classic)this.items=this.items.filter(p=>{
       if(active(hero)&&distance(hero,p)<94){useItem(this,hero,p.kind);return false;}
@@ -461,7 +459,8 @@ export class SoloMatch extends Match {
       if(this.winner!==null)return;
     }
     if(this.flockRun&&(hero.percent>=hero.hp||this.arena.outside(hero))){
-      this.ko(hero);this.finish(false,'Out of stamina');return;
+      this.ko(hero);
+      if(!hero.stocks){this.finish(false,'Out of stamina');return;}
     }
     if(!this.campaign&&!this.adventure&&!this.bossRush&&!this.route&&!this.daily&&!this.smashTie)this.challenge();
     for(const b of live)if((b.hp&&b.percent>=b.hp)||!b.classicTarget&&this.arena.outside(b))this.ko(b);
