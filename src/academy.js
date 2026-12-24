@@ -19,7 +19,7 @@ export const lessons=[
   ['FINAL_PRACTICE','Final Practice Match','pigeon','eagle','main-battlefield',3,
     'win','Win a one-stock fight. Launch Eagle through a blast zone without falling first.'],
   ['PIGEON_DRILL','Pigeon Rooftop Routes','pigeon','eagle','main-battlefield',0,
-    'burst sideHit upHit downHit','Hit with Feather Burst, Rush and Flutter. Jump before using down special to land Drop Peck.'],
+    'burst sideHit upHit downHit','Hit with Feather Burst, Rush and Flutter. Jump, then use S + Shift to land Drop Peck.'],
   ['EAGLE_DRILL','Eagle Air Superiority','eagle','pigeon','main-battlefield',0,
     'egg sideHit upHit downHit','Land Egg Volley, Charged Talon Rush, Skyrise and Heavenfall.'],
   ['GOOSE_DRILL','Goose Territory Claim','goose','pigeon','main-battlefield',0,

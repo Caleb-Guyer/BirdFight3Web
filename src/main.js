@@ -506,8 +506,11 @@ window.addEventListener('keydown',event=>{
     event.preventDefault();
     if(!event.repeat){
       const panel=$('diagnostics'),stats=diagnostics.get(game);
+      if(panel.hidden){
+        stats.next=0;stats.last=0;stats.frames=0;
+        panel.textContent=stats.lines(game,renderer.fx.length);
+      }
       panel.hidden=!panel.hidden;
-      stats.next=0;stats.last=0;
     }
     return;
   }
