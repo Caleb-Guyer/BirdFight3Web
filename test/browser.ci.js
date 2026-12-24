@@ -442,7 +442,7 @@ try {
   assert.equal(await late.textContent('#stats'),'The charge overtook the tunnel.');
   assert.equal(await late.textContent('#resume'),'Retry escape');
   await late.click('#resume');
-  await late.waitForSelector('#overlay:hidden');
+  await late.waitForSelector('#overlay',{state:'hidden'});
   assert.ok(await late.isVisible('#arena'));
   assert.equal((await disk(late)).story.runs.the_null_rock.part,'escape');
   await late.keyboard.press('Escape');
