@@ -7,7 +7,7 @@ import {stateCheck} from '../src/lockstep.js';
 import {birds,stages} from '../src/catalog.js';
 import {presets,fighterSlot,prepareRun} from '../src/battles.js';
 import {VersusMatch} from '../src/versus-match.js';
-import {Match,SPECIAL} from '../src/match.js';
+import {Match,SPECIAL,TAUNT} from '../src/match.js';
 import {matchSummary,rewardSummary} from '../src/cinema/results.js';
 import {finishArt,sceneFor} from '../src/art/scene.js';
 import {battlefield} from '../src/arena.js';
@@ -54,6 +54,45 @@ test('prediction uses the top left of the body, exact blast lines, speed floor, 
   assert.equal(project(0,0,20,0,30),null);
 });
 
+test('stock credit expires on tick 240 for stats, feed, First Blood and Annihilator',()=>{
+  for(const age of [0,239,240,241,300,480,481]){
+    const g=battle(),[a,b]=g.birds;
+    g.hit(a,b,8,3,0,'attack');g.ticks+=age;
+    b.x=10000;g.ko(b);
+    const earned=Number(age<240);
+    assert.equal(b.stocks,2);
+    assert.equal(g.stats[1].falls,1);assert.equal(g.stats[0].kos,earned);
+    assert.equal(g.killFeed[0].includes("KO'd"),!!earned);
+    for(const id of [0,1,2])assert.equal(g.feats[0].totals[id]||0,earned);
+  }
+});
+test('Annihilator counts repeated KOs per fighter, including earlier stocks in a team match',()=>{
+  const g=battle(true),[a,b,c]=g.birds;
+  for(let i=1;i<=3;i++){
+    b.lastHit={id:a.id,tick:g.ticks};b.x=10000;g.ko(b);
+    assert.equal(g.stats[0].kos,i);assert.equal(!!g.feats[0].totals[2],i===3);
+  }
+  assert.equal(g.feats[0].totals[1],3);
+  assert.deepEqual(g.feats[c.id].totals,{});
+  c.lastHit={id:c.id,tick:g.ticks};c.x=10000;g.ko(c);
+  assert.equal(g.stats[c.id].kos,0);
+  assert.match(g.killFeed[0],/blasted out/);
+});
+test('revision 11 restores the old taunt and hit-credit window on every replay seek',()=>{
+  const g=battle(false,8,presets[4]),r=new Recording(g);
+  g.legacyCredit=true;
+  while(g.winner===null&&r.frames<3000){
+    const input=[r.frames?0:TAUNT,0];
+    g.step(...input);r.capture(g,input);
+  }
+  const {tape}=r.finish(g,0),p=new Playback({...tape,revision:11});
+  p.seek(p.length);p.seek(1);
+  assert.equal(p.game.birds[0].move.type,'taunt');
+  const b=p.game.birds[1];b.lastHit={id:0,tick:p.game.ticks-480};
+  b.x=10000;p.game.ko(b);
+  assert.equal(p.game.stats[0].kos,1);
+  p.seek(0);p.seek(p.length);assert.equal(stateCheck(p.game),tape.end);
+});
 test('red finisher uses the launch vector and hitstop without deducting a stock',()=>{
   const g=battle(),[b,o]=g.birds;g.step();
   o.x=g.arena.bounds[1]+180;o.y=-270;o.percent=130;

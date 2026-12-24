@@ -69,7 +69,12 @@ test('standard controller uses desktop stick and trigger thresholds with separat
   g.step(AIM_UP|SPECIAL);assert.equal(g.birds[0].move.type,'rise');
   g.reset();g.step(AIM_DOWN|ATTACK);assert.equal(g.birds[0].move.way,'down');
   g.reset();g.step(CYCLE);g.step(CYCLE);assert.equal(g.birds[0].taunt,1);
-  g.step(0);g.step(CYCLE);g.step(TAUNT);assert.equal(g.birds[0].move.variant,2);
+  for(let i=0;i<13;i++)g.step();
+  g.step(CYCLE);assert.equal(g.birds[0].taunt,2);
+  for(let i=0;i<14;i++)g.step(TAUNT);
+  assert.ok(!g.birds[0].tauntTimer);
+  g.step(TAUNT|ATTACK);
+  assert.equal(g.birds[0].tauntTimer,60);assert.equal(g.birds[0].move.type,'attack');
 });
 
 test('a held confirm cannot leak into a fight and navigation repeats only directions',()=>{

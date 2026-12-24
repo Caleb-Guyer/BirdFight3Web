@@ -196,7 +196,7 @@ test('repair stocks, EX retries and verified match payouts survive reload withou
   for(let i=0;i<6;i++){
     const m=new SoloMatch(r),balance=j.data.coins;m.finish(true,'Clear');
     j.resolve(r,m,360);j.resolve(r,m,360);
-    assert.equal(j.data.coins-balance,120+10*m.birds.length);
+    assert.equal(j.data.coins-balance,[140,120,130,140,140,140][i]);
     assert.equal(r.index,i+1);
   }
   j=new Journal(store);r=j.data.rush.runs.eagle;
@@ -206,12 +206,13 @@ test('repair stocks, EX retries and verified match payouts survive reload withou
   j=new Journal(store);r=j.data.rush.runs.eagle;
   const m=new SoloMatch(r),balance=j.data.coins;
   m.finish(true,'EX');j.resolve(r,m,600);
-  assert.equal(j.data.coins-balance,160+440);assert.equal(r.elapsed,6*360+90+600);
+  assert.equal(j.data.coins-balance,140+440);assert.equal(j.data.coins,1390);
+  assert.equal(r.elapsed,6*360+90+600);
   assert.equal(r.rank,'A');assert.equal(r.payout,440);
   assert.deepEqual(new Journal(store).data.rush.records.eagle,{clears:1,rank:'A',best:r.elapsed,ex:true,perfect:false});
   const next=j.start('rush',0,'eagle'),old=new SoloMatch(next),newer=j.start('rush',0,'eagle');
   old.finish(true,'Stale');j.resolve(next,old);
-  assert.equal(newer.index,0);assert.equal(j.data.coins,balance+600);
+  assert.equal(newer.index,0);assert.equal(j.data.coins,balance+580);
   for(let n=0;n<3;n++)assert.ok(j.forfeitRush(newer,new SoloMatch(newer),30));
   assert.equal(newer.part,'out');assert.ok(!new Journal(store).data.rush.runs.eagle);
 });

@@ -101,6 +101,7 @@ export async function checkVersus(open,capture){
   await page.click('#menu');await tab('battle');await page.waitForSelector('.seriesScores');
   assert.match(await page.textContent('#labBody'),/80 HP/);
   await page.close();
+  await checkCompetitive(open);
 
   const phone=await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   await phone.tap('#openSquad');await shot('squad-phone',phone);
@@ -113,4 +114,49 @@ export async function checkVersus(open,capture){
   await phone.setViewportSize({width:844,height:390});
   await phone.tap('[data-fight=rules]');await phone.tap('#buildRules');await shot('rules-horizontal',phone);
   await phone.close();
+}
+
+async function checkCompetitive(open){
+  const page=await open({viewport:{width:1280,height:720}});
+  const key=await page.evaluate(async()=>{
+    const {Journal,SAVE_KEY}=await import('./src/progress.js');
+    const {presets}=await import('./src/battles.js');
+    const j=new Journal(localStorage);
+    j.data.coins=675;
+    j.data.versus.slots[0]={...presets[1],name:'Two wins',wins:2,stocks:1};
+    j.data.versus.selected=5;j.save();
+    return SAVE_KEY;
+  });
+  await page.reload();
+  await page.click('#stage');await page.click('[data-choice=main-city]');
+  await page.selectOption('#level','0');await page.click('#fight');
+  await page.waitForSelector('#arena:visible');
+  // Play both rounds with real inputs so that each tape can be verified.
+  for(const first of [true,false]){
+    await page.keyboard.down('ArrowRight');
+    await page.waitForFunction(({key,first})=>{
+      const d=JSON.parse(localStorage.getItem(key)),run=d.versus.runs.battle;
+      return first?run?.history.length===1:!run;
+    },{key,first},{timeout:35000});
+    await page.keyboard.up('ArrowRight');
+    const d=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+    assert.equal(d.coins,first?675:755);
+    assert.equal(d.vault.counts[12],first?0:1);
+    assert.equal(d.vault.fighters.eagle?.appearances||0,first?0:1);
+    if(first)assert.ok(await page.isHidden('#overlay'));
+  }
+  await page.waitForSelector('#overlay:visible',{timeout:20000});
+  assert.match(await page.textContent('#outcome'),/2 – 0/);
+  const library=await page.evaluate(async()=>{
+    const {Archive}=await import('./src/archive.js');
+    const {Playback}=await import('./src/replay.js');
+    const a=new Archive();await a.pending;
+    for(const row of a.replays){
+      const p=new Playback(await a.read(row.id));p.seek(p.length);
+      if(p.game.winner!==0)throw Error('Incorrect round replay');
+    }
+    return {history:a.history.map(r=>r.coins),replays:a.replays.map(r=>r.coins)};
+  });
+  assert.deepEqual(library,{history:[80],replays:[80,0]});
+  await page.close();
 }

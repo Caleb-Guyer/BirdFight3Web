@@ -150,11 +150,7 @@ export class Actor{
   applyStun(frames){if(frames>0&&!this.isNullRockForm())this.stunTime=Math.max(this.stunTime,frames);}
   applySpecialLandingLag(frames){this.web.lag=Math.max(this.web.lag,frames);}
   refreshAirDodge(){this.web.airDodge=true;}
-  heal(amount){
-    const before=this.web.percent;
-    healFighter(this.web,amount);
-    this.lastHeal=before-this.web.percent;
-  }
+  heal(amount){healFighter(this.web,amount);}
   get isVoidHeraldSkin(){return this.web.skinKey==='VOID_HERALD_RAVEN';}
   scaledParticleCount(n){return this.game.scaledParticleBurstCount(n);}
   recordTurkeyHeavyMoveProgress(){this.game.match.record(this.web,3);}

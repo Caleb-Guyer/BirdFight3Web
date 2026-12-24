@@ -1,4 +1,4 @@
-import {recordFighters} from './fighter-records.js';
+import {recordFighters,winningFighter} from './fighter-records.js';
 import {missionSkin} from './story/wardrobe.js';
 import {story,classic,rush,swift,heavy,scenes,prologue,epilogue} from './episodes.js';
 import {classicIndex,needsAudition,auditionOrder,bankCollectibles,bonusRewards,continuePrice} from './classic.js';
@@ -300,7 +300,7 @@ export class Journal{
   // Long-running counters use deltas. Single-match goals keep a personal
   // best. Flushing on pause or pagehide cannot count an event twice.
   collect(match,finished=false){
-    if(match.flockRun||!match.feats||match.accounted)return false;
+    if(!match.feats||match.accounted)return false;
     const counts=this.data.vault.counts;
     let changed=false;
     function add(i,n,best=false){
@@ -315,12 +315,17 @@ export class Journal{
         state.saved[i]=value;
       }
     }
-    if(finished){
+    if(finished&&Number.isInteger(match.winner)){
       match.accounted=true;
+      // Combat feats survive each round. A local Competitive series has
+      // just one match summary, and The Still Sky pays at first clear.
+      if(match.training||match.flockRun||match.seriesContinues||match.story||match.escape)return changed;
       changed=recordFighters(this.data.vault,match)||changed;
       if(match.humanWin??(match.winner===0||!match.solo&&match.mode==='local')){
-        const winner=match.birds[match.winner],stage=match.arena.data.base;
-        if(!match.escape&&!match.job){
+        const winner=winningFighter(match),stage=match.arena.data.base;
+        // A human on the winning team earns coins. Personal achievements
+        // require the actual winning fighter to belong to this profile.
+        if(winner&&!winner.cpu&&(!match.solo||winner.id===0)&&(!match.online||winner.id===match.localSlot)){
           const hp=winner.stocks&&winner.hp?winner.hp-winner.percent:0;
           if(hp>0&&hp<20)add(9,1);
           const id={city:12,skycliffs:15,'vibrant-jungle':17}[stage];
@@ -329,13 +334,10 @@ export class Journal{
             add(30,1);add(32,1);if(winner.key==='phoenix')add(33,1);
           }
         }
-        if(!match.story){
-          const players=match.solo?1+match.friends.length+Math.max(0,...match.waves.map(w=>w.filter(b=>!b.classicTarget).length)):2;
-          const bonus=match.solo?({adventure:40,episodes:30,rush:80,cup:0}[match.run.mode]??60):0;
-          match.coinsWon=match.daily?dailyWinCoins(match.e):
-          40+10*(match.slots?.length||players)+bonus+(match.rules?.wins>1?20:0);
-          this.data.coins+=match.coinsWon;changed=true;
-        }
+        const bonus=match.solo?({classic:60,rush:60,trial:60,adventure:40,episodes:30}[match.run.mode]??0):0;
+        match.coinsWon=match.daily?dailyWinCoins(match.e):
+          40+10*match.playerCount+bonus+(match.rules?.wins>1?20:0);
+        this.data.coins+=match.coinsWon;changed=true;
       }
     }
     return changed;
@@ -464,6 +466,7 @@ export class Journal{
     if(r.mode==='flock'){
       if(r!==this.data.flock.run||match.flockCheckpoint!==r||match.winner==null||
         match.run.seed!==r.seed||match.run.index!==r.index||match.run.hero!==r.hero)return;
+      this.collect(match);
       match.accounted=true;
       finishBattle(r,match.winner===0,match.remaining,match.ticks+match.arena.stage.tickOffset);
       recordFlock(this.data.flock);this.save();return;

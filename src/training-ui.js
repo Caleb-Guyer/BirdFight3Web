@@ -40,6 +40,7 @@ export function setupTraining(book,storage,hooks){
       const images=await hooks.load(game);
       if(fromSetup?!(dialog.open&&btn.isConnected):!hooks.playing(active))return;
       if(fromSetup)dialog.close();
+      if(active)book.flush(active);
       active=game;finishAt=0;
       hooks.start(game,images);
     }catch{
@@ -128,6 +129,7 @@ export function setupTraining(book,storage,hooks){
   for(const id of sections)$(id).onclick=()=>show(id);
 
   function command(code){
+    if(code==='F5')book.flush(active);
     const response=active.command(code);
     if(code==='F5')hooks.reset();
     if(response)hooks.message(touch?response.replace('F10 to step','Tap Step'):response);

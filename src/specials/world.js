@@ -2,6 +2,7 @@ import * as S from './desktop.js';
 import {meter,release,start} from '../match.js';
 import {interrupt,positionHeld} from '../grabs.js';
 import {finishLaunch,scaledCombat} from '../combat.js';
+import {healthArena} from '../health.js';
 import {presets} from '../cpu.js';
 import {seeded} from './support.js';
 
@@ -165,9 +166,8 @@ class World extends S.Summons {
     return this.arena.stage.hitFrostbiteSnowbankWithIce(x,y,r,dir,ultimate);
   }
   creditChickHit(a,dealt){meter(a.web,dealt*.35);}
-  recordLoungeHealing(a){
-    const amount=a.lastHeal||0;
-    if(amount>0)this.match.record(a.web,5,Math.round(10*amount));
+  recordLoungeHealing(a,amount){
+    if(amount>0&&healthArena(this.match,a.web))this.match.record(a.web,5,Math.max(1,Math.round(10*amount)));
   }
   recordTrainingVultureCrowHit(a){if(a?.playerIndex===0)this.match.mark?.('crow');}
   recordTrainingHeisenBrittleApplied(a){if(!a.playerIndex)this.match.mark?.('crystal');}

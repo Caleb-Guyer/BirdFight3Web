@@ -84,7 +84,12 @@ test('40 mission clears save all recruits, the escape, closing pages and credits
   for(const [i,m] of missions.entries()){
     const j=new Journal(disk),run=j.start('story',i,m.choices[0]);
     if(i===0)j.advanceScene(run);
-    j.advanceScene(run);assert.equal(run.part,'fight');j.resolve(run,win);j.advanceScene(run);
+    j.advanceScene(run);assert.equal(run.part,'fight');
+    run.phase=m.phases.length-1;
+    const match=new SoloMatch(run,31),hero=match.birds[0];
+    hero.percent=hero.hp-15;
+    match.campaign.advance();j.resolve(run,match);j.advanceScene(run);
+    for(const id of [9,12,15,17,30,32,33])assert.equal(j.data.vault.counts[id],0,m.id+' award '+id);
     if(i===39){
       assert.equal(run.part,'escape');j.resolve(run,loss);assert.equal(run.part,'escape');
       assert.equal(new Journal(disk).data.story.runs.the_null_rock.part,'escape');
@@ -100,6 +105,26 @@ test('40 mission clears save all recruits, the escape, closing pages and credits
   const j=new Journal(disk);assert.equal(j.data.story.cleared.length,40);
   assert.ok(j.data.story.recruits.includes('vulture'));assert.equal(j.data.coins,2500);
   assert.equal(j.trade(claim,34),null);assert.equal(j.data.coins,2500);
+  assert.equal(j.trade(claim,'all'),null);
+});
+test('desktop Classic match payouts include targets, reserve two slots and reuse wave slots',()=>{
+  // Original active-player counts from eight victories per default route.
+  const slots={
+    pigeon:'44232242',eagle:'42424242',falcon:'42424242',phoenix:'43423242',
+    hummingbird:'22343222',turkey:'22322232',rooster:'44332322',roadrunner:'23222322',
+    penguin:'33232322',shoebill:'42432434',mockingbird:'23332222',razorbill:'22242222',
+    grinchhawk:'22323422',vulture:'24432222',opiumbird:'33234222',titmouse:'43423422',
+    bat:'43244422',pelican:'44242422',heisenbird:'32242322',raven:'24424322',
+    goose:'24244422',kiwi:'34234422',pterodactyl:'22423422'
+  };
+  const j=new Journal(memory());
+  for(const {key} of birds)for(let i=0;i<8;i++){
+    const g=new SoloMatch(spec('classic',i,key),31);
+    g.wave=Math.max(0,g.waves.length-1);g.finish(true,'Clear');
+    j.collect(g,true);j.collect(g,true);
+    assert.equal(g.coinsWon,100+10*Number(slots[key][i]),key+' '+g.e.title);
+  }
+  assert.equal(j.data.coins,23440);
 });
 test('Classic saves individual runs and both trail branches, adapts, skips a missed bonus, then records the ending',()=>{
   const disk=memory(),j=new Journal(disk);

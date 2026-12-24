@@ -31,7 +31,6 @@ export class VersusMatch extends Match{
     if(this.mutator)this.addToKillFeed('MUTATOR ACTIVE: '+this.mutator);
     this.time=r.seconds*HZ;
     this.forts=this.slots.map(()=>null);
-    this.feats=this.slots.map(()=>({totals:{},saved:{},eliminated:new Set()}));
     this.stats=this.slots.map(()=>({damage:0,kos:0,falls:0}));
     this.items=[];this.crows=[];
     if(legacyItems&&!r.items)a.nectar=[];
@@ -129,9 +128,6 @@ export class VersusMatch extends Match{
   }
   ko(b){
     if(tryRebirth(this,b))return;
-    const attacker=b.lastHit&&this.birds[b.lastHit.id];
-    if(attacker&&attacker.side!==b.side&&this.ticks-b.lastHit.tick<=480)this.stats[attacker.id].kos++;
-    this.stats[b.id].falls++;
     super.ko(b);
   }
   respawn(b){

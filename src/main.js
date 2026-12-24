@@ -143,7 +143,7 @@ function frame(now) {
     game.step(...masks);
     historyUI.frame(game,masks);
     if(game.solo&&game.checkpoint!==checkpoint)solo.checkpoint(game);
-    if(!game.training&&!game.online&&!frozen&&game.ticks%90===0&&game.winner===null)book.flush(game);
+    if(!game.online&&!frozen&&(game.ticks%90===0||game.training&&game.retry)&&game.winner===null)book.flush(game);
     for(const event of game.events)renderer.effect(event);
     effects.play(game.sounds);
     if(game.phaseBeat){
@@ -205,7 +205,7 @@ function beginMatch(){
   historyUI.start(game);
   $('telemetry').hidden=$('mission').hidden=$('trainingOptions').hidden=true;
   updateBindings();
-  $('tools').querySelector('[data-key]').hidden=!!game.escape;
+  for(const button of $('tools').querySelectorAll('[data-key]'))button.hidden=!!game.escape;
   if(settings.fullscreen&&!document.fullscreenElement&&navigator.userActivation?.isActive)fullscreen(true);
   $('pauseButton').setAttribute('aria-label',game.online?'Leave online fight':'Pause match');
   $('pauseButton').querySelector('use').setAttribute('href',game.online?'#x':'#pause');
@@ -252,6 +252,7 @@ function panel(next) {
   $('overlay').classList.toggle('trainingMenu',!!game.training);
   $('resume').disabled=false;
   if(game.training){
+    book.flush(game);
     $('earnings').hidden=true;$('watch').hidden=true;$('retry').hidden=false;
     $('resume').textContent='Resume';
     training.pause(game);$('resume').focus({preventScroll:true});return;
@@ -260,7 +261,19 @@ function panel(next) {
     // Only verified, completed rounds count. The network series is ephemeral.
     if(over&&book.collect(game,true))book.save();
   }else if(!over)book.flush(game);
-  else if(!game.solo)book.versus(game);
+  else if(!game.solo){
+    book.versus(game);
+    if(game.seriesContinues){
+      // The same lineup continues with a fresh arena, countdown and stats.
+      // Save this round's tape before starting the next recording.
+      historyUI.finish(game,0);
+      const result='ROUND '+(game.boutIndex+1)+' WINNER: '+game.winnerName.toUpperCase();
+      game=new VersusMatch(game.run);
+      game.addToKillFeed(result);
+      beginMatch();
+      return;
+    }
+  }
   $('resume').textContent=over?'Rematch':'Resume';
   $('menu').textContent='Main menu';
   if(game.solo){
@@ -333,6 +346,7 @@ function back(board=false){
   effects.stop();
   if($('studio').open)$('studio').close();
   if(game.training){
+    book.flush(game);
     state='home';game=null;advanced=false;clearInput();audioState();
     $('battle').hidden=true;$('overlay').hidden=true;$('home').hidden=front.visible;
     updateMenu();splash($('burst'));load();training.leave();return;
@@ -516,7 +530,7 @@ function blurred(){
   if(state==='play'&&!game.online)panel('pause');
 }
 window.addEventListener('blur',blurred);
-window.addEventListener('pagehide',()=>{if(game&&!game.training&&!game.online&&state==='play')book.flush(game);});
+window.addEventListener('pagehide',()=>{if(game&&!game.online&&state==='play')book.flush(game);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)blurred();});
 window.addEventListener('resize',resize);
 window.addEventListener('pageshow',resize);

@@ -143,7 +143,9 @@ export class ArenaStage extends Stage{
   isLeftPressed(i){return !!(this.players[i].input&LEFT);}
   isRightPressed(i){return !!(this.players[i].input&RIGHT);}
   isJumpPressed(i){return !!(this.players[i].input&UP);}
-  recordAshfallGeyserSurvivalAchievement(a){a.web.geyser=true;}
+  recordAshfallGeyserSurvivalAchievement(a){
+    if(a.health>0)this.match.record(a.web,31);
+  }
   canDamage(a,b){
     return !!b&&a!==b&&b.health>0&&!b.hasRespawnInvulnerability()&&
       (!this.match.canHit?(!this.match.solo||a.web.side!==b.web.side):this.match.canHit(a.web,b.web));

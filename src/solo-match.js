@@ -192,6 +192,12 @@ export class SoloMatch extends Match {
     return b;
   }
   get foes(){return this.waves[this.wave]||[];}
+  // Desktop reuses enemy slots between waves. Bonus targets occupy slots,
+  // and even a solo objective reserves the second player.
+  get playerCount(){
+    const enemies=Math.max(0,...this.waves.slice(0,this.wave+1).map(w=>w.length));
+    return Math.max(2,1+this.friends.length+enemies);
+  }
   get remaining(){
     const b=this.birds[0];
     if((this.classic||this.journey||this.teamEncounter)&&!b.stocks)return 0;
@@ -237,9 +243,6 @@ export class SoloMatch extends Match {
       if(zone&&b.percent<b.hp&&recoverFromExit(this,b,zone))return;
       if(tryRebirth(this,b))return;
     }
-    const by=b.lastHit&&this.birds[b.lastHit.id];
-    if(by&&by.side!==b.side&&this.ticks-b.lastHit.tick<=480)this.stats[by.id].kos++;
-    this.stats[b.id].falls++;
     super.ko(b);
     if(!b.stocks)b.respawn=Infinity;
     else if(this.classic&&b.side&&b.boss){

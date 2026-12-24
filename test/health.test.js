@@ -113,7 +113,7 @@ test('trial hazards and Story allies can revive while a defeated reflection stay
   assert.equal(enemy.stocks,0);assert.ok(!enemy.reborn);
 });
 
-test('HP arena exits cost 50 HP, restore control and only award a knockout on defeat',()=>{
+test('HP arena exits cost 50 HP and restore control without awarding KOs for environmental deaths',()=>{
   const g=solo('rush',0),b=g.birds[0],o=g.foes[0];
   b.lastHit={id:o.id,tick:g.ticks};b.double=false;
   outside(g,b,'left');
@@ -123,7 +123,7 @@ test('HP arena exits cost 50 HP, restore control and only award a knockout on de
   outside(g,b,'bottom');
   assert.equal(hp(b),12);assert.equal(g.stats[0].falls,1);assert.equal(g.feats[0].totals[7],1);
   outside(g,b,'right');
-  assert.equal(b.stocks,0);assert.equal(g.stats[o.id].kos,1);
+  assert.equal(b.stocks,0);assert.equal(g.stats[o.id].kos,0);
   assert.equal(g.winner,null); // An ally can finish this fight.
   const f=createFlock(newVault(),'pigeon',2);chooseRoute(f,'safe');
   const m=new SoloMatch(f);m.cpu=()=>0;outside(m,m.birds[0],'right');

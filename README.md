@@ -161,6 +161,14 @@ Lifetime totals begin with version 0.22 and stay with the active profile, includ
 
 Choose **Shop** beside the coin in the top bar. The trophy shows how many rewards are waiting. Win a two-player Versus match for 60 Bird Coins. Solo combat rounds, campaign milestones, challenges and claimed achievements also pay coins.
 
+### Match rewards in version 0.42
+
+- A win pays 40 Bird Coins plus 10 per fighter slot. Classic, Boss Rush and Ashfall Trial add 60, Adventure adds 40 and bird episodes add 30. Classic counts bonus targets, reuses slots across waves and reserves at least two slots. Boss Rush through EX pays 950 across its seven wins plus 440 for the clear.
+- **The Still Sky** pays 50 per first clear and 500 more for completing the campaign. Story battles count combat achievements, but are excluded from map wins and Clutch God.
+- **Team wins** pay a human on the winning side even if a CPU finishes the fight. Only a human winning fighter can earn personal map wins and Clutch God, which requires more than zero and less than 20 HP.
+- **Smash KOs** credit the latest attacker for 240 gameplay ticks, including the hit tick. In HP fights the finishing blow earns the KO. An environmental HP penalty can end a fight without crediting a previous attacker. **Annihilator** requires one fewer KO than the number of fighters, with a minimum of one. Repeat KOs against the same opponent count.
+- Existing balances, earned and claimed achievements, cards, gear, records and saved series keep their progress. Earlier results are never recalculated.
+
 | Pack | Bird Coins | Cards |
 | --- | ---: | ---: |
 | Street | 550 | 1 |
@@ -255,7 +263,9 @@ Select **Modes & rules** in Versus or use the **Squad Strike** shortcut.
 
 Build-a-Brawl saves three named custom rulesets. Set 1–5 stocks, 50–500 HP in stamina, 1–10 minutes, 4–20 seconds between item rolls, 50–200% launch and damage, 1–5 wins and the default CPU level. Toggle items, hazards, ultimates, friendly fire and mutators. Choose main stages, variants or all for random selection and exclude individual stages. Exclusions leave manual picks available. Squad and bracket events use single bouts, with a fixed main arena or a random stage from the selected pool. Copy Stamina or Launchstorm into a custom slot for these events.
 
-The browser saves one active series, squad and bracket separately. A green dot marks an unfinished run. Reopen its tab to continue. Leaving during a bout restarts that bout. A human win earns 60–80 Bird Coins according to player count plus 20 for a series round. A human squad champion earns another 190 or 250 coins. A human bracket champion earns another 155, 235 or 395.
+The browser saves one active series, squad and bracket separately. A green dot marks an unfinished run. Reopen its tab to continue. Leaving during a bout restarts that bout. A human squad champion earns another 190 or 250 coins. A human bracket champion earns another 155, 235 or 395.
+
+Local Competitive and custom first-to series advance automatically after each round. Each round keeps its combat achievements and replay. Only the deciding round goes into match history, map wins and Fighter Records. Winning the series pays the normal match reward plus 20 coins once. A 3–0 duel pays 80 coins. Losing 2–3 to a CPU pays zero. Online lobbies continue to settle each verified round separately.
 
 ## Online multiplayer
 
@@ -287,7 +297,7 @@ Select **Training** from the Versus screen. Pick any unlocked fighter, dummy and
 
 Pause to use the same tools on touch devices or when the browser reserves a key. The readout shows combo damage, last hit, total damage, DPS, fighter states, frame data and directional special hints. Reset positions to repeat a setup. Restart the session from pause to clear the totals.
 
-**Fundamentals** offers eight lessons individually or in sequence. **Bird drills** covers all 23 fighters. The Academy supplies each lesson's lineup and stage, even when locked. It uses the web move sets and saves badges in this browser. Training does not change your wallet, achievements, roster, campaigns, history or replay library.
+**Fundamentals** offers eight lessons individually or in sequence. **Bird drills** covers all 23 fighters. The Academy supplies each lesson's lineup and stage, even when locked. It uses the web move sets and saves badges in this browser. Training and Flock Run count eligible human actions such as taunts. Training excludes dummy KOs, falls and geyser survival. Neither mode awards match coins or contributes to Fighter Records, match history or replays.
 
 ## Match history and Replay Studio
 
@@ -355,7 +365,9 @@ Activating the code keeps existing checkpoints, outfits and records. Achievement
 | Cycle taunt | Q | Num 1 | Num 2 | Num 3 |
 | Taunt | E | Period or Num 4 | Num 5 | Num 6 |
 
-Esc pauses. With the default keys, P also pauses when P4 is inactive, and T taunts for P1 when P3 is inactive. Remapped human controls take priority over these shortcuts. Touch controls operate the first human slot. Down and jump together drop through a perch.
+Use **Cycle taunt** to select a pose, then **Taunt** to perform it. With the default P1 controls, press Q, wait a quarter second and press E. Holding E repeats the pose once per second. You can keep moving and attacking while posing. Ten performed taunts earn Taunt Lord.
+
+Esc pauses. With the default keys, P also pauses when P4 is inactive, and T executes the selected P1 taunt when P3 is inactive. Remapped human controls take priority over these shortcuts. Touch controls operate the first human slot. Down and jump together drop through a perch.
 
 ### Combat
 
@@ -388,7 +400,7 @@ Health restores up to 40 HP in solo HP fights, normally capped at 100 even when 
 
 Look for Neon in the City, Thermal at Skycliffs and a single Vine Grapple in the Vibrant Jungle. **Crow Surge** sends two or three pairs of neutral crows from opposite edges every 361 ticks. They seek nearby fighters. Strike them before they make contact.
 
-Version 0.40 records replay revision 11 and uses online protocol BF3W-13. Everyone in a lobby should refresh to the same build. Revisions 6 through 10 still play with their original layouts, timing, combat, stocks and item rules. Earlier files stay stored and require the version that recorded them. Campaign and unlock saves are unchanged.
+Version 0.42 records replay revision 12 and uses online protocol BF3W-14. Everyone in a lobby should refresh to the same build. Revisions 6 through 11 still play with their original layouts, timing, combat, stocks, items, taunts and KO credit. Earlier files stay stored and require the version that recorded them.
 
 The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield after unlocking it through Story Keeper or a pack.
 

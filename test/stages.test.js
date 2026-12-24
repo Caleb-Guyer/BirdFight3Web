@@ -139,15 +139,19 @@ test('Vine Grapple catches a nearby underside and falls away after launch',()=>{
   m.step(UP);assert.equal(b.vine,null);assert.ok(s.swingingVines[0].detaching);
   tick(m,110);assert.equal(s.swingingVines.length,0);
 });
-test('Ashfall impact is separate from updrafts and awards surviving a landing',()=>{
+test('Geyser Rider checks survival at impact, independent of updrafts and landing',()=>{
   const m=duel('main-ashfall-cathedral'),s=m.arena.stage;
   const b=place(m,1580,2262);
   m.ticks=360+84-m.introFrames;m.step();assert.equal(b.percent,0);frame(m,false);
   m.step();assert.ok(b.vy<0);assert.equal(b.percent,0);
   m.ticks=360+91-m.introFrames;place(m,1580,2262);m.step();frame(m);
   assert.deepEqual(heard(m),['boom']);
-  assert.equal(b.percent,22*b.profile.taken);assert.ok(b.geyser&&b.stun&&s.flashAlpha>0);
-  assert.ok(s.particles.length>0);tick(m,160);assert.equal(b.geyser,false);
+  assert.equal(b.percent,22*b.profile.taken);assert.ok(b.stun&&s.flashAlpha>0);
+  assert.equal(m.feats[0].totals[31],1);
+  assert.ok(s.particles.length>0);tick(m,160);assert.equal(m.feats[0].totals[31],1);
+  const fatal=duel('main-ashfall-cathedral'),victim=place(fatal,1580,2262);
+  victim.hp=1;fatal.ticks=360+91-fatal.introFrames;fatal.step();
+  assert.ok(victim.percent>=victim.hp);assert.equal(fatal.feats[0].totals[31],undefined);
 });
 test('live wires only hit their lane during the live window, with a separate cooldown per fighter',()=>{
   for(const [key,x,t,dmg] of [['main-signal-spire',3000,150,9],['main-stormglass-refinery',1350,168,8],['variant-eye-of-the-supercell',1350,168,8]]){

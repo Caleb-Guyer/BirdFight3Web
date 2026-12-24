@@ -6,7 +6,7 @@ import {HZ,clamp} from './match.js';
 
 // This revision identifies simulation and input compatibility, independent
 // of the profile and IndexedDB schema. Keep incompatible favorites visible.
-export const revision=11;
+export const revision=12;
 export const playableRevision=n=>Number.isInteger(n)&&n>=6&&n<=revision;
 const maxFrames=20*60*HZ;
 
@@ -74,6 +74,7 @@ export class Playback{
     this.game.legacyCombat=this.tape.revision===6;
     this.game.legacyStocks=this.tape.revision<8;
     this.game.legacyStockState=this.tape.revision<9;
+    this.game.legacyCredit=this.tape.revision<12;
     this.game.projectedHitstop=this.tape.projectedHitstop===true;
     this.size=this.game.birds.length;
     this.frame=0;

@@ -65,8 +65,8 @@ export class FighterView extends Actor{
     this.isGroundPounding=!!b.fastFall;
     this.shieldHealth=b.shield;
     this.shieldHoldVisual=Math.max(0,Math.min(1,this.shieldHoldVisual+(b.guarding?.0085:-.05)*delta));
-    this.tauntTimer=m?.type==='taunt'?m.duration-m.t:0;
-    this.currentTaunt=this.tauntTimer?m.variant:0;
+    this.tauntTimer=m?.type==='taunt'?m.duration-m.t:b.tauntTimer||0;
+    this.currentTaunt=m?.type==='taunt'?m.variant:b.taunt||0;
     this.dodgeDirection=dodge?m.x:0;
     this.dodgeType=dodge?m.kind.toUpperCase():'NONE';
     this.dodgeTotalFrames=dodge?m.duration:0;

@@ -9,6 +9,12 @@ export function validRecords(records){
       fields.every(f=>Number.isSafeInteger(r[f])&&r[f]>=0)&&r.wins<=r.appearances);
 }
 
+// Solo reports a side. An ally can finish a fight after the hero falls.
+export function winningFighter(match,slots=match.birds){
+  if(!match.solo)return slots[match.winner];
+  return slots.find(b=>b.side===match.winner&&b.stocks)||slots.find(b=>b.side===match.winner);
+}
+
 // Called once from the same completed-match transaction as rewards. Desktop
 // counts each participating slot, even CPU and mirror picks, and one winner.
 export function recordFighters(vault,match){
@@ -16,10 +22,7 @@ export function recordFighters(vault,match){
     ['story','adventure','episodes','flock'].includes(match.run?.mode)||
     !Number.isInteger(match.winner)||!match.birds||!match.stats||!Number.isSafeInteger(match.ticks))return false;
   const slots=match.birds.filter(b=>!b.classicTarget&&roster.has(b.key)&&!(match.solo&&b.side&&b.wave>match.wave));
-  // Solo reports the winning side. An ally can finish a fight on behalf of
-  // a fallen hero. Do not give a timed-out bonus round to an absent opponent.
-  const winner=match.solo?slots.find(b=>b.side===match.winner&&b.stocks)||
-    slots.find(b=>b.side===match.winner):match.birds[match.winner];
+  const winner=winningFighter(match,slots);
   for(const bird of slots){
     const row=vault.fighters[bird.key]??=empty(),stats=match.stats[bird.id];
     const add=(k,n)=>row[k]=Math.min(Number.MAX_SAFE_INTEGER,row[k]+Math.max(0,Math.round(n||0)));

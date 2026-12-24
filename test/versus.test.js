@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {birds,stages} from '../src/catalog.js';
 import {Journal} from '../src/progress.js';
-import {buy,packs,available} from '../src/rewards.js';
+import {buy,packs,available,claim} from '../src/rewards.js';
 import {presets,rulesFor,validRules,eligible,fighterSlot,prepareRun,bout,standings,seedOrder,mutators,seriesScore,championName} from '../src/battles.js';
 import {VersusMatch} from '../src/versus-match.js';
 import {world} from '../src/specials/world.js';
@@ -133,7 +133,8 @@ test('a team series resumes with the same map and controller assignments and pay
   const d=disk(),j=new Journal(d),c=config('battle',4,{...presets[1],wins:2});
   c.stage='';c.teams=true;c.slots[2].cpu=9;
   const r=j.createBattle(c,22);
-  const m=win(j,r);j.versus(m);assert.equal(j.data.coins,100);
+  const m=win(j,r);j.versus(m);assert.equal(j.data.coins,0);
+  assert.ok(m.seriesContinues);assert.deepEqual(j.data.vault.fighters,{});
   assert.deepEqual(standings(r).wins.slice(0,2),[1,0]);
   assert.match(seriesScore(r),/1 – 0/);
   const again=new Journal(d),next=again.data.versus.runs.battle;
@@ -141,9 +142,67 @@ test('a team series resumes with the same map and controller assignments and pay
   win(again,next,1);win(again,next);
   assert.equal(standings(next).champion,0);
   assert.equal(new Journal(d).data.versus.runs.battle,undefined);
-  assert.equal(again.data.coins,300);
+  assert.equal(again.data.coins,100);
   const quick=again.createBattle(config());const fight=win(again,quick);again.versus(fight);
-  assert.equal(again.data.coins,360);
+  assert.equal(again.data.coins,160);
+});
+test('Competitive saves every round, but settles only the clincher after a sweep or comeback',()=>{
+  for(const order of [[0,0,0],[0,0,1,1,1]]){
+    const d=disk(),c=config('battle',2,presets[1]);
+    c.stage='main-city';c.slots[1].cpu=7;
+    let j=new Journal(d),r=j.createBattle(c,31);
+    for(const [i,id] of order.entries()){
+      const g=new VersusMatch(r),a=g.birds[id],b=g.birds[1-id];
+      g.hit(a,b,4,1,0,'attack');
+      b.x=10000;b.stocks=1;g.ko(b);g.finish();
+      j.versus(g);j.versus(g);j.flush(g);
+      const more=i<order.length-1;
+      assert.equal(g.seriesContinues,more);
+      j=new Journal(d);assert.equal(j.status,'saved');r=j.data.versus.runs.battle;
+      assert.deepEqual(j.data.vault.counts.slice(0,3),[1,1,1]);
+      if(more){
+        assert.equal(r.history.length,i+1);assert.equal(j.data.coins,0);
+        assert.equal(j.data.vault.counts[12],0);assert.deepEqual(j.data.vault.fighters,{});
+      }else{
+        assert.equal(r,undefined);assert.equal(j.data.coins,id?0:80);
+        assert.equal(j.data.vault.counts[12],id?0:1);
+        const f=j.data.vault.fighters.eagle;
+        assert.deepEqual([f.appearances,f.wins,f.kos],[1,1-id,1-id]);
+        assert.ok(g.caption.endsWith(id?'2 – 3':'3 – 0'));
+      }
+    }
+  }
+});
+test('an existing paid round, earned rewards and owned cards survive resuming a series',()=>{
+  const d=disk(),j=new Journal(d),c=config('battle',2,presets[1]);
+  c.stage='main-city';c.slots[1].cpu=7;
+  const run=j.createBattle(c,31),v=j.data.vault;
+  run.history.push({winner:0,simulated:false,stocks:2,percent:15,kos:3,damage:200});
+  v.counts[12]=1;v.counts[30]=v.counts[33]=1;
+  j.data.coins=8080;j.trade(claim,33);
+  const saved=structuredClone(j.data),again=new Journal(d),r=again.data.versus.runs.battle;
+  assert.deepEqual(again.data,saved);
+  const stale=new VersusMatch(r);stale.winner=0;
+  win(again,r);again.versus(stale);
+  assert.equal(again.data.coins,8080);assert.equal(again.data.vault.counts[12],1);
+  win(again,r);
+  const loaded=new Journal(d);
+  assert.equal(loaded.data.coins,8160);assert.equal(loaded.data.vault.counts[12],2);
+  assert.ok(loaded.data.vault.owned.includes('NOVA_PHOENIX'));
+  assert.equal(loaded.trade(claim,33),null);
+  assert.deepEqual(loaded.trade(claim,30),[{coins:250}]);
+});
+test('a CPU or remote teammate can win coins for a local player without earning personal awards',()=>{
+  for(const online of [false,true]){
+    const j=new Journal(disk()),c=config('battle',4,presets[3]);
+    c.teams=true;c.stage='main-city';c.slots[2].cpu=online?0:8;
+    const g=new VersusMatch(j.createBattle(c,23));
+    g.online=online;g.localSlot=0;g.winner=2;
+    g.birds[0].stocks=0;g.birds[2].percent=135;
+    if(online)j.collect(g,true);else j.versus(g);
+    assert.equal(j.data.coins,80);
+    assert.equal(j.data.vault.counts[12],0);assert.equal(j.data.vault.counts[9],0);
+  }
 });
 test('mirror series and bracket champions identify the winning slot',()=>{
   for(const [mode,n,name] of [['battle',4,'P3 Eagle'],['bracket',8,'#3 Eagle']]){

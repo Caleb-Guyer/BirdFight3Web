@@ -32,7 +32,11 @@ export class TrainingMatch extends VersusMatch{
   }
   get dps(){return this.damage*HZ/Math.max(1,this.session);}
   get behavior(){return behaviors[this.preset];}
-  record(){} // No feats, coins, unlocks or match results during practice.
+  record(b,id,amount){
+    // Desktop excludes dummy KOs, falls and geyser survival from practice.
+    if(b.id||id<=2||id===7||id===31)return;
+    super.record(b,id,amount);
+  }
   finish(){}
   reset(restart=false){
     const {damage,session,preset,slow,frozen,boxes,goals,complete}=this;

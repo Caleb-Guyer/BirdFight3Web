@@ -52,10 +52,14 @@ export function tryRebirth(g,b){
 
 // Resolve the hit before follow-up attacks, healing, phase gates or KO credit.
 // Return the HP lost on the old body even when the new one starts at full HP.
-export function applyDamage(g,b,amount){
+export function applyDamage(g,b,amount,attackerId){
   const before=b.percent,hp=b.hp;
   b.percent+=amount;
-  if(hp&&b.percent>=hp&&tryRebirth(g,b))return Math.max(0,hp-before);
+  const revived=hp&&b.percent>=hp&&tryRebirth(g,b);
+  if(attackerId!=null&&(amount>0||g.legacyCredit)){
+    b.lastHit={id:attackerId,tick:g.ticks,lethal:!!hp&&!revived&&before<hp&&b.percent>=hp};
+  }
+  if(revived)return Math.max(0,hp-before);
   return amount;
 }
 

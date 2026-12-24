@@ -57,9 +57,8 @@ export class StageBird extends Actor{
       this.dropFromVine();
     }
     dealt=shellDamage(g,b,dealt);
-    dealt=applyDamage(g,b,dealt);b.flash=6;
+    dealt=applyDamage(g,b,dealt,owner?.playerIndex);b.flash=6;
     if(boss&&owner)g.route.onClassicStaminaBossDamaged(boss,owner,dealt);
-    if(owner)b.lastHit={id:owner.playerIndex,tick:g.ticks};
     this.game.hits.push({b,dealt});
     return dealt;
   }

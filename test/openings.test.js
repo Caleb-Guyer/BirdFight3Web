@@ -8,7 +8,7 @@ import {VersusMatch} from '../src/versus-match.js';
 import {SoloMatch} from '../src/solo-match.js';
 import {TrainingMatch} from '../src/training.js';
 import {lessons} from '../src/academy.js';
-import {Recording,Playback} from '../src/replay.js';
+import {Recording,Playback,revision} from '../src/replay.js';
 import {stateCheck} from '../src/lockstep.js';
 
 function battle(stage,n=2,teams=false,seed=31){
@@ -134,7 +134,7 @@ test('seeking a new recording reconstructs the same seeded terrain and pre-fight
     const first=stateCheck(g),initial=swings(g);
     while(g.winner===null&&r.frames<800){g.step(LEFT);r.capture(g,[LEFT,0]);}
     assert.equal(g.winner,1);
-    const {tape}=r.finish(g,0);assert.equal(tape.revision,11);
+    const {tape}=r.finish(g,0);assert.equal(tape.revision,revision);
     const p=new Playback(tape);p.seek(p.length);p.seek(1);
     assert.deepEqual(p.game.arena.data.surfaces,g.arena.data.surfaces);
     assert.deepEqual(swings(p.game),initial);assert.equal(stateCheck(p.game),first);

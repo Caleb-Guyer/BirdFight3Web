@@ -49,6 +49,5 @@ export function stockLoss(game,b,attacker){
   const zone=blastZone(arena,b.x,b.y,40*bodyScale(b));
   const where=zone==='LEFT'?'off the left side':zone==='RIGHT'?'off the right side':zone==='TOP'?'off the top':
     arena.data.base==='dock'?'in the harbor':arena.island?'into the lower blast zone':'off the bottom';
-  const credited=attacker&&attacker!==b&&game.ticks-b.lastHit.tick<=480;
-  game.addToKillFeed((credited?game.feedName(attacker)+" KO'd "+name:name+' blasted out')+' '+where+'! '+stock);
+  game.addToKillFeed((attacker?game.feedName(attacker)+" KO'd "+name:name+' blasted out')+' '+where+'! '+stock);
 }

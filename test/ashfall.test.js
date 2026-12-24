@@ -82,7 +82,8 @@ test('Thermals lift, geysers hit on the staggered impact tick, and unowned crows
   assert.equal(p.vy,-28);assert.equal(p.percent,0);
   const h=match(2),hero=h.birds[0];
   hero.x=1420;h.ticks=32;h.step(0);
-  assert.equal(h.arena.stage.simTick,212);assert.ok(hero.geyser&&hero.stun&&hero.vy<=-22);
+  assert.equal(h.arena.stage.simTick,212);assert.ok(hero.stun&&hero.vy<=-22);
+  assert.equal(h.feats[0].totals[31],1);
   near(hero.percent,22*profiles.phoenix.taken);
   const c=match(1),w=world(c);
   assert.deepEqual(w.crowMinions.map(b=>[b.x,b.y]),[[1180,520],[2060,420],[3940,420],[4820,520]]);

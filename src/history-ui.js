@@ -138,10 +138,10 @@ export function setupHistory(hooks){
       if(!result)return;
       if(result.tape){
         $('watch').dataset.id=result.row.id;$('watch').hidden=false;
-      }else if(!game.solo)error('Match recorded in history. Replay exceeded 20 minutes.');
-      if(profiles.managed)try{profiles.recordMatch(result.row);}
+      }else if(!game.solo)error('Replay exceeded 20 minutes.');
+      if(!game.seriesContinues&&profiles.managed)try{profiles.recordMatch(result.row);}
       catch{error('Could not update match history. Check storage and reload.');}
-      library.save(result,!profiles.managed).then(saved=>{if(!saved)error('Library changes are saved only in this tab.');});
+      library.save(result,!game.seriesContinues&&!profiles.managed).then(saved=>{if(!saved)error('Library changes are saved only in this tab.');});
     }
   };
 }

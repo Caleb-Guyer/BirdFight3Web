@@ -168,7 +168,11 @@ export function recordBout(data,run,match,developerPick){
   const survivor=match?.birds[winner];
   run.history.push({winner:b.ids[winner],simulated,...(developer?{developer:true}:{}),stocks:survivor?.stocks||1,percent:survivor?.percent||0,
     kos:match?.stats.reduce((s,p)=>s+p.kos,0)||0,damage:match?.stats.reduce((s,p)=>s+p.damage,0)||0});
-  const {champion}=standings(run);
+  const board=standings(run),{champion}=board;
+  if(match&&run.mode==='battle'&&run.rules.wins>1){
+    match.seriesContinues=champion===null;
+    match.caption=seriesScore(run,board);
+  }
   if(champion!==null){
     if(checkpointed(run))delete data.versus.runs[run.mode];
     if(run.mode==='squad'&&!run.slots[champion*run.slots.length/2].cpu)data.coins+=100+run.slots.length*15;

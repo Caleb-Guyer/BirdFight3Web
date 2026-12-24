@@ -4,7 +4,7 @@ import {byKey} from './rewards.js';
 import {Lockstep,stateCheck,checkEvery} from './lockstep.js';
 
 // Bump whenever the wire format, tuning or simulation changes.
-export const protocol='BF3W-13';
+export const protocol='BF3W-14';
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const makeCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>alphabet[n%32]).join('');
 export const displayCode=code=>code.slice(0,5)+'-'+code.slice(5);

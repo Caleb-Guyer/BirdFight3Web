@@ -87,10 +87,11 @@ export class Match {
     this.freeze=0;
     this.winner=null;
     this.overtime=false;
-    this.feats=[0,1].map(()=>({totals:{},saved:{},eliminated:new Set()}));
+    this.feats=this.birds.map(()=>({totals:{},saved:{}}));
   }
+  get playerCount(){return this.birds.length;}
   record(b,id,amount=1){
-    if(b.id!==0&&(this.solo||this.mode!=='local'||b.id!==1))return;
+    if(b.cpu||b.id!==0&&(this.solo||this.mode!=='local'||b.id!==1))return;
     const totals=this.feats[b.id].totals;
     totals[id]=(totals[id]||0)+amount;
   }
@@ -126,6 +127,26 @@ export class Match {
     const action=taunts[(b.taunt||1)-1].toUpperCase();
     this.addToKillFeed(this.feedName(b)+' '+action+' EVERYONE!');
     this.emit('call',b,action);
+  }
+  handleTaunts(b,mask,pressed){
+    const cpu=b.cpu||b.id!==0&&(this.solo||this.mode!=='local');
+    // The desktop fighter clock and the human input handler both tick
+    // the cooldown. A taunt is a pose, independent of attack recovery.
+    if(b.tauntTimer>0)b.tauntTimer--;
+    if(b.tauntCooldown>0)b.tauntCooldown=Math.max(0,b.tauntCooldown-(cpu?1:2));
+    if(b.tauntCooldown)return;
+    if((this.legacyCredit?pressed:mask)&CYCLE){
+      b.taunt=((b.taunt||0)%3)+1;
+      if(!this.legacyCredit)b.tauntCooldown=30;
+      this.emit('call',b,taunts[b.taunt-1].toUpperCase());
+    }else if(!this.legacyCredit&&(mask&TAUNT)&&(b.taunt||cpu)){
+      b.taunt||=1;
+      b.tauntTimer=cpu?50:60;
+      b.tauntCooldown=cpu?300:120;
+      if(!cpu)this.record(b,8);
+      this.emit('swing',b);
+      this.tauntMessage(b);
+    }
   }
   cpu(b,o) {return cpuInput(this,b,o);}
   step(p1=0,p2=0) {
@@ -188,10 +209,7 @@ export class Match {
       b.cooldown[k]=Math.max(0,b.cooldown[k]-p.rate/(rapid?2:1));
     }
     if(!b.bufferTime) b.buffer=0;
-    if(pressed&CYCLE){
-      b.taunt=((b.taunt||0)%3)+1;
-      this.emit('call',b,taunts[b.taunt-1].toUpperCase());
-    }
+    this.handleTaunts(b,mask,pressed);
     if(pressed&actions){b.buffer=pressed&actions;b.bufferTime=8;b.bufferMask=mask;}
     if(b.vine)return;
     if(b.buffs?.Vine&&!b.floor&&!b.stun&&!b.held&&!b.move&&(pressed&SPECIAL)
@@ -211,7 +229,7 @@ export class Match {
     if(b.lag){b.vx*=b.floor?.76:.88;return;}
     if(!inWater(this,b)&&defenseInput(this,b,mask,pressed,dir))return;
     dashTap(this,b,dir,pressed);
-    if((pressed&TAUNT)&&b.floor&&!b.jump&&!b.guarding){
+    if(this.legacyCredit&&(pressed&TAUNT)&&b.floor&&!b.jump&&!b.guarding){
       b.vx=0;start(b,'taunt',44,{variant:b.taunt||1});this.record(b,8);this.emit('swing',b);
       this.tauntMessage(b);
       return;
@@ -301,7 +319,6 @@ export class Match {
         b.y=p.y; b.vy=0; b.floor=p;
         resetAir(b);
         if(!wasOn) {
-          if(b.geyser){if(!this.arena.outside(b)&&(!b.hp||b.percent<b.hp))this.record(b,31);b.geyser=false;}
           landing(this,b,impact);
           if(from<p.y-4) this.emit('land',b);
           if(b.stun) b.vx*=.78;
@@ -348,10 +365,9 @@ export class Match {
     const adjusted=modifyDamage(this,b,o,amount,source);
     if(adjusted<=0)return;
     const hit=shellDamage(this,o,source?.native?adjusted:Math.max(1,Math.round(adjusted)));
-    o.lastHit={id:b.id,tick:this.ticks};
     o.flash=6;
     const speed=type==='pummel'||source?.native?0:launch(this,b,o,hit,force,angle,type,source,dir);
-    const before=o.percent,dealt=applyDamage(this,o,hit);
+    const before=o.percent,dealt=applyDamage(this,o,hit,b.id);
     if(this.stats)this.stats[b.id].damage+=Math.round(this.legacyCombat?o.percent-before:dealt);
     if(!source?.summon){
       meter(b,dealt*(source?.native ? .35 : .83));
@@ -424,19 +440,25 @@ export class Match {
     this.sounds.playZombieFallSfx();
     if(zone)this.sounds.impact(b.vx,b.vy,42+Math.hypot(b.vx,b.vy)*.45,true);
     interrupt(this,b);
-    if(b.y+this.arena.origin>3300)this.record(b,7);
-    const by=b.lastHit&&this.birds[b.lastHit.id];
-    if(by&&by.side!==b.side&&this.ticks-b.lastHit.tick<=480&&(by.id===0||this.mode==='local')){
+    if(zone==='BOTTOM'||zone==='HARBOR'&&!healthArena(this,b))this.record(b,7);
+    // Resolve the attacker once for the score, feed and achievements.
+    const hit=b.lastHit,age=hit&&this.ticks-hit.tick;
+    // A blast line uses the recent Smash hit. Depleting HP requires the
+    // actual finishing blow, so an environmental penalty has no attacker.
+    const depleted=b.hp&&b.percent>=b.hp;
+    const credit=this.legacyCredit?age<=480:depleted?hit?.lethal:age<240;
+    const by=credit&&hit&&hit.id!==b.id&&!(this.training&&b.id)?this.birds[hit.id]:null;
+    if(this.stats){
+      this.stats[b.id].falls++;
+      if(by&&(!this.legacyCredit||by.side!==b.side))this.stats[by.id].kos++;
+    }
+    if(by){
       this.record(by,0);this.record(by,1);
-      if(b.stocks===1){
-        const set=this.feats[by.id].eliminated;
-        set.add(b.id);
-        if(this.birds.every(o=>o.side===by.side||set.has(o.id)))this.record(by,2);
-      }
+      if(this.feats[by.id]?.totals[1]>=Math.max(1,this.playerCount-1))this.record(by,2);
     }
     stockLoss(this,b,by);
     b.projectedKo=null;
-    b.lastHit=null;b.geyser=false;
+    b.lastHit=null;
     ringOut(this,b);
     this.emit('ko',b);
     if(this.forts[b.id]) this.breakFort(b.id);

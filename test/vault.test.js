@@ -2,9 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Journal,missions,SAVE_KEY} from '../src/progress.js';
-import {Match,TAUNT,RIGHT,DOWN,SPECIAL} from '../src/match.js';
+import {Match,CYCLE,TAUNT,RIGHT,DOWN,SPECIAL} from '../src/match.js';
 import {SoloMatch} from '../src/solo-match.js';
 import {VersusMatch} from '../src/versus-match.js';
+import {TrainingMatch} from '../src/training.js';
 import {fighterSlot,presets} from '../src/battles.js';
 import {skins,awards,byKey,art,buy,claim,equip,packs,available,unclaimed,look,howToGet} from '../src/rewards.js';
 import {birds} from '../src/catalog.js';
@@ -134,14 +135,38 @@ test('wins, ring-outs, same-match stats and cumulative counters are counted exac
   m.winner=0;j.versus(m);j.versus(m);assert.equal(j.data.coins,60);
   const v=j.data.vault;
   assert.deepEqual(v.counts.slice(0,4),[1,3,1,3]);assert.equal(v.counts[7],3);
-  const t=new Match('local');advance(t,200,i=>i%50===0?TAUNT:0);
+  const t=new Match('local');advance(t,650,i=>i%65===0?TAUNT:0);
+  j.flush(t);assert.equal(v.counts[8],0);
+  t.step(CYCLE);advance(t,240,()=>TAUNT);
   j.flush(t);j.flush(t);assert.equal(v.counts[8],4);
-  advance(t,350,i=>i%50===0?TAUNT:0);j.flush(t);
+  advance(t,360,()=>TAUNT);j.flush(t);
   const loaded=new Journal(d);
   assert.equal(loaded.data.vault.counts[8],10);
   assert.deepEqual(loaded.trade(claim,8),[{skin:'FREEMAN_PIGEON'}]);
   const cpu=new Match('hard');cpu.winner=1;cpu.record(cpu.birds[1],18,15);loaded.versus(cpu);
   assert.equal(loaded.data.coins,60);assert.equal(loaded.data.vault.counts[18],0);
+});
+test('Training and Flock Run retain eligible human actions without granting match payouts or dummy KOs',()=>{
+  const d=disk(),j=new Journal(d),g=new TrainingMatch();
+  g.step(CYCLE);
+  const times=[];
+  for(let i=2;i<=540;i++){
+    const before=g.feats[0].totals[8];g.step(TAUNT);
+    if(g.feats[0].totals[8]!==before)times.push(i);
+  }
+  assert.deepEqual(times,[16,76,136,196,256,316,376,436,496]);
+  const [p,dummy]=g.birds;
+  g.hit(p,dummy,8,2,0,'attack');dummy.x=10000;g.ko(dummy);
+  g.record(p,7);g.record(p,31);g.record(dummy,8);j.flush(g);j.flush(g);
+  const v=j.data.vault;
+  assert.equal(v.counts[8],9);assert.equal(g.stats[0].kos,0);
+  for(const id of [0,1,2,7,31])assert.equal(v.counts[id],0);
+  j.startFlock('pigeon',31);j.pickFlock('safe');
+  const r=j.data.flock.run,f=new SoloMatch(r);
+  f.step(CYCLE);advance(f,15,()=>TAUNT);f.finish(true,'Clear');j.resolve(r,f);
+  const saved=new Journal(d);
+  assert.equal(saved.data.vault.counts[8],10);
+  assert.equal(saved.data.coins,0);assert.deepEqual(saved.data.vault.fighters,{});
 });
 test('stage pickups, character-specific effects and duplicate reward conversion',()=>{
   const j=new Journal(disk());
@@ -158,7 +183,11 @@ test('stage pickups, character-specific effects and duplicate reward conversion'
   const g=new Match('local',3,['mockingbird','opiumbird']);
   g.birds[0].percent=40;
   advance(g,210,t=>t===0?DOWN|SPECIAL:0,t=>t===0?SPECIAL:0);
-  j.flush(g);assert.ok(j.data.vault.counts[4]>0);assert.ok(j.data.vault.counts[5]>0);
+  j.flush(g);assert.ok(j.data.vault.counts[4]>0);assert.equal(j.data.vault.counts[5],0);
+  const h=new SoloMatch({mode:'trial',hero:'mockingbird',index:0,level:'normal',part:'fight'});
+  h.cpu=()=>0;h.birds[0].percent=40;
+  advance(h,210,t=>t===0?DOWN|SPECIAL:0);
+  j.flush(h);assert.ok(j.data.vault.counts[5]>0);
   j.data.vault.counts[15]=5;
   assert.deepEqual(j.trade(claim,15),[{coins:320}]);
 });
