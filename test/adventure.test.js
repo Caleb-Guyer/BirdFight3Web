@@ -7,6 +7,7 @@ import {SoloMatch,fightPlan} from '../src/solo-match.js';
 import {awards,claim,byKey,imageFor,howToGet} from '../src/rewards.js';
 import {ATTACK,profiles} from '../src/match.js';
 import {world} from '../src/specials/world.js';
+import {collectSupplies} from '../src/supplies.js';
 import {objectiveStatus} from '../src/adventure/objectives.js';
 import {birds,stages} from '../src/catalog.js';
 
@@ -255,7 +256,7 @@ test('both sides collect authored items and Overcharge resets the special withou
     Object.assign(b,{x:item.x,y:item.y+42,floor:null});
   };
   p.percent=77;place(p,'Health');place(boss,'Overcharge');actor.specialCooldown=480;
-  g.adventure.before();
+  collectSupplies(g);
   assert.equal(p.percent,37);assert.equal(boss.buffs.Overcharge,300);
   assert.equal(actor.specialCooldown,0);assert.equal(boss.ult,0);assert.equal(g.items.length,2);
   g.step();assert.equal(world(g).players[boss.id],actor);

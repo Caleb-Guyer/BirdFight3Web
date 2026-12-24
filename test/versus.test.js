@@ -5,6 +5,7 @@ import {Journal} from '../src/progress.js';
 import {buy,packs,available} from '../src/rewards.js';
 import {presets,rulesFor,validRules,eligible,fighterSlot,prepareRun,bout,standings,seedOrder,mutators,seriesScore,championName} from '../src/battles.js';
 import {VersusMatch} from '../src/versus-match.js';
+import {world} from '../src/specials/world.js';
 import {HZ,LEFT,RIGHT,UP,SPECIAL,meter} from '../src/match.js';
 
 const disk=()=>({raw:null,getItem(){return this.raw;},setItem(k,v){this.raw=v;}});
@@ -110,10 +111,13 @@ test('items, stage hazards and all five mutators operate independently',()=>{
     const m=play(c,seed),b=m.birds[0];seen.add(m.mutator);
     assert.ok(m.arena.fields.length);
     m.ticks=361-m.introFrames;m.tickExtras();
-    assert.equal(m.crows.length>0,m.mutator==='Crow Surge');
+    assert.equal(world(m).crowMinions.length>0,m.mutator==='Crow Surge');
     if(m.mutator==='Titan Rumble')assert.ok(b.size>1);
     if(m.mutator==='Turbo Brawl')assert.ok(b.profile.speed>quiet.birds[0].profile.speed);
-    if(m.mutator==='Overcharge Brawl')assert.ok(b.profile.rate>quiet.birds[0].profile.rate);
+    if(m.mutator==='Overcharge Brawl'){
+      assert.ok(b.buffs.Overcharge>300);
+      assert.equal(b.profile.rate,quiet.birds[0].profile.rate);
+    }
     if(m.mutator==='Rage Frenzy')assert.ok(b.profile.dealt>quiet.birds[0].profile.dealt);
   }
   assert.deepEqual(seen,new Set(mutators));
@@ -122,7 +126,7 @@ test('items, stage hazards and all five mutators operate independently',()=>{
   const [a,b]=m.birds;
   a.percent=72;m.take(a,'Health');assert.equal(a.percent,32);
   m.take(a,'Shrink');assert.ok(b.size<1);
-  m.take(a,'Thermal');assert.ok(a.vy<0);
+  const vy=a.vy;m.take(a,'Thermal');assert.equal(a.vy,vy);assert.equal(a.buffs.Thermal,600);
   for(const kind of ['Vine','Neon','Rage','Speed','Titan','Overcharge']){m.take(a,kind);assert.ok(a.buffs[kind]);}
 });
 test('a team series resumes with the same map and controller assignments and pays once',()=>{

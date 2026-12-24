@@ -64,7 +64,7 @@ test('reborn Phoenix keeps its base tuning after buffs, actor refresh and a late
   const speed=profiles.phoenix.speed*1.35;
   assert.equal(p.size,.75);near(p.profile.speed,speed);
   p.buffs.Titan=p.buffs.Speed=1;tickBuffs(g);near(p.profile.speed,speed);near(p.size,.75);
-  p.percent=16;takeItem(g,p,'Health');assert.equal(hp(p),20);
+  p.percent=16;takeItem(g,p,'Health');assert.equal(hp(p),4); // Stamina keeps its own HP counter.
   Object.assign(p,{floor:null,y:-200,vy:-16,last:UP});
   integrate(g,p);near(p.vy,-11.5);
   hit(g,p,o,100);g.freeze=0;g.step();

@@ -86,6 +86,7 @@ export function effects(g){
       a.handleOpiumBirdEffects(1);
       updateState(a);
     }
+    if(g.legacyItems)w.updateCrows();
     w.update();
   });
   // Scripted campaign attacks are separate from bird-owned minions.

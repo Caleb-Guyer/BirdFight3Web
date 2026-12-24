@@ -23,7 +23,8 @@ export function stateCheck(game){
       m&&[m.type,m.t,m.kind,m.variant,m.way,m.charge,m.targets,m.lock,m.hit,use(m.use)]];
   };
   const obj=o=>[o.id,o.kind,Math.round(o.x*100),Math.round(o.y*100),o.life,use(o.use)];
-  return JSON.stringify([game.seed,game.ticks,game.time,game.overtime,game.freeze,game.winner,game.birds.map(actor),
+  const rng=game.simRandom;
+  return JSON.stringify([game.seed,...(rng?[rng.hi,rng.lo]:[]),game.ticks,game.time,game.overtime,game.freeze,game.winner,game.birds.map(actor),
     specialCheck(game),game.arena.stage.check(),game.stats,game.shots.map(obj),game.objects.filter(p=>!p.desktop).map(obj),game.items.map(obj),game.crows.map(obj)]);
 }
 

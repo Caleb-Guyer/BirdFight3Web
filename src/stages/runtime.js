@@ -152,7 +152,7 @@ export class ArenaStage extends Stage{
     if(g.escape)return;
     if(g!==this.match){
       this.match=g;this.configure(g);
-      // Daily and Flock Run use the encounter's simulation stream for wind and vines.
+      // Wind and vines share the encounter's simulation stream.
       this.rng=g.simRandom??new JavaRandom(g.seed);
     }
     this.simTick=g.simTick;
@@ -168,7 +168,6 @@ export class ArenaStage extends Stage{
       this.isAI[b.id]=!b.classicScripted&&!!this.fx.getCpuLevel(b.id);
       if(b.wind)b.wind--;
       if(b.haste)b.haste--;
-      if(!g.rules&&!g.classic&&!g.journey&&!g.rush&&!g.standardItems&&b.buffs?.Vine)b.buffs.Vine--;
       if(b.shock)b.shock--;
       if(b.nectarSpeed&&!--b.nectarSpeed)b.nectarBoost=1;
       if(b.nectarHover)b.nectarHover--;
@@ -228,7 +227,7 @@ export class ArenaStage extends Stage{
     if(this.piranhaHazards.length>10)this.piranhaHazards.splice(0,this.piranhaHazards.length-10);
   }
   campaign(g){
-    this.classicModeActive=g.rush||g.standardItems||g.run?.mode==='classic';
+    this.classicModeActive=g.teamEncounter||g.run?.mode==='classic';
     this.ashfallTrialModeActive=!!g.trial;
     this.bossRushModeActive=g.rush||g.flockRun;this.classicSelectedBird=token(g.keys[0]);
     this.classicEncounter??={style:token(g.e.style||'')};

@@ -172,15 +172,6 @@ const tint=b=>colors[b.key]||(b.ice?'#82ebff':gold);
 function segment(c,color,x,y,X,Y,width=4){
   c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.lineWidth=width;c.strokeStyle=color;c.stroke();
 }
-function stagePickup(c,a,t){
-  if(a.boost&&!a.boost.cool){
-    const {x,y,id,name}=a.boost,color=id===11?'#ff87ee':id===13?'#69d6ff':'#77f28a';
-    circle(c,ink,x,y,39);ring(c,x,y,34+Math.sin(t*4)*3,5,color);
-    label(c,id===11?'»':id===13?'↑':'V',x,y,43,color,'center','Barlow',0);
-    c.fillStyle=ink;c.fillRect(x-55,y-79,110,30);
-    label(c,name,x,y-64,21,color,'center','Barlow',0);
-  }
-}
 function drawEffect(c,e,t,color){
   const {x,y,kind}=e;
   const r=e.r||24;
@@ -214,7 +205,7 @@ function drawEffect(c,e,t,color){
 }
 function powers(c,game,t){
   for(const crow of game.crows||[])drawEffect(c,{...crow,kind:'crow'},t,ink);
-  if(game.standardItems)drawPickups(c,game.items,t);
+  if(!game.legacyItems)drawPickups(c,game.items||[],t);
   else for(const item of game.items||[]){
     const hue={Health:'#ff674a',Speed:'#37e8ff',Rage:'#ff8122',Shrink:'#d972ff',Titan:gold,
       Neon:'#ff81d4',Overcharge:'#3ecaff',Thermal:'#ffab35',Vine:'#68f99b'}[item.kind];
@@ -493,7 +484,6 @@ export class Renderer {
     const viewport={left:cam.x-w*.5/cam.scale,top:cam.y-centerY/cam.scale,width:w,height:h,scale:cam.scale};
     if(!game.escape){
       a.stage.draw(c,game,viewport,display.ambient&&!this.quiet,display.particles&&!this.quiet);
-      stagePickup(c,a,t);
     }
     if(game.solo)soloWorld(c,game,images.island,cam);
     powers(c,game,t);

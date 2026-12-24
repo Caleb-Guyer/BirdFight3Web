@@ -1,28 +1,16 @@
 // Desktop team encounters share formations, pickups and attacks by the flock.
-import {overlaps} from './hitboxes.js';
+import {renewMutator} from './supplies.js';
 import {world} from './specials/world.js';
 import {CrowMinion,ChickMinion,RoosterSpecials} from './specials/desktop.js';
 import {Particle} from './art/cues.js';
 import {Color} from './art/canvas.js';
-import {applyBuffs,commonItems,takeItem,tickBuffs} from './powerups.js';
+import {applyBuffs} from './powerups.js';
 import {ruleLabel} from './daily.js';
 import {prepareTwist} from './daily-match.js';
-import {deckBounds,formation} from './formation.js';
+import {formation} from './formation.js';
 
 export const alive=b=>b.stocks&&!b.respawn&&b.percent<b.hp;
 const {cos,sin,PI,max}=Math;
-// MatchController renews these effects every frame, even while a stronger
-// pickup is active. Only the initial Overcharge resets the special cooldown.
-function renewMutator(g,t){
-  const duration=120*60*2;
-  const rapid=g.mutator==='Overcharge Brawl';
-  if(rapid)t.Overcharge=max(t.Overcharge||0,duration);
-  if(rapid||g.mutator==='Rage Frenzy'){
-    t.power=Math.max(t.Rage?t.power:1,rapid?1.35:1.6);
-    t.Rage=max(t.Rage||0,duration);
-  }
-  if(g.mutator==='Titan Rumble')t.Titan=max(t.Titan||0,duration);
-}
 
 export function prepareEncounter(g,extra){
   g.mutator=ruleLabel(g.e.mutator);
@@ -39,78 +27,11 @@ export function prepareEncounter(g,extra){
     applyBuffs(g,b);
   }
   formation(g);
-  if(g.standardItems){
-    // MatchController counts through the intro. The first playable frame is
-    // tick 180, with a full fight timer and both teams facing right.
-    const a=g.arena;
-    a.stage.simTick=a.stage.tickOffset;
-    a.boost=null;
-  }
+  // The intro counts toward both drop and wave timing.
+  g.arena.stage.simTick=g.arena.stage.tickOffset;
   prepareTwist(g,extra);
-  if(g.daily&&g.e.twist==='crow-carnival')swarm(g,6,700,4600,240,520);
+  if(g.e.twist==='crow-carnival')swarm(g,6,700,4600,240,520);
   g.arena.stage.syncNodes();
-}
-
-export function collectSupplies(g){
-  if(g.rush||g.standardItems)for(const b of g.birds)renewMutator(g,b.buffs);
-  tickBuffs(g);
-  g.items=g.items.filter(item=>{
-    const box={x:item.x,y:item.y,w:40,h:40};
-    const bird=g.birds.find(b=>b.stocks&&!b.respawn&&overlaps(box,b));
-    if(!bird)return true;
-    takeItem(g,bird,item.kind,item);
-    return false;
-  });
-}
-
-function dropPoint(g){
-  const a=g.arena,bounded=a.island||a.key==='main-dock';
-  const {left,right}=g.daily?deckBounds(a):a.main;
-  const margin=Math.min(140,Math.max(80,(right-left)*.08));
-  const lo=bounded?left+margin:-2800,hi=bounded?right-margin:2800;
-  if(g.random()<.72){
-    const tops=a.floors.filter(p=>(!bounded||p.right>=lo&&p.left<=hi)&&p.right-p.left>=140&&
-      p.y+a.origin<=2370&&p.y+a.origin>120);
-    if(tops.length){
-      const p=tops[g.randomIndex(tops.length)];
-      const x=p.left+40+g.random()*(p.right-p.left-80);
-      return {x:bounded?Math.max(lo,Math.min(hi,x)):x,y:Math.max(120-a.origin,p.y-45)};
-    }
-  }
-  return {x:lo+g.random()*(hi-lo),y:260+g.random()*1880-a.origin};
-}
-
-function dropKind(g){
-  const map=g.arena.data.base;
-  if(map==='skycliffs'&&g.random()<.35)return 'Thermal';
-  if(map==='city'&&g.random()<.4)return 'Neon';
-  if(map==='vibrant-jungle'&&g.random()<.4)return 'Vine';
-  return commonItems[g.randomIndex(commonItems.length)];
-}
-
-export function crowSurge(g){
-  const w=world(g);
-  w.run(()=>{
-    const pairs=2+g.randomIndex(2);
-    for(let i=0;i<pairs;i++){
-      const y=220+g.random()*2100;
-      for(const side of [-1,1]){
-        const crow=new CrowMinion(side<0?-120:6120,y,null);
-        crow.vx=-side*(4.5+g.random()*2);crow.vy=(g.random()-.5)*3.5;
-        w.crowMinions.push(crow);
-      }
-    }
-  });
-  g.addToKillFeed('MUTATOR: Crow surge wave!');
-  g.arena.stage.shakeIntensity=Math.max(g.arena.stage.shakeIntensity,12);
-}
-
-export function tickItems(g){
-  if(g.daily&&g.mutator==='Crow Surge'&&g.arena.stage.simTick%361===0)crowSurge(g);
-  collectSupplies(g);
-  if(g.arena.stage.simTick%480===0&&g.random()<.8){
-    g.items.push({...dropPoint(g),kind:dropKind(g)});
-  }
 }
 
 export function swarm(g,n,x,w,y,h,target=null,spacing=0){

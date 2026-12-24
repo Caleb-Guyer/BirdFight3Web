@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Journal,missions,levels} from '../src/progress.js';
 import {SoloMatch} from '../src/solo-match.js';
 import {world} from '../src/specials/world.js';
+import {tickBuffs} from '../src/powerups.js';
 import {wardrobe,missionSkin} from '../src/story/wardrobe.js';
 import {storyArchive} from '../src/featherpedia.js';
 import {shellDamage} from '../src/null-rock.js';
@@ -121,7 +122,7 @@ test('command bridge crosswinds and Eagle rage latch at 75, 50 and 25 percent',(
     b.percent=b.hp*(i+1)/4;g.campaign.before();g.campaign.tick();
     assert.equal(g.count,i+1);assert.equal(g.arena.vents.length,i?3:2);
     assert.equal(b.buffs.Overcharge,charge);assert.equal(b.buffs.Rage,[0,160,300][i]);
-    g.campaign.before();assert.equal(b.buffs.Overcharge,charge-1);
+    tickBuffs(g);g.campaign.before();assert.equal(b.buffs.Overcharge,charge-1);
   }
 });
 

@@ -109,7 +109,8 @@ test('desktop round seeds drive independent arena and combat streams, including 
   const r=createDaily(newVault(),'pigeon',date),m=opening(r),a=m.arena;
   assert.equal(roundSeed(r),580129086566022729n);
   assert.equal(m.random(),.7283712635305278);
-  assert.deepEqual([m.introFrames,a.stage.simTick,m.time,a.boost],[179,179,5280,null]);
+  assert.deepEqual([m.introFrames,a.stage.simTick,m.time],[179,179,5280]);
+  assert.ok(!a.boost);
   assert.deepEqual(m.birds.map(b=>[b.x+3000,b.y+a.origin,b.facing,b.hp,b.size]),
     [[2174.4,2400,1,112,1.35],[3825.6,2400,1,132,1.35]]);
   near(m.birds[0].profile.dealt/profiles.pigeon.dealt,1.47);
@@ -168,8 +169,8 @@ test('Crow Carnival attackers can hit a bird and Crow Surge sends pairs on tick 
   retry.ticks=180;retry.step();assert.equal(crows.length,6);
   retry.step();assert.equal(retry.arena.stage.simTick,361);
   assert.equal(retry.shocks.length,0);
-  assert.deepEqual(crows.slice(6).map(c=>c.x),[-120,6120,-120,6120,-120,6120]);
-  assert.ok(crows.slice(6).every(c=>!c.owner&&Math.abs(c.vx)>=4.5&&Math.abs(c.vx)<6.5));
+  assert.deepEqual(crows.slice(6).map(c=>c.prevX),[-120,6120,-120,6120,-120,6120]);
+  assert.ok(crows.slice(6).every(c=>!c.owner&&c.age===1&&c.target&&Math.sign(c.vx)===-Math.sign(c.prevX)));
 });
 
 test('Overcharge shortens normals, resets specials once, and regular supplies are contested',()=>{
@@ -177,7 +178,7 @@ test('Overcharge shortens normals, resets specials once, and regular supplies ar
   p.specialCooldown=80;m.ticks=300;m.random=()=>0;m.randomIndex=()=>0;
   m.step();assert.equal(m.arena.stage.simTick,480);assert.equal(p.specialCooldown,79);
   assert.deepEqual(pickups(m).at(-1),[300,415,'Vine']);
-  assert.equal(b.buffs.power,1.35);assert.equal(b.buffs.Overcharge,14399);
+  assert.equal(b.buffs.power,1.35);assert.equal(b.buffs.Overcharge,14400);
   m.items=[{kind:'Overcharge',x:b.x,y:b.y-40}];m.step();assert.equal(p.specialCooldown,0);
   normal(m,b,'SIDE_TILT');assert.equal(b.cooldown.attack,12);
   const ordinary=opening(createDaily(newVault(),'pigeon',date)),o=ordinary.foes[0];

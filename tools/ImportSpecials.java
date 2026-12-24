@@ -103,8 +103,8 @@ public class ImportSpecials {
                     slice(dir,"Bird",16385,16423)+slice(dir,"Bird",16426,16480)+slice(dir,"Bird",16528,16586)+
                     "}\nvoid resetFlight(boolean inDockWater){\n"+slice(dir,"Bird",15570,15635)+"}\n}"));
             }
-            parts.add(unit("Summons","class Summons { void update(){\n"+
-                slice(dir,"BirdGame3",13152,13273)+slice(dir,"BirdGame3",13440,13619)+"}\n"+
+            parts.add(unit("Summons","class Summons { void updateCrows(){\n"+
+                slice(dir,"BirdGame3",13152,13273)+"}\nvoid update(){\n"+slice(dir,"BirdGame3",13440,13619)+"}\n"+
                 slice(dir,"BirdGame3",11278,11307)+slice(dir,"BirdGame3",12818,12884)+slice(dir,"BirdGame3",13669,13862)+slice(dir,"BirdGame3",24403,24549)+"}"));
             JavacTask task=(JavacTask)compiler.getTask(null,fm,null,List.of("-proc:none"),null,parts);
             for(var unit:task.parse())for(var t:unit.getTypeDecls())if(t instanceof ClassTree c)register(c);

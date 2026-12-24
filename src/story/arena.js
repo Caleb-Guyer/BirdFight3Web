@@ -1,5 +1,5 @@
 import {clamp} from '../match.js';
-import {applyBuffs,takeItem,tickBuffs} from '../powerups.js';
+import {applyBuffs} from '../powerups.js';
 import {world} from '../specials/world.js';
 import {clips} from '../audio/desktop.js';
 
@@ -41,12 +41,6 @@ export function prepareArena(g){
   assist(g);
 }
 export function updateArena(g){
-  tickBuffs(g);
-  g.items=g.items.filter(p=>{
-    const owner=g.birds.find(b=>b.stocks&&!b.respawn&&!b.held&&Math.hypot(b.x-p.x,b.y-42-p.y)<70);
-    if(owner)takeItem(g,owner,p.kind);
-    return !owner;
-  });
   if(g.e.arenaVariant==='crown-duel')commandBridge(g);
 }
 export function impact(g,shake,volume,pitch,spread=.014){

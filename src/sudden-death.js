@@ -49,7 +49,7 @@ export function spawnPoint(a,size){
 }
 function startTiebreaker(g,contenders,spawn){
   const stage=g.arena.stage,w=world(g);
-  g.arena.boost=null;g.smashTie=true;
+  g.smashTie=true;
   g.shots=[];g.objects=[];g.forts.fill(null);g.items=[];g.crows=[];
   w.crowMinions=[];w.chickMinions=[];w.mockingbirdShadowMinions=[];
   stage.piranhaHazards=[];stage.dockShipBomb=null;

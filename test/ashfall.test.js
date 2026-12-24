@@ -7,8 +7,7 @@ import {takeItem,tickBuffs} from '../src/powerups.js';
 import {Journal} from '../src/progress.js';
 import {buy} from '../src/rewards.js';
 import {SoloMatch} from '../src/solo-match.js';
-import {collectSupplies} from '../src/solo-support.js';
-import {tickItems} from '../src/solo-support.js';
+import {collectSupplies,tickItems} from '../src/supplies.js';
 import {world} from '../src/specials/world.js';
 import {drawPickups} from '../src/art/pickups.js';
 import {drive,special,tilt} from './pilot.js';
@@ -180,6 +179,7 @@ test('Ashen Mirror has sustained Rage, independent lethal revivals and no script
 test('Normal drops use the 480-tick chance and island bounds, and a timeout starts the crow swarm',()=>{
   const g=match(0),s=g.arena.stage,rolls=[.8,.79,.1,0,0,.99,.1,.9,.5,0,0];
   g.random=()=>rolls.shift();
+  g.randomIndex=n=>Math.floor(g.random()*n);
   s.simTick=479;tickItems(g);assert.equal(rolls.length,11);
   s.simTick++;tickItems(g);assert.equal(g.items.length,2);
   s.simTick=960;tickItems(g);

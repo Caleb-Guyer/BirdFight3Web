@@ -1,5 +1,3 @@
-import {takeItem,tickBuffs,tickCrows} from './powerups.js';
-
 // Coordinates use the desktop map origin and a ground level of 2400.
 const sideNectar=[[1200,1500,true],[4700,1500,true]];
 const twists={
@@ -39,9 +37,8 @@ export function dailyFighter(g,b,f){
 // Classic twists have their own stage logic instead of a pickup layout.
 export function prepareTwist(m,extra){
   const {arena:a,e}=m;
-  m.crows=[];
   // Daily and Flock Run keep the full spread on the short island.
-  const compact=a.classic&&!m.standardItems,dx=compact?.25:1;
+  const compact=a.classic&&(!m.teamEncounter||m.rush),dx=compact?.25:1;
   const px=x=>(x-3000)*dx,py=y=>compact?(y-2400)*.27:y-a.origin;
   if(m.classic&&e.name==='No Free Lunch'){
     for(const [x,y,kind] of [[1150,1880,'Health'],[2250,1640,'Speed'],[3350,1780,'Health'],[4650,1880,'Speed']])
@@ -53,17 +50,4 @@ export function prepareTwist(m,extra){
     for(const [x,y,speed] of t.nectar||[])a.nectar.push({x:px(x),y:py(y),speed,cool:0});
     for(const [x,y,kind] of t.items)m.items.push({x:px(x),y:py(y),kind});
   }
-  if(!m.daily&&e.twist==='crow-carnival')for(let i=0;i<6;i++){
-    const x=px(700+m.random()*4600);
-    m.crows.push({x,y:-52-m.random()*520,vx:x>0?-4:4,vy:.7,life:620});
-  }
-}
-export function tickTwist(m){
-  tickBuffs(m);
-  m.items=m.items.filter(item=>{
-    const owner=m.birds.find(b=>b.stocks&&!b.respawn&&!b.nest&&!b.held&&Math.hypot(b.x-item.x,b.y-42-item.y)<70);
-    if(owner)takeItem(m,owner,item.kind);
-    return !owner;
-  });
-  tickCrows(m);
 }

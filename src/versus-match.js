@@ -4,6 +4,8 @@ import {decideMatch} from './sudden-death.js';
 import { positionHeld } from './grabs.js';
 import {Match,fighter,clamp,HZ} from './match.js';
 import {applyBuffs,takeItem,tickBuffs,tickCrows,commonItems} from './powerups.js';
+import {renewMutator,tickItems} from './supplies.js';
+import {JavaRandom} from './java-random.js';
 import {tryRebirth} from './health.js';
 import {effects} from './moves.js';
 import {openingSlots} from './formation.js';
@@ -16,23 +18,23 @@ const special={city:'Neon',skycliffs:'Thermal','vibrant-jungle':'Vine'};
 // Local fighters share the web movement, attack and projectile systems.
 // Match rules and between-bout state never alter the campaign profiles.
 export class VersusMatch extends Match{
-  constructor(run,legacyOpening=false){
+  constructor(run,legacyOpening=false,legacyItems=legacyOpening){
     const plan=bout(run,legacyOpening);
     super('local',plan.seed,plan.slots.map(s=>s.key),plan.stage,legacyOpening?'legacy':undefined);
     this.legacyOpening=legacyOpening;
+    this.legacyItems=legacyItems;
+    if(!legacyItems)this.simRandom=new JavaRandom(plan.seed);
     this.run=run;this.boutIndex=plan.index;this.slots=plan.slots;this.rules=run.rules;
     this.teamMode=run.teams;
     const r=this.rules,a=this.arena;
-    this.mutator=r.mutators?mutators[Math.floor(this.random()*mutators.length)]:'';
+    this.mutator=r.mutators?mutators[this.randomIndex(mutators.length)]:'';
     if(this.mutator)this.addToKillFeed('MUTATOR ACTIVE: '+this.mutator);
     this.time=r.seconds*HZ;
     this.forts=this.slots.map(()=>null);
     this.feats=this.slots.map(()=>({totals:{},saved:{},eliminated:new Set()}));
     this.stats=this.slots.map(()=>({damage:0,kos:0,falls:0}));
     this.items=[];this.crows=[];
-    // Replace the introductory web pickups with the selected drop schedule.
-    a.boost=null;
-    if(!r.items)a.nectar=[];
+    if(legacyItems&&!r.items)a.nectar=[];
     a.stage.configure(this);
     if(legacyOpening)this.legacyStarts();
     else a.starts=openingSlots(a,this.slots.map((slot,i)=>run.teams?slot.team:i));
@@ -69,6 +71,7 @@ export class VersusMatch extends Match{
     b.skinKey=s.skin||null;
     if(isRock(b.key,b.skinKey))awaken(b);
     b.tag=s.cpu?'C'+(i+1):'P'+(i+1);b.buffs={};
+    if(!this.legacyItems)renewMutator(this,b.buffs);
     applyBuffs(this,b);
     return b;
   }
@@ -100,6 +103,8 @@ export class VersusMatch extends Match{
   cpu(b){return super.cpu(b,this.target(b,b,true));}
   take(b,kind){takeItem(this,b,kind);}
   tickExtras(){
+    if(!this.legacyItems)return tickItems(this,this.simTick);
+    // Replays through revision 10 used moving, expiring items before input.
     const a=this.arena;
     tickBuffs(this);
     if(this.rules.items&&!this.overtime&&a.key!=='variant-crown-duel'&&this.simTick%(this.rules.interval*HZ)===0&&this.random()<.8){
@@ -156,10 +161,14 @@ export class VersusMatch extends Match{
     if(this.winner!==null)return;
     if(this.freeze>0){this.freeze--;return;}
     this.ticks++;if(!this.overtime)this.time--;
-    this.arena.tick(this);this.tickExtras();effects(this);
+    this.arena.tick(this);
+    if(this.legacyItems)this.tickExtras();
+    else tickBuffs(this);
+    effects(this);
     for(const b of this.birds)this.control(b,masks[b.id]||0);
     const active=this.birds.filter(b=>!b.respawn);
     for(const b of active)if(!b.held)this.motion(b);
+    if(!this.legacyItems)this.tickExtras();
     for(const b of active){
       if(b.held){
         const captor=this.birds[b.lock];

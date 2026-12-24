@@ -1,6 +1,6 @@
 import {ruleLabel} from './daily.js';
 import {blocksEnemyUltimate} from './daily-match.js';
-import {alive,prepareEncounter,collectSupplies,flockHit,boost,rally,spawnSupport,swarm,crowSurge} from './solo-support.js';
+import {alive,prepareEncounter,flockHit,boost,rally,spawnSupport,swarm} from './solo-support.js';
 
 // The roster in episodes.js holds the raw ClassicFighter values. The desktop
 // applies boss easing only to named bosses, then scales each role separately.
@@ -162,9 +162,6 @@ export class BossRushBattle{
     const status=g.birds[0].stocks?this.current.name:'Allies fighting';
     return [round+'  •  '+status+'  •  '+Math.ceil(100*this.ratio)+'% HP',rushRules(g.e)];
   }
-  before(){
-    collectSupplies(this.game);
-  }
   tick(){
     const g=this.game,ratio=this.ratio;
     // Evaluate one HP snapshot per frame. A rally may cross another gate
@@ -172,7 +169,6 @@ export class BossRushBattle{
     while(this.phase<this.events.length&&ratio<=this.events[this.phase].at+1e-10){
       this.trigger(this.events[this.phase++]);
     }
-    if(g.mutator==='Crow Surge'&&g.simTick%361===0)crowSurge(g);
     g.arena.stage.bossRatio=this.ratio;
   }
   trigger(event){

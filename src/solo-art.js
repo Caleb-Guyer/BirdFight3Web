@@ -40,12 +40,6 @@ export function soloWorld(c,m,img,cam){
     box(c,f.x-88,f.y-6,176,10,red);
     text(c,'!',f.x,f.y-216,56,gold);
   }
-  if(!m.classic&&!m.story&&!m.journey&&!m.rush&&!m.standardItems)for(const p of m.items){
-    const col=p.kind==='heal'?mint:p.kind==='speed'?ice:gold;
-    oval(c,p.x,p.y-47,36,36,ink);oval(c,p.x,p.y-47,33,33,col,4);
-    const glyph={heal:'+',speed:'»',neon:'N',thermal:'↑','vine-grapple':'V',titan:'T',shrink:'S',rage:'!',overcharge:'⚡'};
-    text(c,glyph[p.kind]||'★',p.x,p.y-49,37,col);
-  }
   for(const cloud of m.pollen||[]){
     const {x,y,r}=cloud;
     oval(c,x,y,r,r,'#d265ff55');oval(c,x,y,r,r,'#efa3ff',4);

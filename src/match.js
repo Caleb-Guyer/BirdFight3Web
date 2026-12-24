@@ -4,6 +4,7 @@ import {shellDamage,voidReturn} from './null-rock.js';
 import {decideMatch} from './sudden-death.js';
 import {beginReturn,stockPoint,returnToNest,finishReturn,leaveNest} from './respawn.js';
 import {applyBuffs} from './powerups.js';
+import {world} from './specials/world.js';
 import {SoundCues} from './audio/cues.js';
 import {ringOut} from './art/scene.js';
 import {cpuInput} from './cpu.js';
@@ -183,7 +184,7 @@ export class Match {
     defenseTick(b,pressed);
     for(const k in b.cooldown){
       if(['up','down','neutral','side'].includes(k))continue;
-      const rapid=!this.standardItems&&k==='attack'&&(b.buffs?.Overcharge||this.mutator==='Overcharge Brawl');
+      const rapid=this.legacyItems&&k==='attack'&&(b.buffs?.Overcharge||this.mutator==='Overcharge Brawl');
       b.cooldown[k]=Math.max(0,b.cooldown[k]-p.rate/(rapid?2:1));
     }
     if(!b.bufferTime) b.buffer=0;
@@ -389,7 +390,14 @@ export class Match {
     this.emit('ice',this.birds[id],'',this.forts[id].x,this.forts[id].y-38);
     breakFort(this,id);
   }
-  projectiles(){this.arena.stage.after(this);refreshViews(this,true);}
+  projectiles(){
+    // Desktop checks contact against the post-movement bodies and includes
+    // both edges of a new Crow Surge in this frame's world update.
+    const w=world(this);
+    if(!this.legacyItems&&w.crowMinions.length)w.run(()=>w.updateCrows());
+    this.arena.stage.after(this);
+    refreshViews(this,true);
+  }
   respawn(b){
     Object.assign(b,fighter(b.id,b.key,this.arena),{stocks:b.stocks,ult:b.ult});
   }

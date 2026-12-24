@@ -15879,7 +15879,7 @@ export class State {
 }
 
 export class Summons {
-  update() {
+  updateCrows() {
     for (let c of List.copyOf(this.crowMinions)) {
       c.age++;
       if (c.overflowProtectionFrames > 0) {
@@ -15997,6 +15997,8 @@ export class Summons {
         remove(this.crowMinions, c);
       }
     }
+  }
+  update() {
     for (let it = iter(this.chickMinions); it.hasNext(); ) {
       let chick = it.next();
       chick.age++;

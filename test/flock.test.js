@@ -9,7 +9,7 @@ import {SoloMatch} from '../src/solo-match.js';
 import {meter,profiles,SPECIAL} from '../src/match.js';
 import {world} from '../src/specials/world.js';
 import {takeItem} from '../src/powerups.js';
-import {tickItems} from '../src/solo-support.js';
+import {tickItems} from '../src/supplies.js';
 import {createFlock,choices,chooseRoute,flockEncounter,offeredPerks,choosePerk,finishBattle,medal,boosts,restoreFlock} from '../src/flock.js';
 
 const memory=()=>{
@@ -331,7 +331,7 @@ test('a timeout, death or ring-out ends the run even with a living ally and neve
 });
 
 test('full seeded runs survive reloads and beat all three guardians with in-memory controls',()=>{
-  for(const [seed,title,score,style] of [[8,'Titan Pelican',1636,titan],[15,'Ashen Phoenix',1588,ash],[23,'Carrion Regent',1632,carrion]]){
+  for(const [seed,title,score,style] of [[8,'Titan Pelican',1587,titan],[15,'Ashen Phoenix',1617,ash],[23,'Carrion Regent',1652,carrion]]){
     const disk=memory();let j=new Journal(disk);j.startFlock('pigeon',seed);
     const prev=structuredClone(j.data);
     for(const route of ['elite','safe','safe','rest','safe','elite','safe','boss']){

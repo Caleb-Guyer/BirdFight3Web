@@ -74,8 +74,6 @@ export class Arena {
       const floor=this.floors.find(p=>p.y===y-this.origin&&covers(p,x-3000));
       return {x:Math.round((x-3000)*100)/100,y:floor.y,floor};
     }):openingSlots(this,[0,1]);
-    const pickup={'main-city':[11,'NEON'],'main-skycliffs':[13,'THERMAL'],'main-vibrant-jungle':[16,'VINE']}[key];
-    if(pickup)this.boost={id:pickup[0],name:pickup[1],cool:150};
   }
   surface(x,y,skip=null) {
     let best=null;
@@ -163,20 +161,6 @@ export class Arena {
     }
     this.stage.before(game);
     this.movePlatforms(this.stage.simTick,game.birds);
-    const boost=this.boost;
-    if(!boost)return;
-    if(boost.cool&&!--boost.cool){
-      const start=this.starts[Math.floor(game.ticks/300)%2];
-      boost.x=start.x;boost.y=start.y-54;
-    }
-    if(!boost.cool)for(const b of game.birds){
-      if(b.respawn||b.nest||b.held||b.ledge||Math.hypot(b.x-boost.x,b.y-40-boost.y)>=71)continue;
-      boost.cool=300;game.pickup(b,boost.id);
-      if(boost.id===11)b.haste=195;
-      else if(boost.id===16){b.buffs??={};b.buffs.Vine=480;}
-      else{b.floor=null;b.double=b.canRise=true;b.flight=0;b.vy=-28;}
-      game.emit('spawn',b);break;
-    }
   }
   hurt(game,b,dmg,vy) {
     if(b.shock||b.invuln||b.guarding||b.nullRock&&world(game).players[b.id].nullRockInvincibilityTimer)return;

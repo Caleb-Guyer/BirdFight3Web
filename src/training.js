@@ -12,7 +12,7 @@ export class TrainingMatch extends VersusMatch{
   constructor(options={}){
     const {lesson,player='pigeon',dummy='pigeon',stage='main-forest',preset=0,skins=[]}=options;
     const slots=[fighterSlot(player,0,0,skins[0]),fighterSlot(dummy,0,1,skins[1])];
-    super({mode:'battle',teams:false,rules:{...presets[0],items:false,stocks:1},slots,
+    super({mode:'battle',teams:false,rules:{...presets[0],stocks:1},slots,
       stage,maps:[stage],history:[],seed:options.seed??12345});
     this.training=true;this.options=options;this.lesson=lesson;
     this.arena.stage.tickOffset=0;

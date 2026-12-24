@@ -2,7 +2,7 @@ import {awaken} from './null-rock.js';
 import {world} from './specials/world.js';
 import {applyBuffs} from './powerups.js';
 import {formation} from './formation.js';
-import {spawnSupport,swarm,collectSupplies} from './solo-support.js';
+import {spawnSupport,swarm} from './solo-support.js';
 import {Finale} from './adventure/finale.js';
 
 const callouts={
@@ -44,9 +44,10 @@ export function tuneAdventure(g,b,f){
   // Adventure data already includes the desktop boss difficulty adjustment.
   const stats=b.id?f:g.e.player;
   b.hp=stats?.health??100;
+  b.healLimit=100;
   b.boss=!!b.side&&f.title.startsWith('Boss:');
   b.size=b.boss&&g.run.route==='main'&&g.run.index===25?2.25:1;
-  if(b.side&&g.e.finale==='united')awaken(b);
+  if(b.side&&g.e.finale==='united'){awaken(b);b.healLimit=b.bossHealth;}
   else{
     b.profile.dealt*=stats?.powerMult??1;
     b.profile.speed*=stats?.speedMult??1;
@@ -95,7 +96,6 @@ export class AdventureBattle{
     vents(this.game,points);
     this.game.arena.stage.syncNodes();
   }
-  before(){collectSupplies(this.game);}
   tick(){this.finale?.tick();}
   shell(b,phase){this.finale?.shell(b,phase);}
 }
@@ -104,27 +104,4 @@ export class AdventureBattle{
 // stage catalog's coordinate system. The web arena is centered on its deck.
 function vents(m,points){
   for(const [x,y,w] of points)m.arena.vents.push({x:x-3000+w/2,y:y-m.arena.origin,w});
-}
-export function useItem(m,b,kind){
-  m.pickup(b,{neon:11,thermal:13,'vine-grapple':16}[kind]);
-  switch(kind){
-    case 'heal':b.percent=Math.max(0,b.percent-32);break;
-    case 'speed':case 'neon':b.haste=195;break;
-    case 'vine-grapple':b.buffs??={};b.buffs.Vine=480;break;
-    case 'thermal':
-      b.floor=null;b.vy=-28;b.double=b.canRise=true;
-      break;
-    case 'shrink':case 'titan':
-      b.size=(b.baseSize||1)*(kind==='titan'?1.4:.68);b.sizeTime=240;
-      if(kind==='shrink')b.haste=240;
-      break;
-    case 'rage':b.rage=240;break;
-    case 'overcharge':b.ult=100;break;
-    default:b.ult=Math.min(100,b.ult+35);
-  }
-  const pickup={heal:'grabbed HEALTH! +32 HP',speed:'got SPEED BOOST!',neon:'grabbed NEON BOOST! HYPERSPEED!',
-    'vine-grapple':'grabbed VINE GRAPPLE! One summoned swing!',thermal:'rides a THERMAL! SOARING!',
-    rage:'is ENRAGED!',titan:'entered TITAN FORM!',shrink:'SHRANK!',overcharge:'got OVERCHARGE!'};
-  m.addToKillFeed(m.feedName(b)+' '+(pickup[kind]||'grabbed ULTIMATE! +35%'));
-  m.emit('spawn',b);
 }

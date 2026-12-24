@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {Journal,missions,SAVE_KEY} from '../src/progress.js';
 import {Match,TAUNT,RIGHT,DOWN,SPECIAL} from '../src/match.js';
 import {SoloMatch} from '../src/solo-match.js';
+import {VersusMatch} from '../src/versus-match.js';
+import {fighterSlot,presets} from '../src/battles.js';
 import {skins,awards,byKey,art,buy,claim,equip,packs,available,unclaimed,look,howToGet} from '../src/rewards.js';
 import {birds} from '../src/catalog.js';
 import {owns} from '../src/unlocks.js';
@@ -144,8 +146,13 @@ test('wins, ring-outs, same-match stats and cumulative counters are counted exac
 test('stage pickups, character-specific effects and duplicate reward conversion',()=>{
   const j=new Journal(disk());
   for(const [key,id] of [['city',11],['skycliffs',13],['vibrant-jungle',16]]){
-    const m=new Match('local',2,['eagle','pigeon'],'main-'+key);
-    advance(m,150);j.flush(m);
+    const m=new VersusMatch({slots:[fighterSlot('eagle'),fighterSlot('pigeon',0,1)],
+      mode:'battle',teams:false,maps:['main-'+key],rules:presets[0],history:[],seed:2});
+    m.random=()=>0;
+    m.ticks=479-m.introFrames;m.step();
+    const b=m.birds[0],item=m.items[0];
+    Object.assign(b,{x:item.x,y:item.y+40,floor:null,vx:0,vy:0});
+    m.step();j.flush(m);
     assert.equal(j.data.vault.counts[id],1,key);
   }
   const g=new Match('local',3,['mockingbird','opiumbird']);

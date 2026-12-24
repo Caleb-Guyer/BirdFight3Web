@@ -21,20 +21,20 @@ export function tryRebirth(g,b){
   b.baseProfile={...base,dealt:base.dealt*.8,speed:base.speed*1.35};
   b.profile={...b.baseProfile,rate:b.profile.rate};
   b.speedBoost=1;
-  const size=b.baseSize??(b.buffs||b.sizeTime?1:b.size);
+  const size=b.baseSize??(b.buffs?1:b.size);
   b.baseSize=(size??1)*.75;
   b.size=b.baseSize;
-  b.haste=b.sizeTime=b.rage=0;
+  b.haste=0;
   // Desktop keeps the feet fixed when grounded and the upper left in flight.
   if(!b.floor&&b.y!==g.arena.surface(b.x,b.y)?.y){
     b.x+=40*(b.size-old);b.y+=80*(b.size-old);
   }
   b.reborn=actor.phoenixRebornActive=true;
-  if(g.standardItems){
+  if(!g.legacyItems&&b.buffs){
     // Rebirth resets temporary power and speed. The encounter's permanent
     // mutator still applies, now relative to the smaller Phoenix.
     b.buffs.Speed=b.buffs.Rage=b.buffs.Shrink=0;
-    applyBuffs(g,b);
+    if(g.mutator)applyBuffs(g,b);
   }
   b.hp=20;b.percent=0;b.stun=0;b.double=true;b.projectedKo=null;
   actor.phoenixAfterburnTimer=0;

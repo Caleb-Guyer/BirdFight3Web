@@ -380,7 +380,13 @@ Pigeon alone can jump again in midair. Hold Jump to fly or glide where the bird 
 
 Choose a CPU level from 1 to 9 in **Opponent** or use the arrows for Easy (3), Normal (5), Hard (7) and Player 2. The saved default comes from Versus rules. Reaction time ranges from 26 to 3 simulation frames and attack decision intervals from 18 to 4, each with up to three extra frames of seeded variation. Fighters consider their own abilities, the opponent’s reach, objectives and available routes back to the stage.
 
-Version 0.39 records replay revision 10 and uses online protocol BF3W-12. Everyone in a lobby should refresh to the same build. Revisions 6 through 9 still play with their original layouts, timing, combat and stock rules. Earlier files stay stored and require the version that recorded them. Campaign and unlock saves are unchanged.
+**Power-ups** have an 80% chance to appear every eight seconds of simulation, including the countdown. Versus lets you change the interval or turn items off. Crown Duel skips random drops. Training and solo battles use the same schedule alongside any supplies placed by the encounter. A pickup stays where it appeared, even if the platform moves away. CPUs consider their health, how close the opponent is and how safely they can reach the item.
+
+Health restores up to 40 HP in solo HP fights, normally capped at 100 even when starting health is higher. A reborn Phoenix can heal up to 20. In Smash it removes up to 40 damage. Versus Stamina follows the desktop rule and leaves stock HP unchanged. Overcharge resets the shared Special cooldown, speeds up normal attacks for five seconds and preserves traps, summons and individual move cooldowns.
+
+Look for Neon in the City, Thermal at Skycliffs and a single Vine Grapple in the Vibrant Jungle. **Crow Surge** sends two or three pairs of neutral crows from opposite edges every 361 ticks. They seek nearby fighters. Strike them before they make contact.
+
+Version 0.40 records replay revision 11 and uses online protocol BF3W-13. Everyone in a lobby should refresh to the same build. Revisions 6 through 10 still play with their original layouts, timing, combat, stocks and item rules. Earlier files stay stored and require the version that recorded them. Campaign and unlock saves are unchanged.
 
 The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield after unlocking it through Story Keeper or a pack.
 

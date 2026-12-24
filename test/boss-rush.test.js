@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {SoloMatch} from '../src/solo-match.js';
 import {profiles} from '../src/match.js';
 import {world} from '../src/specials/world.js';
+import {tickItems} from '../src/supplies.js';
 import {takeItem} from '../src/powerups.js';
 import {Journal,rankFor,rushTime,bestRush} from '../src/progress.js';
 import {rush} from '../src/episodes.js';
@@ -72,7 +73,7 @@ test('round-wide effects keep their timers, respect stronger pickups and do not 
   close(strike(0),strike(90));
   const m=open(6),p=m.birds[0],a=world(m).players[0];
   a.specialCooldown=250;takeItem(m,p,'Rage');
-  m.bossRush.before();
+  tickItems(m,180);
   assert.ok(p.buffs.Rage>420&&p.buffs.Overcharge>300);
   close(p.profile.dealt,p.baseProfile.dealt*2);assert.equal(a.specialCooldown,250);
   takeItem(m,p,'Neon');
@@ -128,7 +129,8 @@ test('Titan Dock removes exactly the port and starboard rigging from every colli
 
 test('Parliament uses the opposing edge pairs every 361 simulation ticks',()=>{
   const m=open(3),w=world(m);
-  assert.deepEqual(w.crowMinions.map(c=>c.x),[1200,2200,3200]);
+  assert.deepEqual(w.crowMinions.map(c=>c.prevX),[1200,2200,3200]);
+  assert.ok(w.crowMinions.every(c=>c.age===1));
   m.ticks=359-m.introFrames;m.step();assert.equal(w.crowMinions.length,3);
   m.step();
   const wave=w.crowMinions.slice(3);

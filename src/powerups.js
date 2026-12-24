@@ -2,6 +2,7 @@ import {profiles} from './match.js';
 import {currentActor,world} from './specials/world.js';
 import {healFighter} from './specials/support.js';
 import {pickupParticles} from './art/pickups.js';
+import {bodyScale} from './hitboxes.js';
 const buffs=['Speed','Rage','Shrink','Neon','Thermal','Vine','Overcharge','Titan'];
 export const commonItems=['Health','Speed','Rage','Shrink','Overcharge','Titan'];
 
@@ -9,20 +10,24 @@ export const commonItems=['Health','Speed','Rage','Shrink','Overcharge','Titan']
 export function applyBuffs(game,b){
   const m=game.mutator,t=b.buffs,base=b.baseProfile||profiles[b.key];
   const titan=t.Titan||m==='Titan Rumble',rapid=t.Overcharge||m==='Overcharge Brawl';
-  const neon=t.Neon&&!game.rush&&!game.standardItems;
-  const power=Math.max(t.Rage?t.power??2:1,m==='Rage Frenzy'?1.6:1,titan?1.4:1,
-    m==='Overcharge Brawl'||rapid&&!game.journey&&!game.rush&&!game.standardItems?1.35:1,neon?1.3:1);
-  const turbo=m==='Turbo Brawl'&&!game.classic&&!game.rush&&!game.standardItems;
+  const legacy=game.legacyItems,neon=legacy&&t.Neon;
+  const power=Math.max(t.Rage?t.power??2:1,m==='Rage Frenzy'?1.6:1,
+    m==='Titan Rumble'||titan&&(legacy||!t.Rage)?1.4:1,
+    m==='Overcharge Brawl'||legacy&&rapid?1.35:1,neon?1.3:1);
+  const turbo=m==='Turbo Brawl'&&!!game.rules;
   const speed=(neon?2.4:t.Speed?t.haste??1.7:1)*(turbo?1.14:1);
   b.speedBoost=speed;
-  const old=b.size,shrink=game.standardItems?.6:.65;
-  b.size=b.nullRock?b.rockSize:(b.baseSize||1)*(t.Shrink?shrink:titan?1.35:1);
+  const old=bodyScale(b);
+  const normalSize=b.nullRock?b.rockSize:b.baseSize||1;
+  const scale=t.Shrink?(legacy?.65:.6):titan?1.35:1;
+  b.size=legacy&&b.nullRock?normalSize:normalSize*scale;
   // Airborne resizes keep the top left fixed. Grounded fighters keep their feet.
-  if(game.standardItems&&!b.floor&&old!==b.size){b.x+=40*(b.size-old);b.y+=80*(b.size-old);}
-  // Desktop Overcharge uses the shortened normal in combat.js. Specials keep
-  // their own cooldown rate, and Shrink already affects damage through size.
-  b.profile={...base,speed:base.speed*speed,rate:base.rate*(rapid&&!game.standardItems?2:1),
-    dealt:base.dealt*(t.Shrink&&!game.standardItems?.65:power)*(turbo?1.12:1)};
+  const delta=bodyScale(b)-old;
+  if(!legacy&&!b.floor&&delta){b.x+=40*delta;b.y+=80*delta;}
+  // Rapid normals already use a shorter cooldown in combat.js. Shrink
+  // scales damage through size, without a second damage penalty.
+  b.profile={...base,speed:base.speed*speed,rate:base.rate*(legacy&&rapid?2:1),
+    dealt:base.dealt*(legacy&&t.Shrink?.65:power)*(turbo?1.12:1)};
 }
 const pickupText={
   Health:'grabbed HEALTH! +40 HP',Speed:'got SPEED BOOST!',Rage:'is ENRAGED!',Shrink:'SHRANK + WEAKENED enemies!',
@@ -31,36 +36,50 @@ const pickupText={
 };
 export function takeItem(game,b,kind,item){
   game.pickup(b,{Neon:11,Thermal:13,Vine:16}[kind]);
-  if(kind==='Health')healFighter(b,40);
+  if(kind==='Health'){
+    // Desktop heal() reduces Smash damage even under Versus Stamina rules.
+    // That counter is independent of the stock's remaining health.
+    if(game.legacyItems||!b.stamina&&!b.staminaBoss)healFighter(b,40);
+  }
   else if(kind==='Shrink'){
     for(const o of game.birds){
       if(o.respawn||o.nullRock||!(game.canHit?game.canHit(b,o):b.side!==o.side))continue;
       if(!game.legacyStockState&&(o.invuln||currentActor(game,o)?.isCombatInvulnerable()))continue;
-      o.buffs.Shrink=360;applyBuffs(game,o);
+      if(!game.legacyItems&&(!o.stocks||currentActor(game,o)?.isNullRockForm()))continue;
+      o.buffs.Shrink=Math.max(360,o.buffs.Shrink||0);applyBuffs(game,o);
     }
   }else{
-    const rapid=b.buffs.Overcharge||0;
-    b.buffs[kind]=({Speed:480,Rage:420,Neon:360,Thermal:600,Vine:480,Overcharge:300,Titan:420})[kind];
-    if(game.journey||game.rush||game.standardItems){
-      if(kind==='Rage')b.buffs.power=2;
-      if(kind==='Speed')b.buffs.haste=1.7;
-      if(game.standardItems&&kind==='Titan'&&b.buffs.Rage)b.buffs.power=Math.max(b.buffs.power,1.4);
-      if((game.rush||game.standardItems)&&kind==='Neon'){
-        Object.assign(b.buffs,{Neon:180,Speed:360,haste:2.4,Rage:360,power:1.3});
+    const t=b.buffs;
+    if(game.legacyItems){
+      t[kind]=({Speed:480,Rage:420,Neon:360,Thermal:600,Vine:480,Overcharge:300,Titan:420})[kind];
+      if(kind==='Overcharge')b.cooldown={};
+      if(kind==='Thermal'){b.vy=-27;b.floor=null;b.canRise=b.double=true;}
+    }else switch(kind){
+      case 'Speed':t.Speed=480;t.haste=1.7;break;
+      case 'Rage':t.Rage=420;t.power=2;break;
+      case 'Neon':
+        Object.assign(t,{Neon:180,Speed:360,haste:2.4,Rage:360,power:1.3});
         b.double=true;
-      }
-      if(kind==='Overcharge'){
-        b.buffs.Overcharge=Math.max(rapid,300);
-        b.buffs.power=Math.max(b.buffs.Rage?b.buffs.power:1,1.35);
-        b.buffs.Rage=Math.max(b.buffs.Rage||0,260);
+        break;
+      case 'Thermal':t.Thermal=600;break;
+      case 'Vine':t.Vine=480;break;
+      case 'Titan':
+        t.Titan=420;
+        if(t.Rage)t.power=Math.max(t.power??2,1.4);
+        break;
+      case 'Overcharge':
+        // The cooldown object also identifies this life to the move engine.
+        // Replacing it would clear active traps, summons and directional reuse.
         world(game).players[b.id].specialCooldown=0;
-      }
-    }else if(kind==='Overcharge')b.cooldown={};
+        t.Overcharge=Math.max(t.Overcharge||0,300);
+        t.power=Math.max(t.Rage?t.power??2:t.Titan?1.4:1,1.35);
+        t.Rage=Math.max(t.Rage||0,260);
+        break;
+    }
     if(kind==='Neon'){b.vy=-18;b.vx=b.facing*24;b.floor=null;}
-    if(kind==='Thermal'&&!game.standardItems){b.vy=-27;b.floor=null;b.canRise=b.double=true;}
     applyBuffs(game,b);
   }
-  if(game.standardItems){
+  if(!game.legacyItems){
     const impact={Thermal:[15,10],Titan:[18,0],Vine:[18,10],Neon:[20,12]}[kind];
     if(impact){
       const stage=game.arena.stage;
@@ -69,7 +88,7 @@ export function takeItem(game,b,kind,item){
     }
   }
   game.addToKillFeed(game.feedName(b)+' '+pickupText[kind]);
-  if(game.standardItems)pickupParticles(world(game),b,kind,item);
+  if(!game.legacyItems)pickupParticles(world(game),b,kind,item);
   else game.emit('spawn',b);
   game.emit('call',b,b.tag+' • '+kind.toUpperCase());
 }
@@ -81,6 +100,7 @@ export function tickBuffs(game){
     for(const k of buffs)if(b.buffs[k]&&!--b.buffs[k])applyBuffs(game,b);
   }
 }
+// Revisions 6–10 modelled a wave as a short-lived linear hazard.
 export function tickCrows(game){
   const a=game.arena;
   if(game.mutator==='Crow Surge'&&game.simTick%361===0){

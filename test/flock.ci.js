@@ -114,13 +114,13 @@ try{
   }
   assert.equal(await page.evaluate(()=>window.guardianPhase),3);
   await shot('medal');await reload();
-  assert.equal((await stored()).medals.pigeon,3);assert.equal((await stored()).best,1636);
+  assert.equal((await stored()).medals.pigeon,3);assert.equal((await stored()).best,1587);
   await click('#newFlock');assert.match(await page.textContent('.flockSelect .record'),/Gold/);
   await click('#begin');await click('#endFlock');await click('#confirmFlock');
-  assert.equal((await stored()).best,1636);
+  assert.equal((await stored()).best,1587);
   console.log('Verified Flock Run roster, skin, pausing, resume, both elite drafts, recovery, guardian and Gold after reload');
   // Play the approach in memory, then reopen the final checkpoint in the UI.
-  for(const [seed,style,title,score] of [[15,'ash','Ashen Phoenix',1588],[23,'carrion','Carrion Regent & Opium Seer',1632]]){
+  for(const [seed,style,title,score] of [[15,'ash','Ashen Phoenix',1617],[23,'carrion','Carrion Regent & Opium Seer',1652]]){
     await page.reload();await ready();
     await page.evaluate(async({seed,style,path})=>{
       const {Journal}=await import('./src/progress.js');

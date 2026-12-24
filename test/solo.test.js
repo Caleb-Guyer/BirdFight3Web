@@ -347,9 +347,10 @@ test('play both Adventure routes and all three Episodes through saved victories 
         journal=new Journal(storage);
         assert.equal(journal.status,'saved');
         run=journal.data[route.mode][key].runs[i];
-        // Keep away from Harbor Razorbill's side special. Release the
-        // approach attack early against both cliff opponents.
-        const style=key==='tempest'&&i===0?{range:200,approach:0}:
+        // Rush Harbor Razorbill. Stay back against the cliff opponents.
+        const style=key==='tempest'&&i===0?{...special,range:110,approach:490}:
+          key==='tempest'&&i===5?{smash:true,range:110,approach:540}:
+          key==='pelican'&&i===2?{...jab,range:145,approach:490}:
           key==='main'&&i===13?{smash:true,range:240,approach:0}:
           key==='pigeon'&&i===2?{range:245,approach:0}:[tilt,jab,special][seed%3];
         const match=playEncounter(new SoloMatch(run,seed),style);
@@ -374,13 +375,15 @@ test('the first 39 Story missions can be cleared on Easy with the initial lead f
   // armored commanders and bait Raven to the edge for a backward throw.
   const plans={
     0:[13,{...jab,ledge:true,range:110,approach:600}],
-    9:[10,{smash:true,charge:12,range:145,approach:0,hunt:true}],
-    22:[10,{range:175,approach:0}],
+    6:[297,special],
+    8:[8,{...special,approach:0}],
+    9:[14,{smash:true,charge:12,range:145,approach:0,hunt:true}],
+    22:[13,{...jab,range:175,approach:0}],
     26:[13,{smash:true,charge:27,range:145,approach:0}],
-    28:[22,{smash:true,charge:0,range:110,approach:540}],
-    29:[14,{range:175,approach:0}],
-    32:[8,{...special,approach:0}],
-    36:[18,{smash:true,charge:0,range:170,approach:0}]
+    28:[3,tilt],
+    29:[13,{...jab,range:110,approach:0}],
+    32:[9,{smash:true,range:145,approach:0}],
+    36:[9,{smash:true,range:145,approach:0}]
   };
   for(const [index,mission] of missions.slice(0,-1).entries()){
     let won=false;

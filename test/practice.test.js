@@ -1,4 +1,4 @@
-import { drive, close } from './pilot.js';
+import { drive, special } from './pilot.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {birds,stages} from '../src/catalog.js';
@@ -57,7 +57,7 @@ test('the eight fundamentals can be cleared through normal input',()=>{
   for(let t=0;t<165;t++)recover.step(t===0?RIGHT|UP:t===14?RIGHT|UP|SPECIAL:RIGHT);
   steps(block,DOWN,7);steps(block,RIGHT,7);steps(block,GRAB);steps(block,RIGHT,47);
   train(directions,5);use(ultimate);
-  for(let n=0;n<900&&!final.complete;n++)final.step(drive(final,final.birds[0],n,close));
+  for(let n=0;n<900&&!final.complete;n++)final.step(drive(final,final.birds[0],n,special));
   for(const g of sessions)assert.ok(g.complete,g.lesson.title+' '+[...g.goals]);
 });
 

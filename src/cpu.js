@@ -3,6 +3,7 @@
 import {LEFT,RIGHT,UP,DOWN,ATTACK,GRAB,SPECIAL,TAUNT,AIM_UP,AIM_DOWN,clamp} from './match.js';
 import {bodyScale} from './hitboxes.js';
 import {lift} from './movement.js';
+import {pickupInput} from './cpu-items.js';
 import {navigate,steer,fly,budget} from './navigation.js';
 import {kits,active,ready,setup,threat,preferred,durability,chooseSpecial,specialInterval} from './cpu-kits.js';
 
@@ -13,7 +14,7 @@ export const difficulties=[26,23,20,16,13,10,7,5,3].map((reaction,i)=>{
   return {level:i+1,reaction,offense:[18,16,14,12,10,8,7,5,4][i],raw,skill,error:Math.min(1,1.05-skill)};
 });
 const timers=['lock','perceive','attack','special','commit','block','evade','hop','pause','retreat',
-  'retreatWait','strafe','pursue','returning','pursuit','taunt'];
+  'retreatWait','strafe','pursue','returning','pursuit','taunt','powerCommit'];
 function target(g,b,other){
   if(g.birds.length===2||b.held||b.move?.type==='hold'||b.move?.type==='carry')return other;
   const s=b.brain,k=kits[b.key],hp=durability(b);
@@ -113,9 +114,7 @@ function occupied(g,b,o,q,d,toward){
   }
   if(m.type==='windup')return 0;
 }
-function pickup(g,b,o,d,ideal){
-  // Story supplies are reserved for the hero. These modes contest pickups.
-  if(!g.classic&&!g.standardItems&&!g.rules)return;
+function legacyPickup(g,b,o,d,ideal){
   let best,score=Infinity;
   const hp=durability(b);
   for(const item of g.items){
@@ -136,10 +135,10 @@ function pickup(g,b,o,d,ideal){
   return best;
 }
 function movement(g,b,o,q,ideal,d,dx,dy){
-  const s=b.brain,p=kits[b.key],hp=durability(b),item=pickup(g,b,o,d,ideal);
+  const s=b.brain,p=kits[b.key],hp=durability(b),item=g.legacyItems&&legacyPickup(g,b,o,d,ideal);
   const lead=clamp(d/120,2,10)*(.86+p.pressure*.28+p.air*.16)*(q.level<=2?.55:1);
   const x=s.x+s.vx*lead;
-  if(!s.retreatWait&&(hp<20||hp<28&&durability(o)-hp>32)){
+  if(!s.retreatWait&&(hp<20||hp<28&&durability(o)-hp>32)&&(g.legacyItems||!g.items?.some(p=>p.kind==='Health'))){
     s.retreat=90+rand(g,45);s.retreatWait=s.retreat+150;
   }
   if(!s.pursue&&d<270&&g.random()<.02*(.35+.65*q.skill))s.pursue=18+rand(g,30);
@@ -242,6 +241,10 @@ export function cpuInput(g,b,other){
   }
   const route=navigate(g,b,o,level);
   if(route.force!==undefined)return route.force;
+  if(!g.legacyItems&&g.items?.length&&!b.move&&!b.lag&&!b.jump&&!s.block){
+    const pickup=pickupInput(g,b,o.respawn?null:o);
+    if(pickup!==undefined)return pickup;
+  }
   if(b.move||b.lag||o.respawn)return route.mask??(b.floor?0:toward);
   if(b.jump)return (route.mask??toward)|UP;
   perceive(g,b,o,q);
