@@ -48,7 +48,7 @@
 #lessonNext{background:var(--gold);color:var(--ink)}
 .trainingMenu .modal{width:min(94vw,42rem);grid-template-columns:1fr 1fr;gap:.6em;touch-action:pan-y}
 .trainingMenu .modal :is(p,h2,#trainingOptions){grid-column:1/-1}
-.trainingMenu .modal .primary{margin:0;font-size:1.6em}
+.trainingMenu .modal .primary{grid-column:1/-1;margin:0;font-size:1.6em}
 #trainingOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em}
 #trainingOptions .labBtn{justify-content:flex-start;white-space:normal;text-align:left;padding:.5em .6em;font-size:.92em}
 #trainingOptions .labBtn:disabled{opacity:.48;cursor:default}

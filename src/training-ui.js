@@ -197,7 +197,8 @@ export function setupTraining(book,storage,hooks){
     }
     note('lessonTitle',lesson.title+'   '+g.goals.size+'/'+lesson.goals.length);
     note('lessonHint',g.complete?'Lesson cleared!':hint(lesson));
-    const goal=s=>s.replace(/([A-Z])/g,' $1').toLowerCase();
+    const goal=s=>lesson.id==='PIGEON_DRILL'?p.profile.moves[lesson.goals.indexOf(s)]:
+      s.replace(/([A-Z])/g,' $1').toLowerCase();
     note('goalLine',g.complete?'':lesson.goals.map(s=>(g.goals.has(s)?'✓ ':'○ ')+goal(s)).join('   '));
     note('lessonNext',g.complete?([fundamentals,lessons.length].includes(lesson.index+1)?'Finish':'Next lesson'):'');
     if(g.complete&&g.options.guided&&g.session>=finishAt&&!busy){finishAt=Infinity;next();}

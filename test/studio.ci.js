@@ -174,7 +174,7 @@ try{
   await shot('mobile-training');await page.tap('#pauseButton');
   await shot('mobile-pause');await page.tap('#menu');await page.tap('#drills');
   await shot('mobile-drills');
-  assert.match(await page.textContent('[data-lesson=PIGEON_DRILL]'),/Skill/);
+  assert.match(await page.textContent('[data-lesson=PIGEON_DRILL]'),/Long Peck.*↓ \+ Skill.*Rooftop Breaker/);
   await start();
   await inspectAnimation(page);
   await inspectFinish(page);

@@ -283,6 +283,7 @@ function panel(next) {
   $('overlay').classList.toggle('trainingMenu',!!game.training);
   $('resume').disabled=false;
   if(game.training){
+    $('message').hidden=true;
     book.flush(game);
     $('earnings').hidden=true;$('watch').hidden=true;$('retry').hidden=false;
     $('resume').textContent='Resume';
