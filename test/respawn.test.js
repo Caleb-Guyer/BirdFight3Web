@@ -35,6 +35,7 @@ test('Battlefield follows the desktop arc, landing burst, lock and total protect
   advance(g,20,held);
   assert.deepEqual(point(g,b),[2935,2049.5]);
   const view=sceneFor(g).players[0];
+  assert.equal(view.animationState,'IDLE');
   assert.deepEqual([view.respawnReturnTimer,view.respawnNestLockTimer],[18,24]);
   assert.deepEqual(view.respawnNestPlatform,{x:2910,y:2180,w:180,h:28});
   g.hit(o,b,45,20,-.6,'attack');
@@ -42,6 +43,7 @@ test('Battlefield follows the desktop arc, landing burst, lock and total protect
   assert.deepEqual(point(g,b),[3000,2180]);
   assert.equal(world(g).particles.length,26);
   assert.deepEqual([view.respawnReturnTimer,view.respawnNestLockTimer,b.invuln],[0,24,82]);
+  assert.equal(view.animationState,'IDLE');
   advance(g,23,held);
   assert.equal(view.respawnNestLockTimer,1);
   assert.equal(b.floor,null);

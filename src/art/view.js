@@ -41,6 +41,8 @@ export class FighterView extends Actor{
   get kiwiBurrowGrounded(){return this.source.kiwiBurrowGrounded;}
   get knockdownTimer(){return this.web.downed;}
   get landingLagTimer(){return this.web.lag;}
+  // Desktop uses the grounded pose during both the arc and the landing lock.
+  isOnGround(){return !!this.web.nest||super.isOnGround();}
   isNullRockForm(){return this.isNullRockSkin;}
   isGroundAttackPending(){return this.web.move?.type==='windup'&&this.web.move.t<6;}
   isChargingAttack(){return this.web.move?.type==='windup'&&this.web.move.t>=6;}
@@ -59,7 +61,7 @@ export class FighterView extends Actor{
     this.specialCooldown=this.source.specialCooldown;
     this.specialMaxCooldown=this.source.specialMaxCooldown;
     this.tumbleTimer=b.tumble;this.jumpSquatTimer=b.jump;
-    this.isFlying=!!b.recovering||!!(!b.floor&&(b.last&UP)&&(b.flying||b.flight));
+    this.isFlying=!!b.recovering||!!(!b.floor&&!b.nest&&(b.last&UP)&&(b.flying||b.flight));
     this.isGroundPounding=!!b.fastFall;
     this.shieldHealth=b.shield;
     this.shieldHoldVisual=Math.max(0,Math.min(1,this.shieldHoldVisual+(b.guarding?.0085:-.05)*delta));
