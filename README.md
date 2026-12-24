@@ -228,6 +228,8 @@ Null Rock has 1,000 base HP in eligible solo fights. Void Shell stops a hit at 8
 
 Losing a stock keeps your full **Ultimate charge**. Your bird flies back for 38 frames, lands on a private nest and waits 24 more frames before you can act. Protection lasts up to 120 gameplay frames from the start of the flight. That leaves 58 frames after control returns. Walk off, jump or hold block to drop through and end protection early. Release and press an attack button again if you held it during the return.
 
+Your recent hits still count toward **move staling** on the next stock. The shared Special cooldown, Speed, Rage and other active pickup timers keep counting down during the return. Hitstop pauses those timers. Fighter-specific move timers reset and summons disappear. Shrink skips invulnerable opponents, including anyone still protected on a nest.
+
 Island stages use the center of the arena. On other stages, the return point depends on the fighter slot and whether the knockout was off the side, top or bottom. Falling into the Dock's harbor brings you back over the pier. A Stamina refill restores the starting HP for the next stock. Fighters who run out of stocks stay out.
 
 ### Sudden Death
@@ -378,7 +380,7 @@ Pigeon alone can jump again in midair. Hold Jump to fly or glide where the bird 
 
 Choose a CPU level from 1 to 9 in **Opponent** or use the arrows for Easy (3), Normal (5), Hard (7) and Player 2. The saved default comes from Versus rules. Reaction time ranges from 26 to 3 simulation frames and attack decision intervals from 18 to 4, each with up to three extra frames of seeded variation. Fighters consider their own abilities, the opponent’s reach, objectives and available routes back to the stage.
 
-Version 0.37 records replay revision 8 and uses online protocol BF3W-10. Everyone in a lobby should refresh to the same build. Revisions 6 and 7 still play with their original combat and stock rules. Earlier files stay stored and require the version that recorded them. Campaign and unlock saves are unchanged.
+Version 0.38 records replay revision 9 and uses online protocol BF3W-11. Everyone in a lobby should refresh to the same build. Revisions 6, 7 and 8 still play with their original combat and stock rules. Earlier files stay stored and require the version that recorded them. Campaign and unlock saves are unchanged.
 
 The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield after unlocking it through Story Keeper or a pack.
 

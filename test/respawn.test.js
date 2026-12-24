@@ -6,6 +6,9 @@ import {Recording,Playback} from '../src/replay.js';
 import {VersusMatch} from '../src/versus-match.js';
 import {presets,fighterSlot} from '../src/battles.js';
 import {world} from '../src/specials/world.js';
+import {connect,useMoveName} from '../src/combat.js';
+import {takeItem} from '../src/powerups.js';
+import {stateCheck} from '../src/lockstep.js';
 import {sceneFor} from '../src/art/scene.js';
 import {GRAB,UP,RIGHT,LEFT,DOWN,ATTACK,SPECIAL} from '../src/match.js';
 const play=(stage='main-battlefield',rules={},keys=['eagle','penguin'])=>new VersusMatch({
@@ -23,6 +26,126 @@ const lose=(g,ult=80)=>{
 const nestPoint=(g,b)=>point(g,b.nest||b.nestFloor);
 const classic=(hero,index)=>new SoloMatch({mode:'classic',hero,index,phase:0,part:'fight',
   level:'normal',intensity:5,echo:0,continues:0,deaths:0},31);
+
+test('stock returns keep stale hits and count down Speed, Rage and Special outside hitstop',()=>{
+  // Bird.update runs one last timer tick on a ring-out. A depleted Stamina
+  // fighter already spent its last update before the next life begins.
+  for(const [g,speed,rage,cd] of [[play(),417,357,114],
+    [play('main-battlefield',{hp:150}),418,358,115],[classic('falcon',7),417,357,100]]){
+    const [b]=g.birds,w=world(g),actor=w.players[0],base=b.profile.dealt;
+    for(let i=0;i<3;i++)connect(b,useMoveName(g,b,'NEUTRAL_TILT'));
+    takeItem(g,b,'Speed');takeItem(g,b,'Rage');
+    actor.specialCooldown=180;actor.specialMaxCooldown=215;
+    b.ult=80;
+    if(b.hp)b.percent=b.hp;else b.x=12500;
+    g.step();
+    assert.notEqual(w.players[0],actor);
+    const timers=()=>[b.buffs.Speed,b.buffs.Rage,w.players[0].specialCooldown];
+    const frozen=timers();
+    advance(g,g.freeze);
+    assert.deepEqual(timers(),frozen);
+    advance(g,62);
+    assert.deepEqual(timers(),[speed,rage,cd]);
+    assert.deepEqual([b.speedBoost,b.profile.dealt,b.ult,w.players[0].specialMaxCooldown],[1.7,base*2,80,215]);
+    assert.equal(useMoveName(g,b,'NEUTRAL_TILT').scale,.75);
+    assert.equal(useMoveName(g,b,'UP_TILT').scale,1);
+    assert.deepEqual(g.birds[1].stale,[]);
+  }
+});
+
+test('all 23 birds keep fractional cooldown recovery through the lock',()=>{
+  for(const {key} of birds){
+    const g=play('main-battlefield',{},[key,'penguin']),w=world(g);
+    Object.assign(w.players[0],{specialCooldown:180,crowSwarmCooldown:155,cooldownFraction:.47});
+    const b=lose(g);
+    advance(g,g.freeze+62);
+    const a=w.players[0],progress=.47+63*b.profile.rate,ticks=Math.floor(progress);
+    assert.deepEqual([a.specialCooldown,a.crowSwarmCooldown],[180-ticks,155-ticks],key);
+    assert.ok(Math.abs(a.cooldownFraction-(progress-ticks))<1e-8,key);
+  }
+});
+
+test('retained cooldown blocks Long Peck, while expired buffs stop affecting the new stock',()=>{
+  const g=play('main-battlefield',{},['pigeon','penguin']),[b]=g.birds,base=b.profile.dealt;
+  g.take(b,'Speed');g.take(b,'Rage');
+  b.buffs.Speed=40;b.buffs.Rage=65;
+  world(g).players[0].specialCooldown=180;
+  lose(g);advance(g,g.freeze+62);
+  assert.deepEqual([b.speedBoost,b.profile.dealt,b.cooldown.neutral],[1,base*2,105]);
+  const before=stateCheck(g);
+  b.buffs.Rage++;
+  assert.notEqual(stateCheck(g),before);
+  b.buffs.Rage--;
+  g.step(SPECIAL);assert.equal(b.move,null);
+  g.step();assert.equal(b.profile.dealt,base);
+  advance(g,90);g.step(SPECIAL);
+  assert.equal(b.move.type,'charge');
+});
+
+test('a stock clears active casts, minions and directional reuse, then resumes passive abilities',()=>{
+  for(const key of ['rooster','vulture']){
+    const g=play('main-battlefield',{},[key,'penguin']),w=world(g);
+    g.step(key==='vulture'?SPECIAL:0);g.step();
+    if(key==='vulture')assert.ok(w.crowMinions.length&&g.birds[0].cooldown.neutral);
+    else assert.equal(w.chickMinions.length,3);
+    const b=lose(g);
+    assert.deepEqual([b.cast,b.move,b.cooldown.neutral,w.crowMinions.length,w.chickMinions.length],
+      [null,null,undefined,0,0]);
+    advance(g,g.freeze+62);
+    assert.equal(w.chickMinions.length,0);
+    g.step();assert.equal(w.chickMinions.length,key==='rooster'?3:0);
+  }
+});
+
+test('Shrink skips protected fighters individually during flight, lock, nest and invulnerable moves',()=>{
+  const g=play('main-battlefield',{},['eagle','penguin','pigeon']),[b,o,other]=g.birds;
+  lose(g);advance(g,g.freeze);
+  for(const elapsed of [0,38,32]){
+    advance(g,elapsed);g.take(o,'Shrink');
+    assert.equal(b.buffs.Shrink,undefined);assert.equal(b.size,1);
+    assert.equal(other.buffs.Shrink,360);
+  }
+  assert.equal(b.invuln,50);
+  g.step(DOWN);assert.equal(b.invuln,0);
+  const a=world(g).players[0];
+  a.eagleSkySovereignActive=true;g.take(o,'Shrink');
+  assert.equal(b.buffs.Shrink,undefined);
+  a.eagleSkySovereignActive=false;g.take(o,'Shrink');
+  assert.equal(b.buffs.Shrink,360);assert.ok(b.size<1);
+});
+
+test('the same stock rules apply to contenders entering Sudden Death',()=>{
+  for(const g of [play(),classic('vulture',0)]){
+    const [b]=g.birds;
+    takeItem(g,b,'Rage');b.stale=['Peck'];b.ult=72;
+    world(g).players[0].specialCooldown=180;
+    g.time=1;g.step();
+    const p=g.birds[0];
+    assert.ok(g.smashTie&&p.nest);
+    assert.deepEqual([p.stocks,p.percent,p.stale,p.buffs.Rage,p.ult],[1,300,['Peck'],419,72]);
+    assert.ok(world(g).players[0].specialCooldown>0);
+  }
+});
+
+test('replay seeks keep revision 8 resets and revision 9 stale hits separate',()=>{
+  for(const revision of [8,9]){
+    const g=play('main-battlefield',{},['pigeon','penguin']),recording=new Recording(g);
+    g.legacyStockState=revision===8;
+    for(let i=0;i<1200&&g.winner===null;i++){
+      const mask=i<28?SPECIAL:i<54?0:LEFT;
+      g.step(mask);recording.capture(g,[mask,0]);
+    }
+    const {tape}=recording.finish(g,0);
+    const replay=new Playback({...tape,revision});
+    replay.seek(replay.length);
+    replay.seek(tape.markers[0]+1);
+    const [p,o]=replay.game.birds;
+    assert.deepEqual(p.stale,revision===8?[]:['Long Peck']);
+    replay.game.take(o,'Shrink');
+    assert.equal(!!p.buffs.Shrink,revision===8);
+    replay.seek(0);replay.seek(replay.length);
+  }
+});
 
 test('Battlefield follows the desktop arc, landing burst, lock and total protection clock',()=>{
   const g=play(),b=lose(g),o=g.birds[1];

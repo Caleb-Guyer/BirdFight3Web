@@ -1,5 +1,5 @@
 import {profiles} from './match.js';
-import {world} from './specials/world.js';
+import {currentActor,world} from './specials/world.js';
 import {healFighter} from './specials/support.js';
 import {pickupParticles} from './art/pickups.js';
 const buffs=['Speed','Rage','Shrink','Neon','Thermal','Vine','Overcharge','Titan'];
@@ -33,7 +33,11 @@ export function takeItem(game,b,kind,item){
   game.pickup(b,{Neon:11,Thermal:13,Vine:16}[kind]);
   if(kind==='Health')healFighter(b,40);
   else if(kind==='Shrink'){
-    for(const o of game.birds)if((game.canHit?game.canHit(b,o):b.side!==o.side)&&!o.respawn&&!o.nullRock){o.buffs.Shrink=360;applyBuffs(game,o);}
+    for(const o of game.birds){
+      if(o.respawn||o.nullRock||!(game.canHit?game.canHit(b,o):b.side!==o.side))continue;
+      if(!game.legacyStockState&&(o.invuln||currentActor(game,o)?.isCombatInvulnerable()))continue;
+      o.buffs.Shrink=360;applyBuffs(game,o);
+    }
   }else{
     const rapid=b.buffs.Overcharge||0;
     b.buffs[kind]=({Speed:480,Rage:420,Neon:360,Thermal:600,Vine:480,Overcharge:300,Titan:420})[kind];
@@ -71,6 +75,9 @@ export function takeItem(game,b,kind,item){
 }
 export function tickBuffs(game){
   for(const b of game.birds)if(!b.respawn){
+    // An already depleted Stamina fighter starts its next update on the
+    // nest. As with kit timers, don't spend an extra tick on the old life.
+    if(!game.legacyStockState&&b.stamina&&b.percent>=b.hp)continue;
     for(const k of buffs)if(b.buffs[k]&&!--b.buffs[k])applyBuffs(game,b);
   }
 }

@@ -6,8 +6,8 @@ import {HZ,clamp} from './match.js';
 
 // This revision identifies simulation and input compatibility, independent
 // of the profile and IndexedDB schema. Keep incompatible favorites visible.
-export const revision=8;
-export const playableRevision=n=>n===revision||n===7||n===6;
+export const revision=9;
+export const playableRevision=n=>n===revision||n===8||n===7||n===6;
 const maxFrames=20*60*HZ;
 
 export function resultRow(game,coins,frames){
@@ -73,6 +73,7 @@ export class Playback{
     // Recreate the original launch offsets and Stamina outcomes on every seek.
     this.game.legacyCombat=this.tape.revision===6;
     this.game.legacyStocks=this.tape.revision<8;
+    this.game.legacyStockState=this.tape.revision<9;
     this.game.projectedHitstop=this.tape.projectedHitstop===true;
     this.size=this.game.birds.length;
     this.frame=0;

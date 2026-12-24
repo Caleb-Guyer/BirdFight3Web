@@ -3,6 +3,7 @@ import {applyDamage,healthArena,healthBounds} from './health.js';
 import {shellDamage,voidReturn} from './null-rock.js';
 import {decideMatch} from './sudden-death.js';
 import {beginReturn,stockPoint,returnToNest,finishReturn,leaveNest} from './respawn.js';
+import {applyBuffs} from './powerups.js';
 import {SoundCues} from './audio/cues.js';
 import {ringOut} from './art/scene.js';
 import {cpuInput} from './cpu.js';
@@ -13,7 +14,7 @@ import { defenseTick, defenseInput, moveDodge, guard, block, landing, techSurfac
 import { grabContact, positionHeld, hold, mash, interrupt } from './grabs.js';
 import { Arena, battlefield } from './arena.js';
 import { birds } from './catalog.js';
-import { useMove, effects, defend, modifyDamage, onDamage, tickSpecial, postMove, refreshViews, hanging, breakFort } from './moves.js';
+import { useMove, effects, defend, modifyDamage, onDamage, tickSpecial, postMove, refreshViews, hanging, breakFort, resetStockSpecials } from './moves.js';
 // A fighter's position is the midpoint between their feet. All times are ticks.
 export const HZ = 60, LIMIT = 150 * HZ, STOCKS = 3;
 import {LEFT,RIGHT,UP,ATTACK,SPECIAL,DOWN,TAUNT,GRAB,CYCLE,AIM_UP,AIM_DOWN} from './buttons.js';
@@ -388,6 +389,23 @@ export class Match {
   respawn(b){
     Object.assign(b,fighter(b.id,b.key,this.arena),{stocks:b.stocks,ult:b.ult});
   }
+  // Regular losses and Sudden Death use the same desktop stock reset.
+  // Read these first since Classic can replace the fighter in place.
+  spawnStock(b,tiebreakerSpawn){
+    const {ult,stale,buffs,cooldown}=b;
+    if(tiebreakerSpawn)b=tiebreakerSpawn(b.id,1);
+    else this.respawn(b);
+    if(!this.legacyStocks)b.ult=ult;
+    if(this.legacyStockState)return b;
+    b.stale=stale;
+    if(cooldown.attack)b.cooldown.attack=cooldown.attack;
+    if(buffs){
+      b.buffs=buffs;
+      applyBuffs(this,b);
+    }
+    resetStockSpecials(this,b);
+    return b;
+  }
   ko(b) {
     b.nest=b.nestFloor=null;
     const zone=this.arena.exitZone(b);
@@ -427,7 +445,7 @@ export class Match {
     this.freeze=Math.max(this.freeze,depletion?5:6);
     stage.shakeIntensity=Math.max(stage.shakeIntensity,depletion?14:18);
     if(!b.stocks){b.respawn=Infinity;return;}
-    this.respawn(b);
+    this.spawnStock(b);
     beginReturn(this,b,stockPoint(this,b,zone));
   }
 }

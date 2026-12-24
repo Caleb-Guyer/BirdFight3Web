@@ -19,6 +19,7 @@ export function stateCheck(game){
     return [b.skinKey,b.hp,b.size,b.rockPhase,b.ascended,b.nest||b.nestFloor,checkKeys.map(k=>Math.round(b[k]*1000)),b.last,b.lock,b.hopMove,b.shortHop,b.ledgeAction,b.ledgeDelay,
       b.brain&&Object.keys(b.brain).sort().map(k=>[k,Math.round(b.brain[k]*1000)]),
       b.stale,use(b.cast),Object.keys(b.cooldown).sort().map(k=>[k,Math.round(b.cooldown[k]*1000)]),
+      ...(game.legacyStockState?[]:[b.buffs]),
       m&&[m.type,m.t,m.kind,m.variant,m.way,m.charge,m.targets,m.lock,m.hit,use(m.use)]];
   };
   const obj=o=>[o.id,o.kind,Math.round(o.x*100),Math.round(o.y*100),o.life,use(o.use)];

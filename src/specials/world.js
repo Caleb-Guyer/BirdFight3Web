@@ -96,20 +96,33 @@ class World extends S.Summons {
     for(const b of birds){
       const a=this.players[b.id];
       if(a?.web!==b||a.type!==b.key.toUpperCase()||a.life!==b.cooldown){
-        if(a)this.clear(a);
-        const fresh=this.match.route?.makeBird(this,b)??new S.Bird(this,b);
-        fresh.name=this.match.feedName(b);
-        fresh.life=b.cooldown;
-        if(b.reborn)fresh.phoenixRebornActive=true;
-        fresh.pelicanCargoCount=b.cargo;
-        if(fresh.isOpiumEchoPair())fresh.opiumResourceMeter=b.resource;
-        if(b.key==='goose')fresh.gooseTerritoryMeter=b.resource;
-        if(b.nullRock)fresh.specialMaxCooldown=1080;
-        fresh.casts={};
-        this.players[b.id]=fresh;
+        this.replacePlayer(b);
       }
       this.isAI[b.id]=!b.classicScripted&&!!this.getCpuLevel(b.id);
     }
+  }
+  replacePlayer(b,stock=false){
+    const a=this.players[b.id];
+    if(a)this.clear(a);
+    const fresh=this.match.route?.makeBird(this,b)??new S.Bird(this,b);
+    fresh.name=this.match.feedName(b);
+    fresh.life=b.cooldown;
+    if(b.reborn)fresh.phoenixRebornActive=true;
+    fresh.pelicanCargoCount=b.cargo;
+    if(fresh.isOpiumEchoPair())fresh.opiumResourceMeter=b.resource;
+    if(b.key==='goose')fresh.gooseTerritoryMeter=b.resource;
+    if(b.nullRock)fresh.specialMaxCooldown=1080;
+    // Bird.onDefeated resets directional reuse timers, summons and casts.
+    // The shared cooldowns and fractional recovery clock survive a stock.
+    if(stock&&a){
+      fresh.specialCooldown=a.specialCooldown;
+      fresh.specialMaxCooldown=a.specialMaxCooldown;
+      fresh.crowSwarmCooldown=a.crowSwarmCooldown;
+      fresh.cooldownFraction=a.cooldownFraction;
+    }
+    fresh.casts={};
+    this.players[b.id]=fresh;
+    return fresh;
   }
   clear(a){
     for(const key of ['crowMinions','chickMinions','mockingbirdShadowMinions']){

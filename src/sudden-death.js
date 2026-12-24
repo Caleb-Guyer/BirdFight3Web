@@ -55,13 +55,12 @@ function startTiebreaker(g,contenders,spawn){
   stage.piranhaHazards=[];stage.dockShipBomb=null;
   const n=contenders.length,spacing=clamp(240-n*18,130,220);
   g.birds=g.birds.map(old=>{
-    const ult=old.ult,slot=contenders.indexOf(old);
-    const b=spawn(old.id,slot<0?0:1);
-    if(slot<0)return Object.assign(b,{retired:true,respawn:Infinity,x:-5400-old.id*240,y:4200-g.arena.origin,floor:null});
+    const slot=contenders.indexOf(old);
+    if(slot<0)return Object.assign(spawn(old.id,0),{retired:true,respawn:Infinity,x:-5400-old.id*240,y:4200-g.arena.origin,floor:null});
+    const b=g.spawnStock(old,spawn);
     b.percent=b.hp?b.hp-1:300;
     const s=bodyScale(b);
     const base=g.legacyStocks?spawnPoint(g.arena,s):battlefieldPoint(g,s);
-    if(!g.legacyStocks)b.ult=ult;
     beginReturn(g,b,{x:base.x+(slot-(n-1)/2)*spacing-40+40*s,y:base.y});
     return b;
   });

@@ -50,6 +50,10 @@ export function useMove(g,b,o,way,ultimate){
   return true;
 }
 
+export function resetStockSpecials(g,b){
+  updateState(world(g).replacePlayer(b,true));
+}
+
 export function effects(g){
   const w=world(g);
   w.sync();
@@ -63,6 +67,13 @@ export function effects(g){
       const ticks=Math.floor(a.cooldownFraction);
       a.cooldownFraction-=ticks;
       a.tickKitTimers(1,ticks);
+      // Bird.update runs timers before the return, but waits to restart
+      // passive abilities (including Rooster's chicks) until control resumes.
+      if(b.nest&&!g.legacyStockState){
+        if(b.cooldown.attack)b.cooldown.attack=Math.max(0,b.cooldown.attack-ticks);
+        updateState(a);
+        continue;
+      }
       a.ledgeHanging=!!b.ledge;
       a.resetFlight(a.isInDockWater());
       a.ensureRoosterStartingChicks();
