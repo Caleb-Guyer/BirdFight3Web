@@ -299,8 +299,8 @@ test('occupying vents advances the checkpoint, contested vents stall, and reachi
 test('protect, survival, battle waves, timed failures and boss triggers resolve independently',()=>{
   const protect=new SoloMatch(spec('story',2,'falcon'));protect.ko(protect.friends[0]);tick(protect,9);
   assert.equal(protect.winner,1);
-  const survive=new SoloMatch(spec('story',1,'pelican',1));survive.time=1;survive.step();assert.equal(survive.winner,0);
-  const failed=new SoloMatch(spec('story'));failed.time=1;failed.step();assert.equal(failed.winner,null);
+  const survive=new SoloMatch(spec('story',1,'pelican',1));survive.phaseTime=survive.phaseLimit-1;survive.step();assert.equal(survive.winner,0);
+  const failed=new SoloMatch(spec('story'));failed.phaseTime=failed.phaseLimit-1;failed.step();assert.equal(failed.winner,null);
   failed.step();assert.equal(failed.winner,1);
   const wave=new SoloMatch(spec('classic',0,'turkey'));
   for(const f of wave.foes)wave.ko(f);tick(wave,9);assert.equal(wave.wave,0);
@@ -463,5 +463,7 @@ test('the reflection relay, duel, and playable escape run all reach their exits'
     const recover=!floor&&!p.floor&&!p.double&&p.canRise&&p.vy>4&&p.y> -115;
     race.step(RIGHT|(i<jump||extra?UP:0)|(recover?UP|SPECIAL:0));
   }
-  assert.equal(race.winner,0);assert.ok(p.x>=22040);
+  // Same input tape through all 3,139 desktop CaveEscapeSequence ticks.
+  assert.equal(race.winner,0);assert.equal(race.ticks,3139);
+  assert.ok(Math.abs(p.x-22042.957)<.001);
 });

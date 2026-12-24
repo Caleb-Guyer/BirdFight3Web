@@ -16,25 +16,9 @@ function oval(c,x,y,r,h,color,weight=0){
   if(weight){c.strokeStyle=color;c.lineWidth=weight;c.stroke();}
   else{c.fillStyle=color;c.fill();}
 }
-function cave(c,m,img,cam){
-  const center=Math.floor(cam.x/1800)*1800;
-  for(let i=-2;i<=2;i++)c.drawImage(img,center+i*1800-900,-884,1802,1014);
-  box(c,cam.x-3600,-1480,7200,2600,'#04091c69');
-  box(c,cam.x-3600,0,7200,840,'#0d0b19');
-  for(const p of m.arena.floors){
-    const w=p.right-p.left;
-    box(c,p.left,p.y,w,p.h,p.y===0?'#413046':'#825047');
-    box(c,p.left,p.y,w,13,p.y===0?'#f0945c':'#ffe195');
-    for(let j=0;j<w-32;j+=80)box(c,p.left+j,p.y+24,34,11,'#392438');
-  }
-  for(const p of m.rocks)text(c,'▲',(p.left+p.right)*.5,p.y-36,36,gold);
-  box(c,m.front-3400,-1440,3554,2260,'#ef412dbb');
-  for(let i=0;i<19;i++)oval(c,m.front+155,-i*67+80,22+Math.sin(i+m.ticks*.12)*16,68,'#ffae36be');
-}
-export function soloWorld(c,m,img,cam){
+export function soloWorld(c,m){
   c.save();
   const pulse=Math.sin(m.ticks*.085);
-  if(m.escape)cave(c,m,img,cam);
   for(const f of m.shocks){
     box(c,f.x-88,f.y-305,176,315,f.life<=8?'#ff7144dd':'#ff332c38');
     box(c,f.x-88,f.y-6,176,10,red);
@@ -115,8 +99,7 @@ export function soloHud(c,w,h,m,touch,cam){
   const cy=head+size*.33;
   box(c,(w-mw)/2,cy-mh/2,mw,mh,'#07132bec');
   const time=m.overtime?'Sudden death':m.time===Infinity?'Untimed':clock(m.time);
-  let detail=m.escape?Math.min(100,Math.floor(player.x*100/22040))+'%':
-    m.targetPoint&&m.total?'Target '+(m.count+1)+' / '+m.total:
+  let detail=m.targetPoint&&m.total?'Target '+(m.count+1)+' / '+m.total:
     m.waves.length>1?'Wave '+(m.wave+1)+' / '+m.waves.length:
     m.journey?'Ch. '+(m.e.chapter+1)+(m.run.mode==='adventure'?' • Battle '+(m.e.battle+1):''):
     m.story?'Phase '+(m.phase+1)+' / '+m.e.phases.length:
@@ -143,14 +126,21 @@ export function soloHud(c,w,h,m,touch,cam){
     const progress=m.objective==='survive'||m.objective==='protect'?m.phaseTime/m.tuning.ticks[m.phase]:
       m.objective==='capture'||m.objective==='hold-zone'?(m.count+m.charge/m.hold)/m.total:null;
     objective=(m.phase+1)+'/'+m.e.phases.length+'   '+m.goal+(progress===null?'':'   '+Math.round(progress*100)+'%');
+    if(m.timed){
+      const objectiveClock=clock(m.phaseLimit-m.phaseTime);
+      detail=(m.targetPoint?'Target '+(m.count+1)+'/'+m.total+'   •   ':'')+'Objective '+objectiveClock;
+    }
     if(m.contested)detail='Contested • '+detail;
   }
   text(c,objective,w*.5,cy-size*.55,size,'white',mw-15);
   if(info)detail=info;
   const lives=m.rush||m.daily||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
-  const suffix=m.trial?'   •   Lives '+lives+'/3':m.rush?'   •   Repairs '+lives+'/3':m.journey&&info?'':spectator?'   •   '+m.friends.filter(b=>b.stocks).length+' left':m.job||m.escape?'':m.story?
-    (m.friends.length?'   •   '+m.friends.filter(b=>b.stocks&&!b.respawn).length+' allies':''):'   •   '+lives+(lives===1?' life':' lives');
-  text(c,time+'   •   '+detail+suffix,w*.5,cy+size*.56,size*.93,m.time<600?red:gold,mw-16);
+  const allies=m.friends.filter(b=>b.stocks&&!b.respawn).length;
+  const suffix=m.trial?'   •   Lives '+lives+'/3':m.rush?'   •   Repairs '+lives+'/3':m.journey&&info?'':spectator?'   •   '+allies+' left':m.job?'':m.story?
+    (m.friends.length?'   •   '+allies+(allies===1?' ally':' allies'):''):'   •   '+lives+(lives===1?' life':' lives');
+  const timer=m.campaign&&!m.overtime?'Mission '+time:time;
+  const urgent=m.time<600||m.timed&&m.phaseLimit-m.phaseTime<600;
+  text(c,timer+'   •   '+detail+suffix,w*.5,cy+size*.56,size*.93,urgent?red:gold,mw-16);
   if(m.bossRush){
     // Health thresholds belong to the whole enemy team, not the current target.
     const x=(w-mw)/2,base=cy+mh/2,bar=compact?5:7,ratio=m.bossRush.ratio;
@@ -175,7 +165,7 @@ export function soloHud(c,w,h,m,touch,cam){
   for(const p of markers){
     if(m.job?.[2]==='memory'&&!m.route?.classicTitmouseMemoryRevealFrames)continue;
     const dx=p.x-player.x,screen=(p.x-cam.x)*cam.scale+w/2;
-    if(screen<w*.085||screen>w*.915||m.escape){
+    if(screen<w*.085||screen>w*.915){
       const x=w*(dx<0?.068:.932),y=h*.41;
       if(shown.has(x))continue;
       shown.add(x);

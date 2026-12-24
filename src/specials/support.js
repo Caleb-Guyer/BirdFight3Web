@@ -104,6 +104,7 @@ export class Actor{
   overlapsAttackArea(x,y,w,h,ax,ay,aw,ah){return Math.abs(ax-x)<=aw+w&&Math.abs(ay-y)<=ah+h;}
   isOnGround(){
     const {floor,x,y}=this.web;
+    if(this.game.match.escape)return !!floor;
     return !!floor&&Math.abs(y-floor.y)<.01&&x>=floor.left&&x<=floor.right;
   }
   isInDockWater(){return this.game.isDockWaterAt(this.bodyCenterX())&&this.bodyCenterY()+10>=this.game.dockWaterSurfaceY();}

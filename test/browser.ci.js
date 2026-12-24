@@ -438,9 +438,15 @@ try {
   await late.keyboard.up('d');
   await capture(late,'cave');
   await late.waitForSelector('#overlay:visible');
+  assert.equal(await late.textContent('#result'),'The cave closed');
+  assert.equal(await late.textContent('#stats'),'The charge overtook the tunnel.');
+  assert.equal(await late.textContent('#resume'),'Retry escape');
   await late.click('#resume');
-  assert.equal(await late.textContent('#launchSolo'),'Run!');
+  await late.waitForSelector('#overlay:hidden');
+  assert.ok(await late.isVisible('#arena'));
   assert.equal((await disk(late)).story.runs.the_null_rock.part,'escape');
+  await late.keyboard.press('Escape');
+  await late.waitForSelector('#begin:visible');
   await late.close();
 
   // Play the two new tabs with direct browser input in their own profile.

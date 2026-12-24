@@ -82,7 +82,7 @@ export function startSwarm(g,smash=false){
   }else g.addToKillFeed('SUDDEN DEATH! A MURDER OF CROWS DESCENDS!');
   g.sounds.playHugewaveSfx();
   g.emit('call',g.birds.find(b=>b.stocks)||g.birds[0],'SUDDEN DEATH',0,-300);
-  if(g.solo)g.goal=smash?'Sudden death • 1 stock at 300%':'Sudden death • Survive the swarm';
+  if(g.solo&&!g.campaign)g.goal=smash?'Sudden death • 1 stock at 300%':'Sudden death • Survive the swarm';
   advanceSwarm(g);
 }
 

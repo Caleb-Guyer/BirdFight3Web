@@ -1,4 +1,5 @@
 import {StoryBattle,tuneStory} from './story/runtime.js';
+import {buildCave,stepEscape} from './story/escape.js';
 import {formation} from './formation.js';
 import {coalition} from './story/finale.js';
 import {awaken} from './null-rock.js';
@@ -34,11 +35,6 @@ const distance=(b,p)=>Math.hypot(b.x-p.x,b.y-p.y);
 const held=m=>['carry','hold'].includes(m?.type);
 const living=b=>b.stocks>0;
 const active=b=>living(b)&&!b.respawn;
-const obstacle=(x,y,width,h)=>({left:x,right:x+width,y,h});
-const gaps=[[2460,280],[4680,390],[7270,300],[10120,470],[13240,350],[16280,430],[19380,520]];
-const rocks=[[1540,100,120],[3270,145,175],[3980,90,110],[5820,170,210],[6680,110,135],
-  [8460,190,235],[9310,120,150],[11180,200,245],[12240,110,135],[14580,175,210],[15500,105,130],
-  [17620,220,255],[18610,120,145],[20780,185,225]];
 const jobs={
   'bonus-relay':[3,'Break the targets','hit'],
   'nectar-dash':[12,'Fly through the flower gates','touch'],
@@ -65,7 +61,7 @@ const nullCore='the_null_rock';
 export const modeNames={adventure:'Adventure',episodes:'Episodes',story:'Story Mode',classic:'Classic Mode',rush:'Boss Rush',flock:'Flock Run',daily:'Daily Challenge',...challengeNames};
 export function fightPlan(run){
   const e=encounter(run);
-  if(run.part==='escape')return {title:'Cave escape',stage:'main-cave',song:'music-escape.mp3',
+  if(run.part==='escape')return {title:'The Last Flight',stage:'main-cave',song:'music-escape.mp3',
     goal:'Run right and jump over the gaps before the tunnel collapses.',hero:'pigeon',allies:[],waves:[]};
   const stage=e.id===nullCore&&run.phase===4?'variant-null-rock-duel':e.stage;
   const bossSong={'seamreaver-boss':'razorbill-seamreaver','bellkeeper-boss':'grinch-bellkeeper','debt-engine-boss':'vulture-debt-engine'}[e.style];
@@ -117,7 +113,7 @@ export class SoloMatch extends Match {
     this.waves=plan.waves.map((team,k)=>team.map((f,i)=>this.add(f,1,i,k)));
     if(!this.journey&&!this.rush&&!flockRun&&!daily)this.friends=allies();
     this.keys=this.birds.map(b=>b.key);
-    if(this.escape){this.buildCave();return;}
+    if(this.escape){buildCave(this);return;}
     if(isRock(user.key,flockRun||daily?user.skinKey:skin)){
       awaken(user);user.title=user.profile.name;
       if(!flockRun&&!daily&&!this.classic?.smash)user.hp=user.bossHealth;
@@ -167,7 +163,8 @@ export class SoloMatch extends Match {
     Object.assign(b,{hp:Math.round(stamina),stocks:lives,boss,size,wave,order,skinKey:f.skinKey,
       title:(f.name||f.title||b.profile.name).replace(/^(EX Boss|Ally|Elite|Boss|Giant): /,''),
       profile:{...b.profile}});
-    if(this.story&&!this.escape)tuneStory(this,b,f);
+    if(this.escape)b.hp=100;
+    else if(this.story)tuneStory(this,b,f);
     else if(this.classic)tuneClassic(this,b);
     else if(this.journey)tuneAdventure(this,b,f);
     else if(this.rush||this.flockRun){
@@ -280,51 +277,18 @@ export class SoloMatch extends Match {
       this.finish(true,'Redline Run '+redlineRank(this.time));
     }else if(this.time<=0)this.route.timeout();
   }
-  buildCave(){
-    const a=this.arena,b=this.birds[0];
-    a.floors=[];a.left=0;a.right=22400;a.bottom=0;a.top=-850;
-    a.vents=[];a.moving=[];a.nectar=[];a.fields=[];a.banks=[];
-    let x=0;
-    for(const [start,w] of [...gaps,[22400,0]]){
-      a.floors.push(obstacle(x,0,start-x,460));x=start+w;
-    }
-    this.rocks=rocks.map(([x,w,h])=>obstacle(x,-h,w,h));a.floors.push(...this.rocks);
-    b.x=460;b.y=0;b.floor=a.floors[0];this.time=3900;this.front=-450;
-    this.targetPoint={x:22040,y:0,caption:'EXIT'};this.goal='Escape the collapsing cave';
-  }
-  caveTick(){
-    const b=this.birds[0];
-    this.front=Math.max(-450,this.ticks*6.15-900);
-    for(const r of this.rocks)if(b.x>r.left-22&&b.x<r.right+15&&b.y>r.y+6&&b.y<=0){
-      // CaveEscapeSequence lets a special break any rock. Normal attacks
-      // only break smaller rocks while approaching their front face.
-      const width=r.right-r.left;
-      const front=b.facing>0?b.x<=r.left+width*.58:b.x>=r.left+width*.42;
-      if(b.move?.skill||(b.move?.type==='attack'&&width<=145&&front)){
-        this.rocks=this.rocks.filter(p=>p!==r);
-        this.arena.floors=this.arena.floors.filter(p=>p!==r);
-        b.vx*=.72;this.sounds.playCampaignCaveRockBreakCue();continue;
-      }
-      b.x=b.vx>=0?r.left-22:r.right+15;b.vx=0;
-    }
-    if(b.x>=22040)this.finish(true,'The sky opens');
-    else if(b.x<this.front+155||b.y>435||this.time<=0){
-      this.sounds.playCampaignCaveCollapseCue();
-      this.finish(false,'The tunnel collapsed');
-    }
-  }
   step(input=0){
     this.events.length=0;this.sounds.clear();
     if(this.winner!==null)return;
     if(this.freeze>0){this.freeze--;return;}
     this.ticks++;this.phaseTime++;if(!this.overtime)this.time--;
-    if(this.escape&&this.ticks===1)this.sounds.playCampaignCaveCollapseCue();
+    if(this.escape){stepEscape(this,input);return;}
     if(this.finalCore&&this.phaseTime===1&&this.phase<4){
       this.sounds.vary(clips.hugewaveClip,.64+this.phase*.07,.72-this.phase*.06,.018);
     }
     if(this.flockRun&&this.time<=0){this.finish(false,'Time up');return;}
     this.arena.tick(this);
-    if(!this.escape)tickBuffs(this);
+    tickBuffs(this);
     if(this.daily&&this.time<=0&&!this.overtime)startSwarm(this);
     effects(this);
     const hero=this.birds[0];
@@ -342,7 +306,6 @@ export class SoloMatch extends Match {
       this.input(b,o,mask);
     }
     for(const b of this.birds)if(active(b)&&!b.classicTarget&&!b.held)this.motion(b);
-    if(this.escape){this.caveTick();return;}
     tickItems(this);
     const live=this.birds.filter(active);
     for(const b of live){
@@ -376,6 +339,7 @@ export class SoloMatch extends Match {
     this.bossRush?.tick();
     this.projectiles();
     if(this.winner!==null)return;
+    if(this.campaign&&this.time<=0&&!this.overtime)startSwarm(this);
     if(this.classic&&redlineTick(this,hero))this.sounds.vary(clips.steamAchievementClip,.50,1.32,.014);
     if(this.classic&&this.run.hero==='hummingbird'&&!this.smashTie){
       hummingbirdTick(this,hero);

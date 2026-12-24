@@ -324,7 +324,7 @@ export function setupSolo(api,book){
       (run.index===6?'EX':'Boss '+(run.index+1)+'/6')+'  /  Repairs '+(3-run.deaths)+'/3  /  '+rushTime(run.elapsed):'Intensity '+run.intensity.toFixed(1)+'  /  '+run.score+' pts';
     const details=block('roundBody',label(isJourney(mode)?extra:modeNames[mode]+'   /   '+extra),
       heading(isJourney(mode)?plan.title.replace(/^(Battle|Chapter) \d+: /,''):plan.title),
-      note(escape?'Pigeon has 65 seconds. Keep moving and double jump over the taller rocks.':
+      note(escape?'You have 65 seconds. Move as soon as the tunnel opens. Double jump across gaps, attack small rocks head-on or use a Special to break any rock.':
         mode==='trial'?e.announcer+'  •  '+e.briefing:e.briefing),
       el('div','goal',plan.goal));
     if(mode==='cup')details.append(lineup(...Array.from({length:run.bracket.length/2},(_,i)=>run.bracket.slice(2*i,2*i+2).map(type=>({type})))));
@@ -470,6 +470,7 @@ export function setupSolo(api,book){
       return {subtitle:'Rite Cleared',info:'Advance to Trial '+(run.index+1)+'  •  '+encounter(run).name,next:'Continue'};
     }
     if(mode==='daily')return daily.result(run,match);
+    if(match.escape&&failed)return {subtitle:'The cave closed',info:match.reason,next:'Retry escape'};
     if(mode==='classic'&&run.part==='continue')return {subtitle:'Defeat',info:match.reason+'  •  Intensity '+run.intensity.toFixed(1),next:'Continue options'};
     const subtitle=lost?'Run over':bonus&&(failed||match.route?.expired)?'Bonus ended':failed?'Try again':match.escape?'Escaped!':'Victory!';
     let info=match.reason;

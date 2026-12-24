@@ -55,7 +55,7 @@ class World extends S.Summons {
     this.shakeIntensity=0;
     this.particles=[];this.particleSeed=(g.seed^0x5ef3187)>>>0;
     for(const key of ['scores','damageDealt','eliminations','specialHits','specialDamageDealt','leanTime'])this[key]=Array(48).fill(0);
-    this.platforms=g.arena.floors.map(ref=>({ref,h:ref.h,
+    this.platforms=g.escape?[]:g.arena.floors.map(ref=>({ref,h:ref.h,
       get x(){return ref.left+3000;},get w(){return ref.right-ref.left;},
       get y(){return ref.y+g.arena.origin;}
     }));

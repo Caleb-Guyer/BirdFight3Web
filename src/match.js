@@ -54,7 +54,7 @@ export function start(b, type, duration, attributes={}) {
   b.move={type, duration, t:0, hit:false, ...attributes};
   return b.move;
 }
-function resetAir(b) {
+export function resetAir(b) {
   b.airDodge=b.canRise=b.double=true;
   b.flight=b.drop=0;b.fastFall=false;b.skip=null;
 }

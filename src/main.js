@@ -15,7 +15,7 @@ import { VersusMatch } from './versus-match.js';
 import { setupBattles } from './battle-ui.js';
 import { setupOnline } from './online-ui.js';
 import { fighterSlot, rulesFor, checkpointed, standings, seriesScore } from './battles.js';
-import { HZ } from './match.js';
+import { HZ,LEFT,RIGHT,UP,DOWN,ATTACK,SPECIAL,GRAB } from './match.js';
 import { Preferences, keyMaps, physicalKey, promptNames, movePrompts } from './settings.js';
 import { Controllers } from './controllers.js';
 import { setupOptions } from './options.js';
@@ -185,13 +185,27 @@ function start() {
 function clearVictory(){
   victory?.stop();victory=null;resultSong=null;
 }
+const escapeRetry=UP|ATTACK|SPECIAL|GRAB;
+function updateBindings(){
+  bindings=keyMaps(settings,humans());
+  if(!game?.escape)return;
+  for(const [code,action] of Object.entries({ArrowLeft:LEFT,ArrowRight:RIGHT,ArrowUp:UP,ArrowDown:DOWN})){
+    bindings[0][code]??=action;
+  }
+  renderer.escapeButtons=promptNames(settings,0,inputKind);
+}
+function retryEscape(){
+  game=new SoloMatch(game.run,game.seed);
+  beginMatch();
+}
 function beginMatch(){
   if(front.visible){returnToFront=true;front.hide();}
   clearVictory();
   if($('studio').open)$('studio').close();
   historyUI.start(game);
   $('telemetry').hidden=$('mission').hidden=$('trainingOptions').hidden=true;
-  bindings=keyMaps(settings,humans());
+  updateBindings();
+  $('tools').querySelector('[data-key]').hidden=!!game.escape;
   if(settings.fullscreen&&!document.fullscreenElement&&navigator.userActivation?.isActive)fullscreen(true);
   $('pauseButton').setAttribute('aria-label',game.online?'Leave online fight':'Pause match');
   $('pauseButton').querySelector('use').setAttribute('href',game.online?'#x':'#pause');
@@ -257,6 +271,10 @@ function panel(next) {
     $('resume').textContent=result?.next||'Resume';
     $('menu').textContent=['cup','trial'].includes(solo.mode)?'Challenges':modeNames[solo.mode];
     $('retry').textContent=game.trial?'Forfeit rite':game.rush?'Forfeit boss':game.classic||game.daily?'Forfeit round':'Restart from checkpoint';
+    if(game.escape){
+      $('retry').textContent='Restart escape';
+      $('menu').textContent='Return to Story';
+    }
     if(game.classic||game.rush||game.trial||game.daily)delete $('retry').dataset.confirm;
     if(game.trial&&!over){
       $('stats').textContent=game.mutator+'  •  Lives '+(3-game.run.deaths)+'/3';
@@ -297,7 +315,10 @@ function panel(next) {
   $('earnings').textContent=(delta?'+'+delta.toLocaleString()+' Bird Coins':'')+
     (book.status==='saved'?'':'  •  Progress is only saved in this tab');
   $('retry').hidden=over||game.solo&&solo.mode==='cup';
-  if(over){
+  if(over&&game.escape){
+    if(game.winner===0){leaveMatch();solo.present();return;}
+    $('resume').focus({preventScroll:true});
+  }else if(over){
     victory=showVictory(game,renderer,book,delta,song=>{
       resultSong=song;audioState(true);
     });
@@ -353,12 +374,14 @@ $('pauseButton').onclick=togglePause;
 $('resume').onclick=()=>{
   if(game.online){online.advance();return;}
   if(state!=='over'){play();return;}
+  if(game.escape){retryEscape();return;}
   if(game.solo){leaveMatch();solo.present();return;}
   if(checkpointed(game.run)){back(true);return;}
   game=new VersusMatch(book.createBattle({...game.run,stage:game.arena.key}));
   beginMatch();
 };
 $('retry').onclick=()=>{
+  if(game.escape){retryEscape();return;}
   if(game.classic||game.rush||game.trial||game.daily){
     if(!$('retry').dataset.confirm){
       $('stats').textContent=game.trial||game.daily?(game.run.deaths===2?
@@ -437,6 +460,11 @@ window.addEventListener('keydown',event=>{
     event.preventDefault();if(!event.repeat)fullscreen();return;
   }
   if(front.visible){front.key(event);return;}
+  if(game?.escape&&state==='over'&&(bindings[0][physicalKey(code)]&escapeRetry)){
+    event.preventDefault();
+    if(!event.repeat)retryEscape();
+    return;
+  }
   if(state==='over'&&['Enter','Space'].includes(code)&&(event.repeat||victory?.advance())){
     event.preventDefault();return;
   }
@@ -455,7 +483,7 @@ window.addEventListener('keydown',event=>{
   if(code==='Escape'||code==='KeyP'&&!bindings.some((row,i)=>humans()[i]&&row.KeyP)){
     event.preventDefault();
     if(!event.repeat) {
-      if(state==='over'&&!game.online)back();
+      if(state==='over'&&!game.online||game?.escape&&code==='Escape')back();
       else togglePause();
     }
     return;
@@ -573,7 +601,7 @@ const solo=setupSolo({
   cancelLaunch(){generation++;},
   async launch(run){
     const id=++generation;
-    const selected=run.mode==='story'?missionSkin(book.data,run):look(book.data,run.hero)?.key;
+    const selected=run.part==='escape'?null:run.mode==='story'?missionSkin(book.data,run):look(book.data,run.hero)?.key;
     const next=new SoloMatch(run,Math.floor(Math.random()*4294967296),selected);
     const outfits=next.birds.map(b=>{
       const key=next.keys[b.id];
@@ -584,15 +612,12 @@ const solo=setupSolo({
       const img=new Image();img.src='assets/'+file;
       await img.decode();return img;
     };
-    const [island,art]=await Promise.all([
-      next.escape?fetchArt('stages/main-cave.jpg'):null,
-      fighterImages(outfits,fetchArt)
-    ]);
+    const art=await fighterImages(outfits,fetchArt);
     if(generation!==id||state!=='solo')return;
     if($('vault').open||$('vaultHub').open){solo.present();return;}
     if(guide.open)guide.close();
     game=next;
-    renderer=new Renderer($('arena'),{art,island,outfits,names:next.birds.map(b=>b.title)});
+    renderer=new Renderer($('arena'),{art,outfits,names:next.birds.map(b=>b.title)});
     $('battle').setAttribute('aria-label',next.plan.title+' — '+next.goal);
     beginMatch();
   }
@@ -682,7 +707,7 @@ function hubHome(){
   front.show();
 }
 function applySettings(key){
-  bindings=keyMaps(settings,humans());
+  updateBindings();
   Object.assign(display,{fps:settings.fps,ambient:settings.ambient,particles:settings.particles,shake:settings.shake});
   document.documentElement.style.setProperty('--gameLight',settings.brightness===50?'none':'brightness('+(1+(settings.brightness-50)*.0072)+')');
   audioState();
@@ -712,6 +737,7 @@ const options=setupOptions(prefs,pads,{
 function device(kind,player=0){
   const changed=inputKind!==kind;
   inputKind=kind;options.active(kind,player);
+  if(changed&&game?.escape)renderer.escapeButtons=promptNames(settings,0,inputKind);
   if(changed){training.refreshInputs();if(front.visible)front.hints();if(releases.active)releases.prompts();}
   document.body.classList.toggle('usingPad',kind==='pad');
   const hint=document.querySelector('#setup .hint kbd');
@@ -752,6 +778,9 @@ function pollControllers(now){
       return;
     }
     if(changed&&state!=='play'){pads.clear();return;}
+    if(state==='over'&&game?.escape&&!activeDialog()&&!player&&(edges&escapeRetry)){
+      retryEscape();return;
+    }
     if(state==='play'&&!activeDialog()){
       if(!human[player])continue;
       if(nav.includes('pause')){togglePause();return;}

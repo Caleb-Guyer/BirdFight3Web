@@ -102,6 +102,33 @@ try{
     await open();await click('#begin');
     assert.match(await page.textContent('.skySelection .note'),/Phase 5/);
     assert.equal((await saved()).story.runs.the_null_rock.skin,'CITY_PIGEON');
+    await page.evaluate(async()=>{
+      const {Journal}=await import('./src/progress.js');
+      const j=new Journal(localStorage);
+      j.setPart(j.data.story.runs.the_null_rock,'escape');
+    });
+    await open();await click('#begin');
+    await page.evaluate(async()=>{
+      const {SoloMatch}=await import('./src/solo-match.js');
+      const step=SoloMatch.prototype.step;
+      SoloMatch.prototype.step=function(...inputs){
+        window.flight=this;
+        if(!this.ticks){
+          window.startPose=[this.introFrames,this.time,this.birds[0].x];
+          this.ticks=180;this.time-=180;
+        }
+        if(window.finishEscape)this.birds[0].x=22040;
+        else if(this.ticks>180)return;
+        return step.apply(this,inputs);
+      };
+    });
+    await click('#launchSolo');
+    await page.waitForFunction(()=>window.flight?.ticks===181);
+    assert.deepEqual(await page.evaluate(()=>window.startPose),[0,3900,560]);
+    await shot('blast-warning');
+    await page.evaluate(()=>window.finishEscape=true);
+    await page.waitForSelector('#cinema[data-part=epilogue]');
+    assert.equal((await saved()).story.runs.the_null_rock.part,'epilogue');
     assert.deepEqual(errors,[]);
     await page.close();
   }

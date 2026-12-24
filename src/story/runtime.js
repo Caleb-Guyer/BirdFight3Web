@@ -33,6 +33,9 @@ export class StoryBattle{
   constructor(g){
     this.g=g;
     const phases=g.e.phases;
+    // BirdGame3.applyCampaignMissionArenaModifiers uses the full authored
+    // route, even when a new attempt starts from a later checkpoint.
+    g.time=Math.max(150*60,90*60+phases.reduce((sum,p)=>sum+p.targetTicks,0));
     const reserve=!bossPhase(phases[g.phase])&&phases.slice(g.phase+1).some(bossPhase);
     if(reserve)for(const b of g.foes)if(b.boss){b.reserved=true;b.respawn=Infinity;}
     formation(g);
@@ -44,7 +47,7 @@ export class StoryBattle{
     g.goal=p.label;g.objective=p.objective;g.total=Math.max(1,p.targetCount);
     g.phaseTime=g.count=g.charge=0;g.contested=false;g.hold=g.tuning.hold;
     g.timed=timed.includes(p.objective)&&p.targetTicks>0;
-    g.time=g.timed?g.tuning.ticks[g.phase]:Infinity;
+    g.phaseLimit=g.timed?g.tuning.ticks[g.phase]:Infinity;
     if(g.finalCore)openFinale(g);
     if(bossPhase(p))this.release();
     this.marker();
@@ -94,15 +97,15 @@ export class StoryBattle{
     if(p==='protect'&&g.friends.length&&!g.friends.some(active)){
       g.finish(false,'Your protected flock fell');return;
     }
-    if(p==='survive'){if(g.time<=0)this.advance();return;}
-    if(p==='protect'&&g.time<=0||p==='gauntlet'&&gone||p==='elimination'&&gone){
+    if(p==='survive'){if(g.phaseTime>=g.phaseLimit)this.advance();return;}
+    if(p==='protect'&&g.phaseTime>=g.phaseLimit||p==='gauntlet'&&gone||p==='elimination'&&gone){
       this.advance();return;
     }
     if(m){
       const nearby=(b,r)=>active(b)&&Math.abs(b.x-m.x)<=r&&Math.abs(b.y-40*bodyScale(b)-m.y+110)<=210;
       const inside=allies.some(b=>nearby(b,145));
       if(p==='reach-exit'&&inside){this.advance();return;}
-      if(g.time<0){g.finish(false,'Objective timed out');return;}
+      if(g.phaseTime>g.phaseLimit){g.finish(false,'Objective timed out');return;}
       if(p!=='reach-exit'){
         g.contested=enemies.some(b=>nearby(b,175));
         if(inside&&!g.contested)g.charge++;
@@ -148,7 +151,10 @@ export class StoryBattle{
   duel(){
     const g=this.g,p=g.birds[0];
     g.plan={...g.plan,stage:'variant-null-rock-duel',allies:[],waves:[g.e.enemies]};
+    // The duel clears existing summons, but the mission's swarm keeps aging.
+    const elapsed=g.arena.stage.suddenFrames;
     g.arena=new Arena(g.plan.stage,g.seed);
+    g.arena.stage.suddenFrames=elapsed;
     g.birds=[p];g.friends=[];g.forts=[null];g.stats.length=1;
     g.items=[];g.objects=[];g.shots=[];g.shocks=[];
     p.percent=Math.min(p.percent,p.hp*.28);

@@ -5,6 +5,7 @@ import {drawPickups} from './art/pickups.js';
 import {trainingArt} from './training-art.js';
 import { clamp } from './match.js';
 import { soloHud,soloWorld } from './solo-art.js';
+import {frameEscape,drawEscape,shakeEscape,escapeHud} from './story/escape-art.js';
 const ink='#0a1226', gold='#ffde42', white='#fffdf2', hot=['#ff5040','#389cff','#149f76','#aa5eee'];
 const tau=Math.PI*2;
 export const display={fps:60,shake:true,ambient:true,particles:true};
@@ -448,15 +449,16 @@ export class Renderer {
     const a=game.arena;
     const focusX=xs.length?(Math.min(...xs)+Math.max(...xs))/2:a.center;
     const focusY=ys.length?(Math.min(...ys)+Math.max(...ys))/2:0;
-    const cx=game.escape?focusX+301:a.classic?0:focusX,cy=game.escape?0:a.classic?0:focusY;
+    const cx=a.classic?0:focusX,cy=a.classic?0:focusY;
     const left=Math.min(cx-520,...xs),right=Math.max(cx+520,...xs);
     const giants=alive.filter(b=>b.nullRock);
     const top=Math.min(cy-620,...ys.map(y=>y-200),...giants.map(b=>b.y-b.size*178));
     const bottom=Math.max(cy,...ys,...giants.map(b=>b.y+44*b.size))+80;
     const targetScale=Math.min(w/(right-left+370),h*(small?.72:.8)/(bottom-top+100));
     const lerp=cam.scale?1-Math.exp(-delta*.13):1;
-    const focus=finish?.winner;
-    if(focus&&!focus.respawn){
+    const focus=finish?.winner,centerY=h*(mobile?.42:small?.515:.475);
+    if(game.escape)frameEscape(cam,lead,w,h,centerY);
+    else if(focus&&!focus.respawn){
       const zoom=1.05*Math.max(w/1920,h/1080);
       cam.scale+=(zoom-cam.scale)*(cam.scale?1-.94**finish.delta:1);
       const width=Math.min(3000,w*.5/cam.scale),height=Math.min(1500,h*.5/cam.scale);
@@ -471,8 +473,8 @@ export class Renderer {
     this.age+=delta;
     const t=this.age/60;
     if(this.call) this.call.life-=delta;
-    const centerY=h*(mobile?.42:small?.515:.475);
     c.save();c.translate(w*.5,centerY);
+    if(game.escape&&display.shake&&!this.quiet)shakeEscape(c,game,cam.scale);
     if(this.stageTick!==game.ticks){
       this.stageTick=game.ticks;
       if(display.shake&&!this.quiet)this.shake=Math.max(this.shake,a.stage.shakeIntensity);
@@ -482,10 +484,11 @@ export class Renderer {
     c.scale(cam.scale,cam.scale);
     c.translate(-cam.x,-cam.y);
     const viewport={left:cam.x-w*.5/cam.scale,top:cam.y-centerY/cam.scale,width:w,height:h,scale:cam.scale};
-    if(!game.escape){
+    if(game.escape)drawEscape(c,game,viewport,display.ambient&&!this.quiet,display.particles&&!this.quiet);
+    else{
       a.stage.draw(c,game,viewport,display.ambient&&!this.quiet,display.particles&&!this.quiet);
+      if(game.solo)soloWorld(c,game);
     }
-    if(game.solo)soloWorld(c,game,images.island,cam);
     powers(c,game,t);
     // Draw P1 last so a teammate cannot hide the player.
     const order=game.solo?alive.slice().reverse():alive;
@@ -495,7 +498,7 @@ export class Renderer {
     // Classic fighters that use percentage instead of a stamina bar.
     if(!game.solo)for(const b of order)drawTag(c,b,game.mode);
     if(game.boxes)trainingArt(c,game,alive);
-    if(game.solo)flockLabels(c,alive.length>8?alive.filter(b=>!b.id||b.side):alive);
+    if(game.solo&&!game.escape)flockLabels(c,alive.length>8?alive.filter(b=>!b.id||b.side):alive);
     if(!display.particles)this.fx.length=0;
     for(const p of this.fx){
       const v=p.life/p.max;
@@ -519,7 +522,8 @@ export class Renderer {
     }
     if(this.flash&&(this.flash.life-=delta)<=0)this.flash=null;
     if(finish)return;
-    if(game.solo)soloHud(c,w,h,game,small,cam);
+    if(game.escape)escapeHud(c,w,h,game,this.escapeButtons);
+    else if(game.solo)soloHud(c,w,h,game,small,cam);
     else hud(c,w,h,game,images,small);
     if(countdown<=0&&game.killFeed?.length)matchFeed(c,w,h,game,small);
     const txt=introLabel(game,countdown);

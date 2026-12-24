@@ -175,7 +175,7 @@ export class ArenaStage extends Stage{
     }
     for(const bank of this.frostbiteSnowbanks)if(bank.damageFlash)bank.damageFlash--;
     if(g.solo)this.campaign(g);
-    if(g.overtime)advanceSwarm(g);
+    if(g.overtime&&!g.campaign)advanceSwarm(g);
   }
   after(g){
     if(g.escape)return;
@@ -197,6 +197,9 @@ export class ArenaStage extends Stage{
       this.damageFrostbiteSnowbanks(v,box.x+3000,box.y+a.origin,box.w,box.h,damage);
     }
     this.hazards();this.environment();
+    // Story spawns its next wave after this tick's crow movement and hits.
+    // Keep the established input/replay order for other match types.
+    if(g.overtime&&g.campaign)advanceSwarm(g);
     for(const b of g.birds)if(this.damageDealt[b.id]){
       if(g.stats?.[b.id])g.stats[b.id].damage+=this.damageDealt[b.id];
       this.damageDealt[b.id]=0;
