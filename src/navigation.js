@@ -180,12 +180,14 @@ export function navigate(g,b,o,level){
     if(b.key==='bat'&&!floor&&dy< -75&&d<590)return {force:toward|UP};
     // Climb via a nearby shelf when even a rising special cannot bridge
     // the height difference from street level. Keep steering until landing.
-    if(floor&&dy< -520&&!b.move){
+    // A bottom blast can return the CPU below all the rooftops.
+    const belowDeck=b.nestFloor&&dy< -250&&!a.surface(b.x,b.y);
+    if(floor&&(dy< -520||belowDeck)&&!b.move){
       let cost=Infinity;
       const reach=climbReach(b);
       for(const [i,shelf] of a.floors.entries()){
         const height=b.y-shelf.y;
-        if(height<100||height>680||shelf.y<o.y-60)continue;
+        if(height<100||height>(belowDeck?240:680)||shelf.y<o.y-60)continue;
         const weight=gap(shelf,b.x)+gap(shelf,o.x)*.5-height*.18+(height>reach?2000:0);
         if(weight<cost){s.shelf=i;cost=weight;}
       }

@@ -104,7 +104,7 @@ export class VersusMatch extends Match{
     this.items=this.items.filter(item=>{
       const f=item.floor;
       item.x=f.left+(f.right-f.left)*item.u;item.y=f.y-58;
-      const owner=this.birds.find(b=>!b.respawn&&!b.held&&Math.hypot(b.x-item.x,b.y-42-item.y)<70);
+      const owner=this.birds.find(b=>!b.respawn&&(!b.nest||this.legacyStocks)&&!b.held&&Math.hypot(b.x-item.x,b.y-42-item.y)<70);
       if(owner)this.take(owner,item.kind);
       return !owner&&--item.life>0;
     });
@@ -121,17 +121,21 @@ export class VersusMatch extends Match{
     this.stats[b.id].falls++;
     super.ko(b);
   }
+  respawn(b){
+    const next=this.spawn(b.id,b.stocks);
+    if(b.reborn){
+      next.baseProfile=b.baseProfile;next.baseSize=b.baseSize;
+      applyBuffs(this,next);
+    }
+    Object.assign(b,next,{ult:b.ult,lastHit:null,lock:null});
+    if(b.nullRock&&!this.slots[b.id].name)this.names[b.id]=entrantName(this.run,bout(this.run).ids[b.id]);
+  }
   control(b,mask){
     if(!b.stocks)return;
     if(b.respawn){
       if(!--b.respawn){
-        const next=this.spawn(b.id,b.stocks);
-        if(b.reborn){
-          next.baseProfile=b.baseProfile;next.baseSize=b.baseSize;
-          applyBuffs(this,next);
-        }
-        Object.assign(b,next,{ult:b.ult,y:next.y-590,floor:null,invuln:120,lastHit:null,lock:null});
-        if(b.nullRock&&!this.slots[b.id].name)this.names[b.id]=entrantName(this.run,bout(this.run).ids[b.id]);
+        this.respawn(b);
+        b.y-=590;b.floor=null;b.invuln=120;
         this.emit('spawn',b);
       }
       return;

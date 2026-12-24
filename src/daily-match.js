@@ -57,7 +57,7 @@ export function prepareTwist(m,extra){
 export function tickTwist(m){
   tickBuffs(m);
   m.items=m.items.filter(item=>{
-    const owner=m.birds.find(b=>b.stocks&&!b.respawn&&!b.held&&Math.hypot(b.x-item.x,b.y-42-item.y)<70);
+    const owner=m.birds.find(b=>b.stocks&&!b.respawn&&!b.nest&&!b.held&&Math.hypot(b.x-item.x,b.y-42-item.y)<70);
     if(owner)takeItem(m,owner,item.kind);
     return !owner;
   });

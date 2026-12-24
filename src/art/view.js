@@ -2,6 +2,7 @@ import {Actor} from '../specials/support.js';
 import {UP} from '../buttons.js';
 export {feathers,ordinal} from './palette.js';
 import {remaining} from './cues.js';
+import {flightFrames,lockFrames} from '../respawn.js';
 
 const skinFlags={
   CITY_PIGEON:'City',NOIR_PIGEON:'Noir',FREEMAN_PIGEON:'Freeman',BEACON_PIGEON:'Beacon',
@@ -70,9 +71,9 @@ export class FighterView extends Actor{
     this.dodgeTimer=dodge?m.duration-m.t:0;
     this.dodgeInvulnerabilityTimer=dodge?b.invuln:0;
     this.respawnInvulnerabilityTimer=!dodge&&!b.ledge?b.invuln:0;
-    const nest=b.nest;
-    this.respawnReturnTimer=nest?Math.max(0,38-nest.t):0;
-    this.respawnNestLockTimer=nest?Math.min(24,62-nest.t):0;
+    const nest=b.nest||b.nestFloor;
+    this.respawnReturnTimer=nest?Math.max(0,flightFrames-nest.t):0;
+    this.respawnNestLockTimer=nest?Math.min(lockFrames,flightFrames+lockFrames-nest.t):0;
     this.respawnNestPlatform=null;
     if(nest){
       const scale=this.sizeMultiplier;

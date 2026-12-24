@@ -16,7 +16,7 @@ export function stateCheck(game){
   const use=u=>u&&[u.name,Math.round(u.scale*1000),u.committed];
   const actor=b=>{
     const m=b.move;
-    return [b.skinKey,b.hp,b.size,b.rockPhase,b.ascended,b.nest,checkKeys.map(k=>Math.round(b[k]*1000)),b.last,b.lock,b.hopMove,b.shortHop,b.ledgeAction,b.ledgeDelay,
+    return [b.skinKey,b.hp,b.size,b.rockPhase,b.ascended,b.nest||b.nestFloor,checkKeys.map(k=>Math.round(b[k]*1000)),b.last,b.lock,b.hopMove,b.shortHop,b.ledgeAction,b.ledgeDelay,
       b.brain&&Object.keys(b.brain).sort().map(k=>[k,Math.round(b.brain[k]*1000)]),
       b.stale,use(b.cast),Object.keys(b.cooldown).sort().map(k=>[k,Math.round(b.cooldown[k]*1000)]),
       m&&[m.type,m.t,m.kind,m.variant,m.way,m.charge,m.targets,m.lock,m.hit,use(m.use)]];

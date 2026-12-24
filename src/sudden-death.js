@@ -1,6 +1,7 @@
 import {world} from './specials/world.js';
 import {CrowMinion} from './specials/desktop.js';
 import {bodyScale} from './hitboxes.js';
+import {beginReturn,battlefieldPoint} from './respawn.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const stockHP=b=>b.stocks&&b.hp?Math.max(0,b.hp-b.percent):0;
@@ -54,35 +55,18 @@ function startTiebreaker(g,contenders,spawn){
   stage.piranhaHazards=[];stage.dockShipBomb=null;
   const n=contenders.length,spacing=clamp(240-n*18,130,220);
   g.birds=g.birds.map(old=>{
-    const slot=contenders.indexOf(old);
+    const ult=old.ult,slot=contenders.indexOf(old);
     const b=spawn(old.id,slot<0?0:1);
     if(slot<0)return Object.assign(b,{retired:true,respawn:Infinity,x:-5400-old.id*240,y:4200-g.arena.origin,floor:null});
     b.percent=b.hp?b.hp-1:300;
-    const s=bodyScale(b),base=spawnPoint(g.arena,s);
-    const x=base.x+(slot-(n-1)/2)*spacing-40+40*s,y=base.y-140*s;
-    let dx=(old.id%2?520:-520)*s;
-    if(Math.abs(x+dx)>3000-40*s)dx=-dx;
-    b.x=clamp(x+dx,-3000+40*s,3000-40*s);
-    b.y=Math.max(60-g.arena.origin+80*s,y-340*s);
-    b.nest={x,y,startX:b.x,startY:b.y,t:0};
-    b.facing=x>=b.x?1:-1;b.floor=null;b.invuln=120;
+    const s=bodyScale(b);
+    const base=g.legacyStocks?spawnPoint(g.arena,s):battlefieldPoint(g,s);
+    if(!g.legacyStocks)b.ult=ult;
+    beginReturn(g,b,{x:base.x+(slot-(n-1)/2)*spacing-40+40*s,y:base.y});
     return b;
   });
   w.sync();
   startSwarm(g,true);
-}
-
-// 38 frames flying back, then 24 locked to the nest. Keep the return
-// independent of motion, CPU decisions and held buttons on the previous life.
-export function returnToNest(b,mask){
-  const r=b.nest;
-  if(!r)return false;
-  const u=Math.min(1,r.t/38),k=(1-u)**3;
-  b.x=r.x+(r.startX-r.x)*k;
-  b.y=r.y+(r.startY-r.y)*k-Math.sin(u*Math.PI)*88*bodyScale(b);
-  b.vx=b.vy=b.stun=0;b.last=mask;b.double=true;
-  if(++r.t>=62)b.nest=null;
-  return true;
 }
 
 export function startSwarm(g,smash=false){

@@ -1,4 +1,5 @@
 import {blastZone} from './finishers.js';
+import {DOWN} from './buttons.js';
 import {applyDamage} from './health.js';
 import {shellDamage} from './null-rock.js';
 import {world} from './specials/world.js';
@@ -96,6 +97,9 @@ export class Arena {
       const t=b.y>fromY?clamp((p.y-fromY)/(b.y-fromY),0,1):0;
       if(covers(p,fromX+(b.x-fromX)*t)&&(!first||p.y<first.y))first=p;
     }
+    const nest=b.nestFloor;
+    if(nest&&!(b.last&DOWN)&&fromY<=nest.y+1e-6&&b.y>=nest.y&&covers(nest,b.x)&&
+        (!first||nest.y<first.y))first=nest;
     for(const bank of this.stage.frostbiteSnowbanks){
       const p=bank.top;
       if(b.vy>=0&&fromY<=p.y+8&&b.y>=p.y&&covers(p,b.x)&&(!first||first.y>p.y))first=p;
@@ -140,7 +144,7 @@ export class Arena {
       const x=p.base+length*Math.sin(phase),y=p.rest+length*(Math.cos(phase)-1);
       const dx=x-p.left,dy=y-p.y;
       for(const b of birds){
-        if(b.respawn||!b.stocks)continue;
+        if(b.respawn||b.nest||b.nestFloor||!b.stocks)continue;
         const riding=covers(p,b.x)&&abs(b.y-p.y)<=12;
         if(b.floor===p||riding||b.edge===p&&b.ledge||
             b.hang&&this.stage.fx?.players[b.id]?.batHangPlatform?.ref===p){
@@ -160,7 +164,7 @@ export class Arena {
       boost.x=start.x;boost.y=start.y-54;
     }
     if(!boost.cool)for(const b of game.birds){
-      if(b.respawn||b.held||b.ledge||Math.hypot(b.x-boost.x,b.y-40-boost.y)>=71)continue;
+      if(b.respawn||b.nest||b.held||b.ledge||Math.hypot(b.x-boost.x,b.y-40-boost.y)>=71)continue;
       boost.cool=300;game.pickup(b,boost.id);
       if(boost.id===11)b.haste=195;
       else if(boost.id===16){b.buffs??={};b.buffs.Vine=480;}

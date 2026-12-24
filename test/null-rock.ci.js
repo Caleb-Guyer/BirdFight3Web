@@ -77,6 +77,19 @@ try{
     if(!boss.ascended)throw Error('Ascension failed');
     for(let i=0;i<55;i++)h.step();
     snap(h,'true-null-rock');
+    const stock=make(),bird=stock.birds[1];
+    bird.ult=83;bird.x=12500;stock.step();
+    while(stock.freeze)stock.step();
+    for(let i=0;i<63;i++){
+      stock.step(0,SPECIAL);
+      if(i===16)snap(stock,'stock-flight');
+      if(i===37)snap(stock,'stock-landing');
+    }
+    if(!bird.nestFloor||bird.invuln!==57||bird.ult!==83)throw Error('Stock return or protection failed');
+    snap(stock,'stock-nest');
+    for(let i=0;i<20;i++)stock.step(0,RIGHT);
+    if(bird.nestFloor||bird.invuln)throw Error('Nest survived departure');
+    snap(stock);
     const game=make();game.time=1;game.step();snap(game);
     for(let i=0;i<56;i++)game.step();
     if(!game.birds[0].nest)throw Error('Nest flight ended early');
@@ -94,9 +107,9 @@ try{
     assert.ok(data.length>25000,name);
     await writeFile('studio-captures/'+name+'.png',data);
   }
-  assert.equal(Object.keys(images).length,4);
+  assert.equal(Object.keys(images).length,7);
   assert.deepEqual(errors,[]);
-  console.log('Both local codes, advanced selection, all Null Rock moves, ascension, nests and swarm rendered.');
+  console.log('Both local codes, advanced selection, all Null Rock moves, ascension, stock returns, Sudden Death nests and swarm rendered.');
 }catch(error){
   console.error(errors);
   await page.screenshot({path:'studio-captures/null-rock-error.png'});

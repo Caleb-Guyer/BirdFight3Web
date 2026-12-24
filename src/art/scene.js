@@ -19,8 +19,7 @@ class FightScene extends Scene{
         // Never create a simulation world as a side effect of a render.
         v=this.players[b.id]=new Bird(this,b,a?.web===b&&a.life===b.cooldown?a:new State(this,b));
         v.outfit(b.skinKey);
-      }else if(a?.web===b&&a.life===b.cooldown)v.source=a;
-      else if(!delta&&v.displayPose)continue;
+      }else if(!delta&&v.displayPose)continue;
       v.advance(delta);
     }
   }

@@ -1,7 +1,8 @@
 import {stockLoss} from './finishers.js';
 import {applyDamage,healthArena,healthBounds} from './health.js';
 import {shellDamage,voidReturn} from './null-rock.js';
-import {decideMatch,returnToNest} from './sudden-death.js';
+import {decideMatch} from './sudden-death.js';
+import {beginReturn,stockPoint,returnToNest,finishReturn,leaveNest} from './respawn.js';
 import {SoundCues} from './audio/cues.js';
 import {ringOut} from './art/scene.js';
 import {cpuInput} from './cpu.js';
@@ -161,7 +162,8 @@ export class Match {
     }
   }
   input(b,o,mask) {
-    if(returnToNest(b,mask))return;
+    if(returnToNest(this,b,mask))return;
+    if(b.nestFloor&&b.invuln<=1)leaveNest(b);
     if(b.nullRock){b.stun=0;if(b.recovering){b.last=mask;return;}}
     const p=b.profile, dir=direction(mask), pressed=mask & ~b.last;
     const down=!!(mask&DOWN), up=!!(mask&UP);
@@ -223,16 +225,16 @@ export class Match {
       const way=low?'down':high?'up':aim?'side':'neutral';
       if(buffered&GRAB&&b.floor&&!b.cooldown.grab){
         if(aim)b.facing=aim;
-        b.buffer=b.invuln=0;b.cooldown.grab=20;
+        b.buffer=0;if(!b.nestFloor)b.invuln=0;b.cooldown.grab=20;
         start(b,'grab',20);this.emit('swing',b);return;
       }
       if(buffered&SPECIAL){
-        b.buffer=b.invuln=0;
+        b.buffer=0;if(!b.nestFloor)b.invuln=0;
         if(aim)b.facing=aim;
         if(this.special(b,o,way)){b.meteor=b.tumble=0;return;}
       }
       if(buffered&ATTACK&&!b.cooldown.attack){
-        b.buffer=b.invuln=b.tumble=b.meteor=0;
+        b.buffer=b.tumble=b.meteor=0;if(!b.nestFloor)b.invuln=0;
         if(!b.floor){
           normal(this,b,airVariant(b,aim,high,low));
         }else if(pressed&UP&&!b.jump){
@@ -277,7 +279,8 @@ export class Match {
     if(m.t>=m.duration)release(b);
   }
   motion(b) {
-    if(b.nest||voidReturn(this,b))return;
+    if(b.nest){finishReturn(b);return;}
+    if(voidReturn(this,b))return;
     if(b.ledge||b.vine)return;
     const from=b.y,oldX=b.x,wasOn=b.floor;
     integrate(this,b,tickSpecial);
@@ -301,6 +304,7 @@ export class Match {
         }
       }
     }
+    if(b.nestFloor&&b.floor!==b.nestFloor)leaveNest(b);
     const stage=this.arena.stage;
     if(stage.frostbiteSnowbanks.length)stage.resolveFrostbiteSnowbankCollision(
       stage.players[b.id],oldX+3000-40*bodyScale(b),from+this.arena.origin-80*bodyScale(b));
@@ -381,9 +385,14 @@ export class Match {
     breakFort(this,id);
   }
   projectiles(){this.arena.stage.after(this);refreshViews(this,true);}
+  respawn(b){
+    Object.assign(b,fighter(b.id,b.key,this.arena),{stocks:b.stocks,ult:b.ult});
+  }
   ko(b) {
+    b.nest=b.nestFloor=null;
+    const zone=this.arena.exitZone(b);
     this.sounds.playZombieFallSfx();
-    if(this.arena.outside(b))this.sounds.impact(b.vx,b.vy,42+Math.hypot(b.vx,b.vy)*.45,true);
+    if(zone)this.sounds.impact(b.vx,b.vy,42+Math.hypot(b.vx,b.vy)*.45,true);
     interrupt(this,b);
     if(b.y+this.arena.origin>3300)this.record(b,7);
     const by=b.lastHit&&this.birds[b.lastHit.id];
@@ -403,10 +412,22 @@ export class Match {
     if(this.forts[b.id]) this.breakFort(b.id);
     this.objects=this.objects.filter(e=>e.id!==b.id);
     this.shots=this.shots.filter(s=>s.id!==b.id);
-    b.stocks--; b.respawn=72; b.held=0; b.guarding=false;
+    b.stocks--;b.held=0;b.guarding=false;
     // Retiring fighters keep their Smash percentage for simultaneous KOs.
     if(b.stocks||b.hp)b.percent=0;
-    b.ult*=.5; release(b);
-    this.freeze=this.projectedHitstop?Math.max(8,this.freeze):8;
+    release(b);
+    if(this.legacyStocks||this.solo&&!this.classic?.smash){
+      // Old recordings and non-stock campaign encounters use delayed spawns.
+      if(this.legacyStocks)b.ult*=.5;
+      b.respawn=72;
+      this.freeze=this.projectedHitstop?Math.max(8,this.freeze):8;
+      return;
+    }
+    const depletion=this.rules?.hp&&!zone,stage=this.arena.stage;
+    this.freeze=Math.max(this.freeze,depletion?5:6);
+    stage.shakeIntensity=Math.max(stage.shakeIntensity,depletion?14:18);
+    if(!b.stocks){b.respawn=Infinity;return;}
+    this.respawn(b);
+    beginReturn(this,b,stockPoint(this,b,zone));
   }
 }
