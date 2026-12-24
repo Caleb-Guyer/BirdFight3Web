@@ -137,13 +137,21 @@ try{
   assert.equal(await fourth.inputValue('#netSkin'),'NULL_ROCK_VULTURE');
   for(const p of pages)await ready(p);
   await host.waitForSelector('#netStart:enabled');await shot(host,'four');
+  // The host and guest already saw GO in round one. Require a fresh
+  // countdown on every client before exercising the four-player match.
+  await Promise.all(pages.map(p=>p.evaluate(()=>{window.sawGo=false;})));
   await host.click('#netStart');
   await Promise.all(pages.map(p=>p.waitForSelector('#arena:visible',{timeout:22000})));
+  await Promise.all(pages.map(p=>p.waitForFunction(()=>window.sawGo)));
   await fourth.keyboard.press('Shift');await third.keyboard.press('Space');
   await host.waitForTimeout(2800);
-  for(const [i,p] of pages.entries()){
-    assert.ok(await p.isVisible('#arena'));assert.match(await p.textContent('#netBadge'),new RegExp('P'+(i+1)));
-  }
+  // A delayed bundle temporarily replaces the seat label with "Waiting
+  // for players…". Require each seat to resume before the room times out.
+  await Promise.all(pages.map(async(p,i)=>{
+    await p.waitForFunction(seat=>document.getElementById('netBadge').textContent==='Online · You are P'+seat,i+1);
+    assert.ok(await p.isVisible('#arena'));
+    assert.ok(await p.isVisible('#netBadge'));
+  }));
   await shot(host,'four-fight');
   await fourth.keyboard.press('Escape');await fourth.click('#netLeave');
   await host.waitForSelector('#netRoom:visible');await count(host,3);await count(guest,3);
