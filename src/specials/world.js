@@ -136,6 +136,7 @@ class World extends S.Summons {
   canDamage(a,o){
     const g=this.match;
     return !!a&&!!o&&o!==a&&o.health>0&&a.health>0&&o.web!==g.ghost&&
+      !o.hasRespawnInvulnerability()&&
       (g.canHit?g.canHit(a.web,o.web):a.web.side!==o.web.side);
   }
   isDockWaterActive(){return !!this.arena.water;}

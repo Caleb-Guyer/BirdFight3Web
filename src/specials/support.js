@@ -123,6 +123,10 @@ export class Actor{
   isDodging(){return this.web.move?.type==='dodge';}
   isUltimateReady(){return this.web.ult>=100&&!this.web.noUlt;}
   isNullRockForm(){return this.type==='VULTURE'&&this.web.skinKey==='NULL_ROCK_VULTURE';}
+  hasRespawnInvulnerability(){
+    const b=this.web;
+    return !!(b.invuln&&(b.nest||b.nestFloor)&&!this.game.match.legacyStocks);
+  }
   isCombatInvulnerable(){return !!this.web.invuln||this.game.invincible(this);}
   shortName(){return this.game.match.feedName?.(this.web)??this.web.profile.name;}
   clearAerialAttackState(){this.web.hopMove=null;}

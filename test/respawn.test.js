@@ -66,6 +66,20 @@ test('Battlefield follows the desktop arc, landing burst, lock and total protect
   assert.ok(b.percent>0);
 });
 
+test('protection blocks special and stage targeting before a dive can push the bird off its nest',()=>{
+  const g=play('main-battlefield',{},['penguin','eagle']),b=lose(g);
+  advance(g,g.freeze+66);
+  const w=world(g),[target,eagle]=w.players,stage=g.arena.stage;
+  const canTarget=()=>[w.canDamage(eagle,target),stage.canDamage(stage.players[1],stage.players[0])];
+  assert.deepEqual(canTarget(),[false,false]);
+  w.run(()=>eagle.processDiveImpact());
+  assert.deepEqual([b.vx,b.vy,b.percent],[0,0,0]);
+  advance(g,g.freeze);g.step(DOWN);
+  assert.deepEqual(canTarget(),[true,true]);
+  w.run(()=>eagle.processDiveImpact());
+  assert.ok(b.vy<0);
+});
+
 test('leaving by jump, block or walking ends protection, attacking in place keeps it',()=>{
   for(const [mask,frames] of [[UP,5],[DOWN,1],[RIGHT,20],[ATTACK,1],[GRAB,1]]){
     const g=play(),b=lose(g);

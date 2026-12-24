@@ -138,7 +138,8 @@ export class ArenaStage extends Stage{
   isJumpPressed(i){return !!(this.players[i].input&UP);}
   recordAshfallGeyserSurvivalAchievement(a){a.web.geyser=true;}
   canDamage(a,b){
-    return !!b&&a!==b&&b.health>0&&(!this.match.canHit?(!this.match.solo||a.web.side!==b.web.side):this.match.canHit(a.web,b.web));
+    return !!b&&a!==b&&b.health>0&&!b.hasRespawnInvulnerability()&&
+      (!this.match.canHit?(!this.match.solo||a.web.side!==b.web.side):this.match.canHit(a.web,b.web));
   }
   before(g){
     if(g.escape)return;
