@@ -95,17 +95,17 @@ test('every CPU can navigate from spawn and land a hit on an idle opponent on ea
 test('wind, magnets, launch plates, portals and presses follow stage-specific cycles',()=>{
   const setup=key=>new Match('local',7,['pigeon','eagle'],key);
   const wind=setup('main-glasswind-causeway');
-  wind.ticks=299;wind.step();assert.equal(wind.arena.gust,1);assert.equal(wind.birds[0].vx,0);
-  wind.ticks=359;wind.step();assert.equal(wind.arena.gust,2);assert.ok(wind.birds[0].vx>0);
-  wind.ticks=839;wind.step();assert.equal(wind.arena.gust,-2);assert.ok(wind.birds[0].vx<0);
+  wind.ticks=299-wind.introFrames;wind.step();assert.equal(wind.arena.gust,1);assert.equal(wind.birds[0].vx,0);
+  wind.ticks=359-wind.introFrames;wind.step();assert.equal(wind.arena.gust,2);assert.ok(wind.birds[0].vx>0);
+  wind.ticks=839-wind.introFrames;wind.step();assert.equal(wind.arena.gust,-2);assert.ok(wind.birds[0].vx<0);
   const mag=setup('main-carrion-exchange');
-  mag.ticks=289;mag.step();assert.ok(mag.birds[0].vx>0&&mag.birds[1].vx<0);
+  mag.ticks=289-mag.introFrames;mag.step();assert.ok(mag.birds[0].vx>0&&mag.birds[1].vx<0);
   const plate=setup('main-resonance-hall'),b=plate.birds[0];
   b.x=0;tick(plate,37);assert.ok(b.floor);plate.step();assert.ok(!b.floor&&b.vy<0);
   const gate=setup('main-worldseam'),p=gate.birds[0];
   p.x=-1550;gate.step();assert.equal(p.x,1550+165);assert.ok(p.portal);
   const press=setup('variant-obsidian-foundry'),v=press.birds[0];
-  v.x=0;press.ticks=178;press.step();assert.equal(v.percent,0);
+  v.x=0;press.ticks=360+178-press.introFrames;press.step();assert.equal(v.percent,0);
   press.step();assert.equal(v.percent,8*v.profile.taken);assert.ok(v.vy<0);
 });
 test('a rider follows a swinging platform and snowbanks break independently',()=>{

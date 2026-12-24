@@ -28,7 +28,7 @@ function platform(a,surface,index){
 }
 
 export class ArenaStage extends Stage{
-  constructor(a,map){
+  constructor(a,map,legacy=false){
     super();
     this.arena=a;this.origin=a.origin;
     this.selectedMap=token(a.data.base);
@@ -38,6 +38,12 @@ export class ArenaStage extends Stage{
     const main=this.platforms.find(p=>p.ref===a.main);
     this.battlefieldIslandX=main.x;this.battlefieldIslandY=main.y;this.battlefieldIslandW=main.w;
     if(a.key==='main-worldseam')this.battlefieldIslandW=4600;
+    if(!legacy&&a.key==='main-prison'){
+      this.battlefieldIslandX=0;this.battlefieldIslandW=6000;
+    }
+    if(!legacy&&a.key==='variant-harvest-tribunal'){
+      this.battlefieldIslandX=720;this.battlefieldIslandW=4560;
+    }
     if(a.key==='main-dock'){
       this.battlefieldIslandX=720;this.battlefieldIslandY=2260;this.battlefieldIslandW=4200;
       this.dockLeverX=2050;this.dockLeverY=1518;
@@ -77,7 +83,8 @@ export class ArenaStage extends Stage{
       const names=['CLUB','BAR','HOTEL','EAT','LIVE','24/7','OPEN','PIZZA','DIVE','LOUNGE'];
       if(a.key==='main-city')for(let i=4;i<21;i+=3)this.platforms[i].signText=names[map.nextInt(names.length)];
     }
-    if(a.data.base==='vibrant-jungle')this.mountainPeaks=Array.from({length:6},()=>1540-map.nextDouble()*940);
+    const peaks={'vibrant-jungle':[1540,940],skycliffs:[2000,600],'frostbite-fjord':[1500,520],cave:[1400,800]}[a.data.base];
+    if(peaks)this.mountainPeaks=Array.from({length:Stage.MOUNTAIN_X.length-1},()=>peaks[0]-map.nextDouble()*peaks[1]);
     this.setupFields();
   }
   syncNodes(){
@@ -148,7 +155,7 @@ export class ArenaStage extends Stage{
       // Daily and Flock Run use the encounter's simulation stream for wind and vines.
       this.rng=g.simRandom??new JavaRandom(g.seed);
     }
-    this.simTick=g.ticks+(this.tickOffset||0);
+    this.simTick=g.simTick;
     this.fx=world(g);this.particles=this.fx.particles;
     this.hits.length=0;this.shakeIntensity*=.81;this.hitstopFrames=0;
     this.flashAlpha*=.88;this.redFlashAlpha*=.88;
@@ -283,7 +290,7 @@ export class ArenaStage extends Stage{
     const x=left+3000,y=top+this.origin;
     this.camX=x;this.WIDTH=width/scale;this.HEIGHT=height/scale;
     this.bounds={left:x-100,top:y-100,right:x+this.WIDTH+100,bottom:y+this.HEIGHT+100};
-    this.seconds=ambient?g.ticks/60:0;
+    this.seconds=ambient?this.simTick/60:0;
     this.renderRandom.setSeed(0);
     ctx.save();ctx.translate(-3000,-this.origin);
     ctx.textBaseline='alphabetic';ctx.textAlign='left';

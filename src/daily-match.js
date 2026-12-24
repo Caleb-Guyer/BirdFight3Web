@@ -43,6 +43,10 @@ export function prepareTwist(m,extra){
   // Daily and Flock Run keep the full spread on the short island.
   const compact=a.classic&&!m.standardItems,dx=compact?.25:1;
   const px=x=>(x-3000)*dx,py=y=>compact?(y-2400)*.27:y-a.origin;
+  if(m.classic&&e.name==='No Free Lunch'){
+    for(const [x,y,kind] of [[1150,1880,'Health'],[2250,1640,'Speed'],[3350,1780,'Health'],[4650,1880,'Speed']])
+      m.items.push({x:px(x),y:py(y),kind});
+  }
   for(const t of [extra,twists[e.twist]]){
     if(!t)continue;
     for(const [x,y,w] of t.vents||[])a.vents.push({x:px(x+w/2),y:py(y),w:w*dx});

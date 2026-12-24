@@ -1,4 +1,5 @@
 import {VersusMatch} from './versus-match.js';
+import {guidedFormation} from './formation.js';
 import {fighterSlot,presets} from './battles.js';
 import {LEFT,RIGHT,UP,DOWN,ATTACK,SPECIAL,HZ} from './match.js';
 
@@ -12,8 +13,9 @@ export class TrainingMatch extends VersusMatch{
     const {lesson,player='pigeon',dummy='pigeon',stage='main-forest',preset=0,skins=[]}=options;
     const slots=[fighterSlot(player,0,0,skins[0]),fighterSlot(dummy,0,1,skins[1])];
     super({mode:'battle',teams:false,rules:{...presets[0],items:false,stocks:1},slots,
-      stage,maps:[stage],history:[],seed:12345});
+      stage,maps:[stage],history:[],seed:options.seed??12345});
     this.training=true;this.options=options;this.lesson=lesson;
+    this.arena.stage.tickOffset=0;
     this.time=Infinity;this.preset=preset;this.block=0;this.jumpWait=0;
     this.slow=false;this.frozen=false;this.boxes=false;this.steps=0;
     this.frames=0;this.session=0;this.damage=0;this.combo=0;this.comboDamage=0;this.lastDamage=0;
@@ -25,19 +27,7 @@ export class TrainingMatch extends VersusMatch{
     d.tag='CPU';
     if(lesson){
       if(lesson.id==='ULTIMATE_FINISH')p.ult=100;
-      if(lesson.id==='RECOVERY_AND_LEDGE')Object.assign(p,{x:p.floor.left-126,y:p.floor.y+35,floor:null});
-      if(lesson.id==='RING_OUT'){p.x=350;d.x=460;}
-      if(lesson.id==='DEFENSE_AND_PUNISH'){p.x=-60;d.x=60;}
-      if(lesson.id.endsWith('_DRILL')){p.x=-46;d.x=46;}
-      // Bat Cave has a low ceiling above the west platform. Hang and
-      // Wingcut can connect here without first launching the target.
-      if(lesson.id==='BAT_DRILL'){
-        const floor=this.arena.floors.find(f=>f.left<=-1770&&f.right>=-1678&&f.y===-420);
-        if(floor){
-          Object.assign(p,{x:-1770,y:floor.y,floor});
-          Object.assign(d,{x:-1678,y:floor.y,floor});
-        }
-      }
+      guidedFormation(this);
     }
   }
   get dps(){return this.damage*HZ/Math.max(1,this.session);}

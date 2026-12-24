@@ -7,39 +7,10 @@ import {Color} from './art/canvas.js';
 import {applyBuffs,commonItems,takeItem,tickBuffs} from './powerups.js';
 import {ruleLabel} from './daily.js';
 import {prepareTwist} from './daily-match.js';
+import {deckBounds,formation} from './formation.js';
 
 export const alive=b=>b.stocks&&!b.respawn&&b.percent<b.hp;
 const {cos,sin,PI,max}=Math;
-// On Worldseam the two banks share one spawn span. Prison's outer
-// platform extends past the playfield, and Dock spans both piers.
-function dailyDeck(a){
-  if(a.key==='main-prison')return {left:-3000,right:3000,y:a.main.y};
-  const s=a.stage,left=s.battlefieldIslandX-3000;
-  return {left,right:left+s.battlefieldIslandW,y:s.battlefieldIslandY-a.origin};
-}
-export function formation({birds,arena:a,daily}){
-  const line=(team,left,right,y)=>{
-    team.forEach((b,i)=>{
-      const x=left+(right-left)*(team.length===1?.5:i/(team.length-1));
-      const floor=a.surface(x,y);
-      Object.assign(b,{x,y:floor?.y??y,floor,vx:0,vy:0,facing:b.side?-1:1});
-    });
-  };
-  if(daily&&a.key==='main-dock'){
-    const left=Math.ceil(birds.length/2);
-    line(birds.slice(0,left),-1920,-800,2260-a.origin);
-    line(birds.slice(left),400,1600,2180-a.origin);
-  }else if(daily&&a.key==='main-desert'){
-    line(birds,-844.8,844.8,2400-a.origin);
-  }else if(a.island){
-    const {left,right,y}=daily?dailyDeck(a):a.main;
-    const margin=Math.max(120,Math.min(220,(right-left)*.15));
-    const span=right-left-2*margin;
-    const inset=margin+(birds.length<=2?span*.34:Math.min(180,span*.04));
-    line(birds,left+inset,right-inset,y);
-  }else line(birds,-825.6,825.6,2400-a.origin);
-}
-
 // MatchController renews these effects every frame, even while a stronger
 // pickup is active. Only the initial Overcharge resets the special cooldown.
 function renewMutator(g,t){
@@ -72,11 +43,8 @@ export function prepareEncounter(g,extra){
     // MatchController counts through the intro. The first playable frame is
     // tick 180, with a full fight timer and both teams facing right.
     const a=g.arena;
-    a.stage.tickOffset=3*60-1;
     a.stage.simTick=a.stage.tickOffset;
     a.boost=null;
-    if(g.flockRun||g.daily)g.introFrames=a.stage.tickOffset;
-    for(const b of g.birds)b.facing=1;
   }
   prepareTwist(g,extra);
   if(g.daily&&g.e.twist==='crow-carnival')swarm(g,6,700,4600,240,520);
@@ -97,7 +65,7 @@ export function collectSupplies(g){
 
 function dropPoint(g){
   const a=g.arena,bounded=a.island||a.key==='main-dock';
-  const {left,right}=g.daily?dailyDeck(a):a.main;
+  const {left,right}=g.daily?deckBounds(a):a.main;
   const margin=Math.min(140,Math.max(80,(right-left)*.08));
   const lo=bounded?left+margin:-2800,hi=bounded?right-margin:2800;
   if(g.random()<.72){

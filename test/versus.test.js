@@ -104,12 +104,12 @@ test('stock, stamina, launch, damage and sudden death affect live play',()=>{
 test('items, stage hazards and all five mutators operate independently',()=>{
   const c=config('battle',2,presets[1]);c.stage='main-signal-spire';
   const quiet=play(c);assert.equal(quiet.arena.fields.length,0);
-  quiet.ticks=480;quiet.random=()=>0;quiet.tickExtras();assert.equal(quiet.items.length,0);
+  quiet.ticks=480-quiet.introFrames;quiet.random=()=>0;quiet.tickExtras();assert.equal(quiet.items.length,0);
   c.rules=presets[2];const seen=new Set();
   for(let seed=0;seed<100000;seed+=863){
     const m=play(c,seed),b=m.birds[0];seen.add(m.mutator);
     assert.ok(m.arena.fields.length);
-    m.ticks=361;m.tickExtras();
+    m.ticks=361-m.introFrames;m.tickExtras();
     assert.equal(m.crows.length>0,m.mutator==='Crow Surge');
     if(m.mutator==='Titan Rumble')assert.ok(b.size>1);
     if(m.mutator==='Turbo Brawl')assert.ok(b.profile.speed>quiet.birds[0].profile.speed);
@@ -117,7 +117,7 @@ test('items, stage hazards and all five mutators operate independently',()=>{
     if(m.mutator==='Rage Frenzy')assert.ok(b.profile.dealt>quiet.birds[0].profile.dealt);
   }
   assert.deepEqual(seen,new Set(mutators));
-  const m=play(c);m.random=()=>0;m.ticks=4*HZ-1;m.tickExtras();assert.equal(m.items.length,0);
+  const m=play(c);m.random=()=>0;m.ticks=4*HZ-1-m.introFrames;m.tickExtras();assert.equal(m.items.length,0);
   m.ticks++;m.tickExtras();assert.equal(m.items.length,1);
   const [a,b]=m.birds;
   a.percent=72;m.take(a,'Health');assert.equal(a.percent,32);

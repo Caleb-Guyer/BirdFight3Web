@@ -83,7 +83,7 @@ export function tickBuffs(game){
 }
 export function tickCrows(game){
   const a=game.arena;
-  if(game.mutator==='Crow Surge'&&game.ticks%361===0){
+  if(game.mutator==='Crow Surge'&&game.simTick%361===0){
     game.addToKillFeed('MUTATOR: Crow surge wave!');
     const n=2+Math.floor(game.random()*2);
     for(let i=0;i<n;i++)for(const dir of [-1,1]){

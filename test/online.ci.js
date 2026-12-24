@@ -15,6 +15,14 @@ async function open(fragment='',phone=false){
   const page=await browser.newPage(phone?{isMobile:true,hasTouch:true,viewport:{width:390,height:844}}:
     {viewport:{width:1440,height:900}});
   pages.push(page);
+  // Wait for the in-arena countdown on each client before sending inputs.
+  await page.addInitScript(()=>{
+    const draw=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText=function(text,...args){
+      if(this.canvas.id==='arena'&&text==='GO!')window.sawGo=true;
+      return draw.call(this,text,...args);
+    };
+  });
   page.setDefaultTimeout(12500);
   page.on('pageerror',err=>errors.push(err.message));
   page.on('websocket',ws=>console.log('Signaling over',new URL(ws.url()).origin));
@@ -89,6 +97,7 @@ try{
   await shot(host,'countdown');
   await Promise.all([host,guest].map(p=>p.waitForSelector('#arena:visible',{timeout:24000})));
   assert.match(await guest.textContent('#netBadge'),/P2/);
+  await Promise.all([host,guest].map(p=>p.waitForFunction(()=>window.sawGo)));
   await host.keyboard.press('e');await guest.tap('#touch [data-key="4"]');
   await host.waitForTimeout(450);
   await shot(host,'fight-host');await shot(guest,'fight-guest');

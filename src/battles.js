@@ -1,6 +1,7 @@
 import {isRock} from './null-selector.js';
 import {birds,stages} from './catalog.js';
 import {byKey} from './rewards.js';
+import {JavaRandom} from './java-random.js';
 
 export const modes={battle:'Bird Battle',squad:'Squad Strike',bracket:'Roost Bracket'};
 export const formats={elimination:'Elimination',relay:'Relay',best:'Best of'};
@@ -88,7 +89,7 @@ export const checkpointed=run=>run.mode!=='battle'||run.rules.wins>1;
 export const roundName=n=>({2:'Final',4:'Semifinals',8:'Quarterfinals',16:'Round of 16'})[n];
 // The winner log is the only mutable part of a run. Rebuild the board and
 // next bout from it so a reload cannot reshuffle teams or resolve a bye twice.
-export function standings(run){
+export function standings(run,legacyOpening=false){
   const {slots,mode,history,format,rules}=run,n=slots.length,size=n/2;
   const wins=Array(n).fill(0),out=[0,0],rounds=[];
   let ids=slots.map((_,i)=>i),champion=null,carry=null;
@@ -120,13 +121,18 @@ export function standings(run){
   }
   const index=history.length;
   const seed=(run.seed^Math.imul(index+1,0x9e3779b9))>>>0;
-  const stage=run.maps[Math.floor(random(seed)()*run.maps.length)];
+  // The standard random stage draw has its own stream, independent of the
+  // selected stage's terrain. Brackets and squads keep their series draw.
+  const count=run.maps.length;
+  const pick=count===1?0:mode==='battle'&&!legacyOpening?
+    new JavaRandom(BigInt(seed)^0x6d1f92abc0de73a5n).nextInt(count):Math.floor(random(seed)()*count);
+  const stage=run.maps[pick];
   const title=mode==='bracket'?roundName(rounds.at(-1).length):mode==='squad'?'Bout '+(index+1):
     rules.wins>1?'Round '+(index+1):rules.name;
   return {ids:champion===null?ids:[],wins,champion,rounds,carry,out,stage,seed,title,index};
 }
-export function bout(run){
-  const board=standings(run);
+export function bout(run,legacyOpening=false){
+  const board=standings(run,legacyOpening);
   if(board.champion!==null)throw Error('Event finished');
   return {...board,slots:board.ids.map(i=>run.slots[i]),teams:run.teams,rules:run.rules};
 }

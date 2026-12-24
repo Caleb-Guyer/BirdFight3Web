@@ -19,19 +19,26 @@ import {Archive} from '../src/archive.js';
 const drill=i=>new TrainingMatch({...lessons[i],lesson:lessons[i]});
 function steps(g,mask,n=1){for(let i=0;i<n;i++)g.step(mask);}
 function use(g,mask=0,duration=1,wait=48){steps(g,mask|SPECIAL,duration);steps(g,0,wait);}
+function approach(g){
+ g.reset();
+ const [p,d]=g.birds;
+ if(!g.lesson.id.endsWith('_DRILL')||p.key==='bat')return;
+ for(let t=0;t<50&&d.x-p.x>82;t++)g.step(RIGHT);
+ g.step(0);
+}
 function train(g,i){
  for(let dir of [DOWN,0,RIGHT,UP]){
-   g.reset();use(g,dir,52);
+   approach(g);use(g,dir,52);
  }
- g.reset();
+ approach(g);
  if(i===10){use(g,DOWN);use(g,0,50);}
  if(i===11){
-   use(g,DOWN,1,55); use(g,DOWN,22);g.reset();
+   use(g,DOWN,1,55); use(g,DOWN,22);approach(g);
    use(g,0,1,15);use(g,RIGHT);
  }
  if(i===12){use(g,DOWN);use(g);}
  if(i===13){use(g,DOWN);use(g);use(g,RIGHT);}
- if(i===14){use(g,UP,1,30);use(g,RIGHT);}
+ if(i===14){use(g,UP,1,30);use(g,DOWN);g.reset();steps(g,0,40);use(g);}
  if(i===15){use(g,0,1,23);use(g,RIGHT);}
  if(i===21){use(g,DOWN,1,71);use(g,DOWN);}
  if(i===22){for(let j=0;j<3;j++){steps(g,SPECIAL);steps(g,RIGHT,15);}}
@@ -50,14 +57,7 @@ test('the eight fundamentals can be cleared through normal input',()=>{
   for(let t=0;t<165;t++)recover.step(t===0?RIGHT|UP:t===14?RIGHT|UP|SPECIAL:RIGHT);
   steps(block,DOWN,7);steps(block,RIGHT,7);steps(block,GRAB);steps(block,RIGHT,47);
   train(directions,5);use(ultimate);
-  for(let n=0;n<600&&!final.complete;n++){
-    const [b,o]=final.birds,dx=o.x-b.x,dir=dx>0?RIGHT:LEFT;
-    let mask=drive(final,b,n,close);
-    if(!b.floor||b.stun||b.held||b.downed||b.ledge)mask=final.cpu(b,o);
-    else if(b.move?.type==='windup')mask=b.move.t<4?ATTACK:0;
-    else if(!b.move&&!b.lag)mask=Math.abs(dx)>120?dir:b.last&ATTACK?0:dir|ATTACK;
-    final.step(mask);
-  }
+  for(let n=0;n<900&&!final.complete;n++)final.step(drive(final,final.birds[0],n,close));
   for(const g of sessions)assert.ok(g.complete,g.lesson.title+' '+[...g.goals]);
 });
 

@@ -60,10 +60,10 @@ test('all 47 stage paintings animate and repaint deterministically without advan
     frame(m,false);
     assert.deepEqual(m.sounds.commands,sounds,key);
     assert.equal(s.check(),check,key);assert.equal(m.seed,seed,key);
-    m.ticks=310;m.step();
+    m.ticks=310-m.introFrames;m.step();
     assert.notEqual(frame(m),start,key);
     const off=versus(key,presets[1]);
-    off.ticks=342;off.step();frame(off);
+    off.ticks=342-off.introFrames;off.step();frame(off);
     assert.equal(off.arena.stage.enabled,false);
     assert.deepEqual(heard(off),[],key);
   }
@@ -111,7 +111,7 @@ test('only a fresh Attack or Special operates a lever and Prison staggers four r
 });
 test('City bursts, nectar and swing grips share the stage clock with the fighter',()=>{
   const city=duel('main-city'),a=city.arena;
-  city.ticks=359;city.step();
+  city.ticks=359-city.introFrames;city.step();
   assert.equal(a.vents.filter(v=>v.cool).length,0);
   place(city,2400,1440);city.step();
   assert.equal(a.vents.filter(v=>v.cool===119).length,2);
@@ -142,9 +142,9 @@ test('Vine Grapple catches a nearby underside and falls away after launch',()=>{
 test('Ashfall impact is separate from updrafts and awards surviving a landing',()=>{
   const m=duel('main-ashfall-cathedral'),s=m.arena.stage;
   const b=place(m,1580,2262);
-  m.ticks=84;m.step();assert.equal(b.percent,0);frame(m,false);
+  m.ticks=360+84-m.introFrames;m.step();assert.equal(b.percent,0);frame(m,false);
   m.step();assert.ok(b.vy<0);assert.equal(b.percent,0);
-  m.ticks=91;place(m,1580,2262);m.step();frame(m);
+  m.ticks=360+91-m.introFrames;place(m,1580,2262);m.step();frame(m);
   assert.deepEqual(heard(m),['boom']);
   assert.equal(b.percent,22*b.profile.taken);assert.ok(b.geyser&&b.stun&&s.flashAlpha>0);
   assert.ok(s.particles.length>0);tick(m,160);assert.equal(b.geyser,false);
@@ -153,9 +153,9 @@ test('live wires only hit their lane during the live window, with a separate coo
   for(const [key,x,t,dmg] of [['main-signal-spire',3000,150,9],['main-stormglass-refinery',1350,168,8],['variant-eye-of-the-supercell',1350,168,8]]){
     const m=duel(key),a=m.arena,lane=a.fields[0],y=a.origin+lane.y+40;
     assert.equal(lane.state(t-1),'WARNING');assert.equal(lane.state(t),'LIVE');
-    m.ticks=key==='main-signal-spire'?89:109;m.step();
+    const cycle=key==='main-signal-spire'?240:238;m.ticks=cycle+(cycle===240?89:109)-m.introFrames;m.step();
     assert.deepEqual(heard(m),['fighter-ready']);
-    const b=place(m,x,y);m.ticks=t-2;m.step();assert.equal(b.percent,0);frame(m);
+    const b=place(m,x,y);m.ticks=cycle+t-2-m.introFrames;m.step();assert.equal(b.percent,0);frame(m);
     m.step();frame(m,false);assert.equal(b.percent,dmg*b.profile.taken);assert.ok(b.vy<0&&b.stun>0);
     assert.ok(heard(m).includes('hit'));
     place(m,x,y);m.step();assert.equal(b.percent,dmg*b.profile.taken);
@@ -166,11 +166,11 @@ test('seam crossings, foundry presses and Carrion magnets only sound on contact'
   for(const [key,tick,x,sound] of [['main-worldseam',1,1450,'achievement'],
     ['variant-obsidian-foundry',300,1500,'bigwave'],['main-carrion-exchange',290,1450,'hit']]){
     const m=duel(key);
-    place(m,x,m.arena.origin);m.ticks=tick-1;m.step();
+    place(m,x,m.arena.origin);m.ticks=Math.max(0,tick-1-m.introFrames);m.step();
     assert.deepEqual(heard(m),[sound],key);
     m.step();assert.deepEqual(heard(m),[],key);
     const off=versus(key,presets[1]);
-    place(off,x,off.arena.origin);off.ticks=tick-1;off.step();
+    place(off,x,off.arena.origin);off.ticks=Math.max(0,tick-1-off.introFrames);off.step();
     assert.deepEqual(heard(off),[],key);
   }
 });
@@ -260,14 +260,14 @@ test('Classic arena changes affect collisions, special moves and artwork togethe
   const battle=hero=>new SoloMatch({mode:'classic',index:7,hero,intensity:5,phase:0},12);
   for(const hero of ['penguin','hummingbird','turkey','rooster','phoenix','roadrunner']){
     const m=battle(hero),a=m.arena,s=a.stage,boss=m.foes[0],n=a.floors.length;
-    boss.stocks=1;m.ticks=419;m.step();frame(m);
+    boss.stocks=1;m.ticks=419-m.introFrames;m.step();frame(m);
     if(hero==='rooster')assert.equal(s.classicDawnBells.length,3);
     else if(hero==='phoenix')assert.equal(a.vents.length,5);
     else{
       const count=n-({penguin:4,turkey:2,hummingbird:1,roadrunner:1})[hero];
       assert.equal(a.floors.length,count,hero);assert.equal(s.fx.platforms.length,count,hero);
       if(hero==='hummingbird'){
-        m.ticks=569;m.step();assert.equal(a.floors.length,n);assert.equal(s.classicClosedHeartbloomPetal,null);
+        m.ticks=569-m.introFrames;m.step();assert.equal(a.floors.length,n);assert.equal(s.classicClosedHeartbloomPetal,null);
       }
     }
   }

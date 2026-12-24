@@ -75,7 +75,7 @@ test('red finisher uses the launch vector and hitstop without deducting a stock'
 
 test('saved launch hitstop survives playback and seeking without changing old tapes',()=>{
   for(const use of [true,false]){
-    const g=battle(false,2,presets[4]),r=new Recording(g);
+    const g=battle(false,8,presets[4]),r=new Recording(g);
     g.projectedHitstop=use;
     let first=0;
     while(g.winner===null&&r.frames<3000){

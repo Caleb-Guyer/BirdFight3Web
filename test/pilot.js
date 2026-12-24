@@ -7,13 +7,14 @@ export const close={range:100};
 // Recorded playthroughs use different approaches per opponent. Keep the
 // inputs portable between the in-memory and isolated browser tests.
 const smash=(range,charge,approach=0)=>({smash:true,range,charge,approach});
+export const rushStyle=i=>i===6?smash(175,12):{...(i===0||i===4?tilt:special),approach:i===3?540:0};
 const runIn=(range,move=tilt,approach=0)=>({...move,range,approach});
 export const daily=[runIn(175,special),runIn(175,jab,490),smash(175,30),smash(175,0),smash(110,30)];
 export const titan=[runIn(145,jab,490),runIn(145),runIn(120,jab),null,
-  smash(110,0),runIn(145,jab,490),runIn(140),smash(175,12)];
-export const ash=[runIn(140),runIn(145,special,490),runIn(145),null,
-  smash(120,12),runIn(145,jab,490),runIn(110,tilt,490),runIn(145,tilt,490)];
-export const carrion=[runIn(145,jab),runIn(145),smash(110,30),null,
+  smash(110,0),runIn(145,jab,490),tilt,smash(175,12)];
+export const ash=[runIn(140),tilt,runIn(145),null,
+  smash(220,0),close,runIn(110,tilt,490),tilt];
+export const carrion=[runIn(145,jab),runIn(145),special,null,
   runIn(110,jab),runIn(145,special),smash(145,12),runIn(145)];
 export function drive(m,b,t,style=tilt){
   if(Array.isArray(style))style=style[m.run.index]||tilt;

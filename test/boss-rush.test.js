@@ -6,7 +6,7 @@ import {world} from '../src/specials/world.js';
 import {takeItem} from '../src/powerups.js';
 import {Journal,rankFor,rushTime,bestRush} from '../src/progress.js';
 import {rush} from '../src/episodes.js';
-import {drive,special} from './pilot.js';
+import {drive,rushStyle} from './pilot.js';
 
 const disk=()=>({raw:null,getItem(){return this.raw;},setItem(k,v){this.raw=v;}});
 const run=(index,hero='pigeon')=>({mode:'rush',level:'normal',index,hero,part:'fight',
@@ -129,7 +129,7 @@ test('Titan Dock removes exactly the port and starboard rigging from every colli
 test('Parliament uses the opposing edge pairs every 361 simulation ticks',()=>{
   const m=open(3),w=world(m);
   assert.deepEqual(w.crowMinions.map(c=>c.x),[1200,2200,3200]);
-  m.ticks=359;m.step();assert.equal(w.crowMinions.length,3);
+  m.ticks=359-m.introFrames;m.step();assert.equal(w.crowMinions.length,3);
   m.step();
   const wave=w.crowMinions.slice(3);
   assert.ok([4,6].includes(wave.length));
@@ -181,7 +181,7 @@ test('Null Roc and the EX Raven use separate health gates, reinforcements and fi
 test('Void Sovereign uses Raven moves, with no generic shock columns or free Ultimate meter',()=>{
   const g=new SoloMatch(run(6),8),moves=new Set(),b=g.foes[0];
   for(let i=0;i<12000&&g.winner===null;i++){
-    g.step(drive(g,g.birds[0],i,{...special,approach:0}));
+    g.step(drive(g,g.birds[0],i,rushStyle(6)));
     assert.equal(g.shocks.length,0);
     if(b.lastSpecialTick===g.ticks&&b.cast)moves.add(b.cast.name);
   }

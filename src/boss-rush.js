@@ -172,7 +172,7 @@ export class BossRushBattle{
     while(this.phase<this.events.length&&ratio<=this.events[this.phase].at+1e-10){
       this.trigger(this.events[this.phase++]);
     }
-    if(g.mutator==='Crow Surge'&&g.ticks%361===0)crowSurge(g);
+    if(g.mutator==='Crow Surge'&&g.simTick%361===0)crowSurge(g);
     g.arena.stage.bossRatio=this.ratio;
   }
   trigger(event){

@@ -6,6 +6,7 @@ import {Match,fighter,clamp,HZ} from './match.js';
 import {applyBuffs,takeItem,tickBuffs,tickCrows,commonItems} from './powerups.js';
 import {tryRebirth} from './health.js';
 import {effects} from './moves.js';
+import {openingSlots} from './formation.js';
 import {bout,mutators,entrantName,teamName,seriesScore} from './battles.js';
 
 const holding=b=>['hold','carry'].includes(b?.move?.type);
@@ -15,9 +16,10 @@ const special={city:'Neon',skycliffs:'Thermal','vibrant-jungle':'Vine'};
 // Local fighters share the web movement, attack and projectile systems.
 // Match rules and between-bout state never alter the campaign profiles.
 export class VersusMatch extends Match{
-  constructor(run){
-    const plan=bout(run);
-    super('local',plan.seed,plan.slots.map(s=>s.key),plan.stage);
+  constructor(run,legacyOpening=false){
+    const plan=bout(run,legacyOpening);
+    super('local',plan.seed,plan.slots.map(s=>s.key),plan.stage,legacyOpening?'legacy':undefined);
+    this.legacyOpening=legacyOpening;
     this.run=run;this.boutIndex=plan.index;this.slots=plan.slots;this.rules=run.rules;
     this.teamMode=run.teams;
     const r=this.rules,a=this.arena;
@@ -32,19 +34,8 @@ export class VersusMatch extends Match{
     a.boost=null;
     if(!r.items)a.nectar=[];
     a.stage.configure(this);
-    const order=plan.slots.map((_,i)=>i);
-    if(run.teams)order.sort((i,j)=>plan.slots[i].team-plan.slots[j].team);
-    const starts=[...a.starts];
-    for(const [pos,id] of order.entries()){
-      // Spread a 3rd and 4th bird over supported parts of the same decks.
-      const right=run.teams?plan.slots[id].team:pos%2;
-      const base=starts[right],p=base.floor;
-      const rank=order.slice(0,pos).filter((k,i)=>(run.teams?plan.slots[k].team:i%2)===right).length;
-      const offset=rank*(right?110:-110);
-      let x=clamp(base.x+offset,p.left+15,p.right-15);
-      if(rank&&Math.abs(x-base.x)<80)x=clamp(base.x-offset,p.left+10,p.right-10);
-      a.starts[id]={...base,x};
-    }
+    if(legacyOpening)this.legacyStarts();
+    else a.starts=openingSlots(a,this.slots.map((slot,i)=>run.teams?slot.team:i));
     this.birds=this.keys.map((key,i)=>this.spawn(i,r.stocks));
     if(plan.carry){
       const {team,stocks,percent}=plan.carry;
@@ -53,9 +44,26 @@ export class VersusMatch extends Match{
     this.names=plan.ids.map(id=>entrantName(run,id));
     this.caption=run.mode!=='battle'?plan.title:r.wins>1?seriesScore(run,plan):r.name;
   }
+  legacyStarts(){
+    const {arena:a,run,slots}=this;
+    const order=slots.map((_,i)=>i);
+    if(run.teams)order.sort((i,j)=>slots[i].team-slots[j].team);
+    const starts=[...a.starts];
+    for(const [pos,id] of order.entries()){
+      // Spread a 3rd and 4th bird over supported parts of the same decks.
+      const right=run.teams?slots[id].team:pos%2;
+      const base=starts[right],p=base.floor;
+      const rank=order.slice(0,pos).filter((k,i)=>(run.teams?slots[k].team:i%2)===right).length;
+      const offset=rank*(right?110:-110);
+      let x=clamp(base.x+offset,p.left+15,p.right-15);
+      if(rank&&Math.abs(x-base.x)<80)x=clamp(base.x-offset,p.left+10,p.right-10);
+      a.starts[id]={...base,x};
+    }
+  }
   spawn(i,stocks){
     const b=fighter(i,this.keys[i],this.arena),s=this.slots[i];
-    b.side=this.teamMode?s.team:i;b.facing=b.x>this.arena.center?-1:1;
+    b.side=this.teamMode?s.team:i;
+    if(this.legacyOpening)b.facing=b.x>this.arena.center?-1:1;
     b.stocks=stocks;b.noUlt=!this.rules.ultimates;
     b.hp=this.rules.hp;b.stamina=!!b.hp;b.cpu=s.cpu;
     b.skinKey=s.skin||null;
@@ -94,7 +102,7 @@ export class VersusMatch extends Match{
   tickExtras(){
     const a=this.arena;
     tickBuffs(this);
-    if(this.rules.items&&!this.overtime&&a.key!=='variant-crown-duel'&&this.ticks%(this.rules.interval*HZ)===0&&this.random()<.8){
+    if(this.rules.items&&!this.overtime&&a.key!=='variant-crown-duel'&&this.simTick%(this.rules.interval*HZ)===0&&this.random()<.8){
       const list=a.floors.filter(p=>p.right-p.left>=140&&Math.abs((p.left+p.right)/2-a.center)<1650&&Math.abs(p.y)<980);
       const floor=list[Math.floor(this.random()*list.length)]||a.starts[0].floor;
       const kind=special[a.data.base];

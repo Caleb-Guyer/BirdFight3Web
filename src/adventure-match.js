@@ -1,7 +1,8 @@
 import {awaken} from './null-rock.js';
 import {world} from './specials/world.js';
 import {applyBuffs} from './powerups.js';
-import {formation,spawnSupport,swarm,collectSupplies} from './solo-support.js';
+import {formation} from './formation.js';
+import {spawnSupport,swarm,collectSupplies} from './solo-support.js';
 import {Finale} from './adventure/finale.js';
 
 const callouts={

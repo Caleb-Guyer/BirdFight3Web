@@ -63,7 +63,7 @@ export async function recordEffects(page){
     ]){
       const g=new Match('local',33,[bird,'falcon'],stage??'main-battlefield');
       if(ult)g.birds[0].ult=100;
-      if(stage)g.ticks=tick-1;
+      if(stage)g.ticks=(stage==='main-signal-spire'?240:360)+tick-1-g.introFrames;
       do{
         g.step(g.ticks?0:mask);sfx.play(g.sounds);
         if(g.ticks<tick)await delay(17);

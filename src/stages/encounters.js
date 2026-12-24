@@ -8,7 +8,7 @@ const orchids=[
   [2480,1150,240],[2980,690,220],[3360,1420,200],[3860,940,230],
   [4320,1640,200],[4680,1220,210],[5180,860,220],[5460,1540,180]
 ];
-function dailyLayout(stage,map){
+function seededLayout(stage,map){
   const roll=()=>map.nextDouble();
   switch(stage.key){
     case 'main-forest':{
@@ -39,14 +39,14 @@ function dailyLayout(stage,map){
 // Some solo encounters alter the selected stage before fighters spawn.
 // Always leave the shared stage catalog intact for the next match.
 export function encounterLayout(stage,style,map){
-  if(style==='daily')return dailyLayout(stage,map);
-  // Flock Run keeps the guardian platforms but selects the original base map
+  if(style!=='legacy')stage=seededLayout(stage,map);
+  // Boss Rush and Flock Run keep the guardian platforms and use the base map
   // for collisions, environmental hazards, and the scenery behind them.
-  if(style==='flock-guardian'){
+  if(style==='guardian'){
     if(stage.key==='variant-ashfall-rebirth')return {...stage,base:'cave'};
     if(stage.key==='variant-titan-dock')return {...stage,base:'battlefield'};
   }
-  if(style==='adventure-crown')return {...stage,surfaces:[
+  if(style==='short-crown')return {...stage,surfaces:[
     [2070,2280,1860,86],[2190,2070,420,46],[3390,2070,420,46],
     [2720,1870,560,52],[2430,1630,280,38],[3290,1630,280,38]
   ]};
@@ -67,7 +67,7 @@ export function encounterLayout(stage,style,map){
 const checkpoints=[1250,2350,3600,4650];
 
 export function updateEncounter(stage,g){
-  const player=g.birds[0],t=g.ticks,x=player.x+3000;
+  const player=g.birds[0],t=stage.simTick,x=player.x+3000;
   switch(g.e.style){
     case 'blightwing-boss':{
       if(t%420===0&&!stage.classicClosedHeartbloomPetal){

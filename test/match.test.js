@@ -55,7 +55,7 @@ test('a timed shield release parries a strike, an early shield absorbs it, a gra
   assert.ok(g.birds[1].percent>0);assert.equal(g.birds[1].held,0);
 });
 test('Penguin builds a fort and rolls it into a snowball',()=>{
-  const m=pair(480);m.step(0,SPECIAL|DOWN);assert.equal(m.fort.hp,64);
+  const m=pair(480);m.step(0,LEFT);m.step(0,SPECIAL|DOWN);assert.equal(m.fort.hp,64);
   run(m,20);m.step(0,LEFT|SPECIAL);assert.equal(m.fort,null);
   assert.equal(m.shots[0].kind,'ball');
   run(m,58);assert.ok(m.birds[0].percent>=20);

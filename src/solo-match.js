@@ -1,4 +1,5 @@
 import {StoryBattle,tuneStory} from './story/runtime.js';
+import {formation} from './formation.js';
 import {coalition} from './story/finale.js';
 import {awaken} from './null-rock.js';
 import {isRock} from './null-selector.js';
@@ -76,8 +77,10 @@ export function fightPlan(run){
   const allies=e.finale==='united'?e.allies.filter(b=>b.type!==run.hero).slice(0,20):e.allies||[];
   const teams=encounterRoster(e);
   const waves=run.mode==='classic'?teams.map(team=>team.slice(0,3)):teams;
-  const style=e.rushIndex!==undefined?'flock-guardian':run.mode==='daily'?'daily':
-    isJourney(run.mode)&&stage==='main-beacon-crown'&&e.finale!=='united'?'adventure-crown':undefined;
+  const shortCrown=stage==='main-beacon-crown'&&e.finale!=='united'&&
+    (isJourney(run.mode)||run.mode==='classic'||run.mode==='daily');
+  const style=e.rushIndex!==undefined||run.mode==='rush'?'guardian':
+    shortCrown?'short-crown':run.mode==='classic'?e.style:undefined;
   return {title:e.title||e.name,goal,hero:run.hero,stage,song,waves,allies,style};
 }
 
@@ -89,7 +92,7 @@ export class SoloMatch extends Match {
     const flockRun=run.mode==='flock',daily=run.mode==='daily';
     const battleSeed=flockRun?combatSeed(run):daily?roundSeed(run):seed;
     const arenaSeed=flockRun||daily?Number(BigInt.asUintN(48,battleSeed)):battleSeed;
-    super(run.level,arenaSeed,[plan.hero],plan.stage,run.mode==='classic'?e.style:plan.style);
+    super(run.level,arenaSeed,[plan.hero],plan.stage,plan.style);
     if(flockRun||daily)this.simRandom=new JavaRandom(battleSeed);
     this.daily=daily?run:null;this.trial=run.mode==='trial'?run:null;
     this.standardItems=flockRun||daily||!!this.trial;
@@ -121,6 +124,7 @@ export class SoloMatch extends Match {
     }
     if(this.story){this.campaign=new StoryBattle(this);return;}
     if(this.journey){this.adventure=new AdventureBattle(this);return;}
+    if(this.classic)formation(this);
     if(this.job){
       this.total=this.job[0];this.feast=100;
       if(this.job[2]==='defend')this.positionRaiders();

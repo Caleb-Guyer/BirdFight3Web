@@ -1,4 +1,4 @@
-import { drive, tilt, jab, special } from './pilot.js';
+import { drive, tilt, jab, special, rushStyle } from './pilot.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {statSync} from 'node:fs';
@@ -265,8 +265,8 @@ test('a raider takes one bite and retires until the next scheduled pair',()=>{
   const raider=m.foes[0];raider.x=m.arena.center;raider.y=0;
   m.defend();m.defend();
   assert.equal(m.feast,85);assert.equal(raider.stocks,0);
-  m.ko(m.foes[1]);m.ticks=719;m.defend();assert.equal(m.wave,0);
-  m.ticks=720;m.defend();assert.equal(m.wave,1);
+  m.ko(m.foes[1]);m.ticks=719-m.introFrames;m.defend();assert.equal(m.wave,0);
+  m.ticks=720-m.introFrames;m.defend();assert.equal(m.wave,1);
   assert.ok(m.foes[0].x<0&&m.foes[1].x>0);
 });
 test('Parliament summons scout crows and a single reinforcement wave at 60% HP',()=>{
@@ -351,7 +351,7 @@ test('play both Adventure routes and all three Episodes through saved victories 
         // approach attack early against both cliff opponents.
         const style=key==='tempest'&&i===0?{range:200,approach:0}:
           key==='main'&&i===13?{smash:true,range:240,approach:0}:
-          key==='pigeon'&&i===2?{smash:true,range:230,approach:0}:[tilt,jab,special][seed%3];
+          key==='pigeon'&&i===2?{range:245,approach:0}:[tilt,jab,special][seed%3];
         const match=playEncounter(new SoloMatch(run,seed),style);
         journal.resolve(run,match);
         if(match.winner===0){
@@ -373,19 +373,21 @@ test('the first 39 Story missions can be cleared on Easy with the initial lead f
   // Hunt the defenders on Needle Route. Use charged strikes against
   // armored commanders and bait Raven to the edge for a backward throw.
   const plans={
-    0:[1,{smash:true,charge:27,range:110,approach:0}],
-    9:[11,{smash:true,charge:12,range:145,approach:0,hunt:true}],
-    22:[12,{smash:true,charge:0,range:145,approach:540}],
+    0:[13,{...jab,ledge:true,range:110,approach:600}],
+    9:[10,{smash:true,charge:12,range:145,approach:0,hunt:true}],
+    22:[10,{range:175,approach:0}],
     26:[13,{smash:true,charge:27,range:145,approach:0}],
     28:[22,{smash:true,charge:0,range:110,approach:540}],
-    29:[1,{...jab,ledge:true,range:110,approach:600}],
+    29:[14,{range:175,approach:0}],
+    32:[8,{...special,approach:0}],
     36:[18,{smash:true,charge:0,range:170,approach:0}]
   };
   for(const [index,mission] of missions.slice(0,-1).entries()){
     let won=false;
     const run={...spec('story',index,mission.choices[0]),level:'easy'};
     for(let attempt=0;attempt<5&&!won;attempt++){
-      const [seed,style]=attempt&&plans[index]?plans[index]:[8+attempt,[tilt,jab,special][attempt%3]];
+      const [seed,style]=index===32&&run.phase?[9,{smash:true,range:145,approach:0}]:
+        attempt&&plans[index]?plans[index]:[8+attempt,[tilt,jab,special][attempt%3]];
       const m=playEncounter(new SoloMatch(run,seed),style);
       if(m.checkpoint)run.phase=m.phase;
       won=m.winner===0;
@@ -399,8 +401,8 @@ test('a full Pigeon Boss Rush run reaches EX and saves the personal record',()=>
   for(let index=0;index<7;index++){
     const j=new Journal(storage),run=j.data.rush.runs.pigeon;
     assert.equal(run.index,index);
-    const style=index===0||index===4?tilt:special;
-    const m=playEncounter(new SoloMatch(run,8),{...style,approach:index===3?540:0});
+    const style=rushStyle(index);
+    const m=playEncounter(new SoloMatch(run,8),style);
     assert.equal(m.winner,0,m.plan.title);
     assert.equal(m.bossRush.phase,m.bossRush.events.length,m.plan.title);
     j.resolve(run,m);

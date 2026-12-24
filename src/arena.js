@@ -9,6 +9,8 @@ import {encounterLayout} from './stages/encounters.js';
 import {ArenaStage} from './stages/runtime.js';
 import { stages } from './catalog.js';
 import {JavaRandom} from './java-random.js';
+import {openingSlots} from './formation.js';
+import {introFrames} from './intro.js';
 
 export const battlefield='main-battlefield';
 export const covers=(p,x)=>x>=p.left && x<=p.right;
@@ -16,9 +18,9 @@ const TAU=2*Math.PI;
 const abs=Math.abs;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 
-// Spawn on the principal fighting surface. Traversal courses use the middle
-// section of their route, and split decks start the two players on opposite sides.
-const starts={
+// Keep the established local coordinate system for stage scripts and old
+// replays. Current matches place fighters separately in world coordinates.
+const anchors={
   'main-city':[[2530,1440],[3210,1220]],'main-dock':[[2350,2260],[3250,2180]],
   'main-worldseam':[[2670,2080],[3330,2080]],'main-vibrant-jungle':[[2730,1870],[3470,1930]],
   'variant-rooftop-relay':[[2870,1580],[3410,1900]],
@@ -27,9 +29,8 @@ const starts={
 };
 export class Arena {
   constructor(key=battlefield,seed=0,style){
-    // Daily terrain and scenery share a separate java.util.Random stream.
-    const map=new JavaRandom(BigInt(style==='daily'?seed:seed>>>0)^0x4a9e3a706e2dn);
-    if(style==='daily'&&key==='main-beacon-crown')style='adventure-crown';
+    // Terrain and scenery share a Java stream separate from combat.
+    const map=new JavaRandom(BigInt(seed)^0x4a9e3a706e2dn);
     const stage=encounterLayout(stages.find(s=>s.key===key),style,map);
     if(!stage)throw Error('Unknown stage '+key);
     this.data=stage;this.key=key;this.classic=key===battlefield;
@@ -37,14 +38,14 @@ export class Arena {
     const deck=floors.reduce((a,b)=>b[2]-Math.abs(b[0]+b[2]/2-3000)*.52>a[2]-Math.abs(a[0]+a[2]/2-3000)*.52?b:a);
     const mid=clamp(3000,deck[0]+deck[2]*.3,deck[0]+deck[2]*.7);
     const gap=Math.min(215,deck[2]*.112);
-    const spawn=starts[key]||[[mid-gap,deck[1]],[mid+gap,deck[1]]];
+    const spawn=anchors[key]||[[mid-gap,deck[1]],[mid+gap,deck[1]]];
     this.origin=spawn[0][1];
     this.floors=floors.map(([x,y,w,h,...swing],i)=>({surface:stage.surfaces.indexOf(floors[i]),left:x-3000,right:x+w-3000,y:y-this.origin,
       base:x-3000,rest:y-this.origin,h,swing:swing.length?[swing[0],7*Math.PI/180,...swing.slice(2)]:null}));
-    const [index,island,left,right,x,y,w]=style==='flock-guardian'&&stage.base==='cave'?[0,false,0,6000]:
-      style==='flock-guardian'&&stage.base==='battlefield'?[0,true,0,6000]:
+    const [index,island,left,right,x,y,w]=style==='guardian'&&stage.base==='cave'?[0,false,0,6000]:
+      style==='guardian'&&stage.base==='battlefield'?[0,true,0,6000]:
       style==='story-coalition'?[0,true,180,5820]:
-      style==='adventure-crown'?[0,true,768,5232]:stagePhysics[key];
+      style==='short-crown'?[0,true,768,5232]:stagePhysics[key];
     this.island=island;this.bounds=[island?left-3000:-3000,island?right-3000:3000];
     this.water=w?{left:x-3000,right:x+w-3000,y:y-this.origin}:null;
     this.ceiling=stage.surfaces.find(([x,y,w,h])=>y===0&&h>=60&&w>=5990)?.[3];
@@ -56,12 +57,7 @@ export class Arena {
         if(r>l)this.floors.push({left:l,right:r,y:2400-this.origin,h:600,ground:true});
       }
     }
-    this.starts=spawn.map(([x,y])=>{
-      const floor=this.floors.find(p=>p.y===y-this.origin && covers(p,x-3000));
-      if(!floor)throw Error('Missing spawn support '+key);
-      return {x:Math.round((x-3000)*100)/100,y:floor.y,floor};
-    });
-    this.center=(this.starts[0].x+this.starts[1].x)*.5;
+    this.center=(spawn[0][0]+spawn[1][0])*.5-3000;
     this.thermals=['skycliffs','vibrant-jungle','cave','ashfall-cathedral'].includes(stage.base);
     this.vents=stage.vents.map(([x,y,w])=>({x:x-3000+w/2,y:y-this.origin,w}));
     this.nectar=stage.nectar.map(([x,y,speed])=>({x:x-3000,y:y-this.origin,speed,cool:0}));
@@ -71,8 +67,13 @@ export class Arena {
     this.bottom=Math.max(...this.floors.map(p=>p.y));
     this.top=Math.min(...this.floors.map(p=>p.y));
     this.ice=stage.base==='frostbite-fjord'||key==='variant-frozen-caldera';
-    this.stage=new ArenaStage(this,map);
+    this.stage=new ArenaStage(this,map,style==='legacy');
+    this.stage.tickOffset=style==='legacy'?0:introFrames;
     this.movePlatforms(0,[]);
+    this.starts=style==='legacy'?spawn.map(([x,y])=>{
+      const floor=this.floors.find(p=>p.y===y-this.origin&&covers(p,x-3000));
+      return {x:Math.round((x-3000)*100)/100,y:floor.y,floor};
+    }):openingSlots(this,[0,1]);
     const pickup={'main-city':[11,'NEON'],'main-skycliffs':[13,'THERMAL'],'main-vibrant-jungle':[16,'VINE']}[key];
     if(pickup)this.boost={id:pickup[0],name:pickup[1],cool:150};
   }
@@ -155,6 +156,11 @@ export class Arena {
     }
   }
   tick(game) {
+    // Playback and headless matches skip the visible count. Carry riders
+    // through the same platform path as a match that showed every frame.
+    if(game.ticks===1&&this.moving.length){
+      for(let t=this.stage.simTick+1;t<=this.stage.tickOffset;t++)this.movePlatforms(t,game.birds);
+    }
     this.stage.before(game);
     this.movePlatforms(this.stage.simTick,game.birds);
     const boost=this.boost;

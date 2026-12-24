@@ -16,6 +16,11 @@ const play=(stage='main-battlefield',rules={},keys=['eagle','penguin'])=>new Ver
   stage,maps:[stage],seed:31,history:[]
 });
 const advance=(g,n,mask=0)=>{for(let i=0;i<n;i++)g.step(mask);};
+function advanceLive(g,n){
+  const end=g.ticks+n;
+  for(let i=0;g.ticks<end&&i<n+120;i++)g.step();
+  assert.equal(g.ticks,end);
+}
 const point=(g,b)=>[b.x+3000,b.y+g.arena.origin];
 const lose=(g,ult=80)=>{
   const b=g.birds[0];
@@ -44,7 +49,7 @@ test('stock returns keep stale hits and count down Speed, Rage and Special outsi
     const frozen=timers();
     advance(g,g.freeze);
     assert.deepEqual(timers(),frozen);
-    advance(g,62);
+    advanceLive(g,62);
     assert.deepEqual(timers(),[speed,rage,cd]);
     assert.deepEqual([b.speedBoost,b.profile.dealt,b.ult,w.players[0].specialMaxCooldown],[1.7,base*2,80,215]);
     assert.equal(useMoveName(g,b,'NEUTRAL_TILT').scale,.75);
@@ -129,7 +134,7 @@ test('the same stock rules apply to contenders entering Sudden Death',()=>{
 
 test('replay seeks keep revision 8 resets and revision 9 stale hits separate',()=>{
   for(const revision of [8,9]){
-    const g=play('main-battlefield',{},['pigeon','penguin']),recording=new Recording(g);
+    const g=new VersusMatch(play('main-battlefield',{},['pigeon','penguin']).run,true),recording=new Recording(g);
     g.legacyStockState=revision===8;
     for(let i=0;i<1200&&g.winner===null;i++){
       const mask=i<28?SPECIAL:i<54?0:LEFT;
@@ -263,7 +268,7 @@ test('Stamina refills HP for a surviving stock and never spawns an eliminated fi
 test('Classic uses the encounter deck and preserves meters through stock loss and a tie',()=>{
   const g=classic('falcon',7),b=lose(g);
   assert.deepEqual(point(g,b),[2480,1570]);
-  advance(g,g.freeze+62);
+  advanceLive(g,62);
   assert.deepEqual(point(g,b),[3000,1910]);
   assert.deepEqual([b.invuln,b.ult],[58,80]);
   const beacon=classic('penguin',5);

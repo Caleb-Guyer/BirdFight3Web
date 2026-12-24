@@ -6,8 +6,8 @@ import {HZ,clamp} from './match.js';
 
 // This revision identifies simulation and input compatibility, independent
 // of the profile and IndexedDB schema. Keep incompatible favorites visible.
-export const revision=9;
-export const playableRevision=n=>n===revision||n===8||n===7||n===6;
+export const revision=10;
+export const playableRevision=n=>Number.isInteger(n)&&n>=6&&n<=revision;
 const maxFrames=20*60*HZ;
 
 export function resultRow(game,coins,frames){
@@ -69,7 +69,7 @@ export class Playback{
     this.length=n;
   }
   reset(){
-    this.game=new VersusMatch(structuredClone(this.tape.run));
+    this.game=new VersusMatch(structuredClone(this.tape.run),this.tape.revision<10);
     // Recreate the original launch offsets and Stamina outcomes on every seek.
     this.game.legacyCombat=this.tape.revision===6;
     this.game.legacyStocks=this.tape.revision<8;

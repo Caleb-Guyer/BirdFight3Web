@@ -1,4 +1,5 @@
 import {Arena} from '../arena.js';
+import {formation} from '../formation.js';
 import {bodyScale} from '../hitboxes.js';
 import {presets} from '../cpu.js';
 import {objective} from '../navigation.js';
@@ -31,14 +32,10 @@ export function tuneStory(g,b,f){
 export class StoryBattle{
   constructor(g){
     this.g=g;
-    const a=g.arena,phases=g.e.phases;
+    const phases=g.e.phases;
     const reserve=!bossPhase(phases[g.phase])&&phases.slice(g.phase+1).some(bossPhase);
-    for(const b of g.birds){
-      const x=b.side?4200+520*b.order:!b.id?g.finalCore?820:850:
-        g.finalCore?380+270*(b.order-1):1250+430*(b.order-1);
-      position(a,b,x-3000+40*bodyScale(b));
-      if(reserve&&b.boss){b.reserved=true;b.respawn=Infinity;}
-    }
+    if(reserve)for(const b of g.foes)if(b.boss){b.reserved=true;b.respawn=Infinity;}
+    formation(g);
     prepareArena(g);
     this.open();
   }

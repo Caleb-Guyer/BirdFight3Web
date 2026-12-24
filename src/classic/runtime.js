@@ -110,7 +110,7 @@ export class RouteBattle extends ClassicScripts {
   get activePlayers(){return this.players.length;}
   get matchEnded(){return this.match.winner!==null;}
   get matchTimer(){return this.match.time;}
-  get simTick(){return this.match.ticks;}
+  get simTick(){return this.match.simTick;}
   get redFlashAlpha(){return this.stage.redFlashAlpha;}
   set redFlashAlpha(v){this.stage.redFlashAlpha=v;}
   get shakeIntensity(){return this.stage.shakeIntensity;}

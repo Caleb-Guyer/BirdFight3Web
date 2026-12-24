@@ -30,7 +30,7 @@ export function fighter(id,key,arena,side=id) {
   if(!profile)throw Error('Unknown fighter '+key);
   const sign = side ? -1 : 1;
   return {
-    id,key,profile,side,...arena.starts[side],facing:sign, vx:0, vy:0,
+    id,key,profile,side,facing:sign,...arena.starts[side],vx:0,vy:0,
     flying:key==='bat'||key==='pterodactyl',ice:key==='penguin',
     nectarSpeed:0,nectarBoost:1,nectarHover:0,vine:null,vineFrames:0,
     resource:['opiumbird','heisenbird'].includes(key)?100:key==='goose'?28:0, cargo:0, followers:key==='rooster'?1:0, airCut:false,
@@ -99,6 +99,8 @@ export class Match {
   }
   target(b){return this.birds[1-b.id];}
   get fort(){return this.forts[1]||this.forts[0];}
+  get introFrames(){return this.arena.stage.tickOffset;}
+  get simTick(){return this.ticks+this.introFrames;}
   random() {
     if(this.simRandom)return this.simRandom.nextDouble();
     this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;
@@ -309,7 +311,9 @@ export class Match {
     const stage=this.arena.stage;
     if(stage.frostbiteSnowbanks.length)stage.resolveFrostbiteSnowbankCollision(
       stage.players[b.id],oldX+3000-40*bodyScale(b),from+this.arena.origin-80*bodyScale(b));
-    if(!b.floor||b.move?.type!=='fall')thermals(this,b,oldX,from);
+    // Let a dive resolve its landing before a vent lifts the bird again.
+    const landingDive=b.move?.type==='fall'||(!this.legacyOpening&&stage.fx?.players[b.id]?.pelicanKeelDiveActive);
+    if(!b.floor||!landingDive)thermals(this,b,oldX,from);
     if(wasOn && !b.floor && b.vy>=0){
       b.coyote=6;
       if(b.move?.type==='dodge'){release(b);b.invuln=0;}

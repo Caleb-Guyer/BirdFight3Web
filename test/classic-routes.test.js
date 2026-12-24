@@ -40,7 +40,7 @@ test('Turkey can eat, decline with a fresh Block, or let the 210-frame choice ex
 
 test('The Devourer eats offerings, loses a meal to a trap and collapses the outer tables',()=>{
   const g=fight('turkey',7),r=g.route,b=g.foes[0];
-  g.ticks=44;g.step();
+  g.ticks=330+44-g.introFrames;g.step();
   const plate=r.classicHarvestPlate;
   r.positionClassicBirdOnSurface(r.players[1],plate.x,plate.y+40,false);
   g.step();assert.equal(r.classicDevourerMeals,1);

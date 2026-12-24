@@ -140,10 +140,10 @@ test('HP boundaries stop ordinary travel and push high fighters down with chip d
 });
 
 test('island voids and deep water are lethal, with Phoenix and Nectar Dash exceptions',()=>{
-  for(const [index,zone] of [[1,'bottom'],[2,'water']]){
-    const g=solo('rush',index),b=g.birds[0];
+  for(const [mode,index,zone] of [['rush',2,'bottom'],['story',1,'water']]){
+    const g=solo(mode,index),b=g.birds[0];
     outside(g,b,zone);assert.equal(b.stocks,0);
-    const m=solo('rush',index,'phoenix'),p=m.birds[0];
+    const m=solo(mode,index,'phoenix'),p=m.birds[0];
     outside(m,p,zone);assert.equal(hp(p),20);assert.equal(p.stocks,1);
     assert.equal(m.winner,null);assert.ok(!m.arena.outside(p));
     outside(m,p,zone);assert.equal(p.stocks,0);

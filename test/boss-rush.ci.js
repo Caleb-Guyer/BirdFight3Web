@@ -23,13 +23,13 @@ try{
       const {SoloMatch}=await import('./src/solo-match.js');
       const {Journal}=await import('./src/progress.js');
       const {Renderer}=await import('./src/graphics.js');
-      const {drive,tilt,special}=await import('./test/pilot.js');
+      const {drive,rushStyle}=await import('./test/pilot.js');
       const canvas=document.createElement('canvas');
       const renderer=new Renderer(canvas,{art:{}},phone?{width:390,height:844}:{width:1280,height:720});
       const j=new Journal(localStorage),r=j.start('rush',0,'pigeon'),shots={},phases=[];
       for(let i=0;i<7;i++){
         const m=new SoloMatch(r,8),p=m.birds[0];
-        const style={...(i===0||i===4?tilt:special),approach:i===3?540:0};
+        const style=rushStyle(i);
         renderer.reset();
         for(let t=0;t<24000&&m.winner===null;t++){
           m.step(drive(m,p,t,style));

@@ -261,7 +261,7 @@ Choose **Online** on the Versus screen. The host selects **Create lobby** and sh
 
 - Each player picks a bird and skin from their own collection. Anyone can vote for a stage or a random pool. Each vote gets one chance in the draw. If nobody votes, the host's random pool applies. A guest's stage choice is available for that match only.
 - The host can switch between free-for-all and two teams and use **Match rules** for every Versus preset, the three custom slots and Build-a-Brawl. Changing the rules clears everyone's ready status. All seats are human online. CPU difficulty applies to local play.
-- Everyone selects **Ready up**. The host selects **Start match**. The five-second countdown waits for every device to finish loading. Any player can cancel before the fight starts.
+- Everyone selects **Ready up**. The host selects **Start match**. The five-second lobby countdown waits for every device to finish loading. Anyone can cancel during this phase. In the arena, both players see **3, 2, 1, GO!** before fighting.
 - Use the P1 keyboard controls or touch on your own device, including when you are P2, P3 or P4. Keep the game visible. Esc opens a leave prompt. Online fights keep running while that prompt is open.
 - Both sides must agree on the result before local achievements and Bird Coins are counted. The host can continue a series or return everyone to the lobby. An interrupted fight ends without a payout. If someone leaves, the other players return to the lobby. Closing the host ends the session. Online sessions are temporary and leave local series saves intact.
 
@@ -380,7 +380,7 @@ Pigeon alone can jump again in midair. Hold Jump to fly or glide where the bird 
 
 Choose a CPU level from 1 to 9 in **Opponent** or use the arrows for Easy (3), Normal (5), Hard (7) and Player 2. The saved default comes from Versus rules. Reaction time ranges from 26 to 3 simulation frames and attack decision intervals from 18 to 4, each with up to three extra frames of seeded variation. Fighters consider their own abilities, the opponent’s reach, objectives and available routes back to the stage.
 
-Version 0.38 records replay revision 9 and uses online protocol BF3W-11. Everyone in a lobby should refresh to the same build. Revisions 6, 7 and 8 still play with their original combat and stock rules. Earlier files stay stored and require the version that recorded them. Campaign and unlock saves are unchanged.
+Version 0.39 records replay revision 10 and uses online protocol BF3W-12. Everyone in a lobby should refresh to the same build. Revisions 6 through 9 still play with their original layouts, timing, combat and stock rules. Earlier files stay stored and require the version that recorded them. Campaign and unlock saves are unchanged.
 
 The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield after unlocking it through Story Keeper or a pack.
 
@@ -419,7 +419,13 @@ Campaigns use the desktop scripts, routes and encounter data. Story and Classic 
 
 ### Playing the stages
 
-All 47 arenas draw live in Canvas. Moving platforms, hazards and warnings follow the match clock, including freezes, Training frame steps and replay seeks. The Ambient Effects setting controls decorative motion. Warnings for active hazards remain visible with ambient effects off.
+All 47 arenas draw live in Canvas. Most stages line fighters up in roster order facing right. Dock divides the roster across two piers. Rooftop Relay puts teammates on the same roof and turns opposing sides toward each other. Campaign encounters and Academy lessons can set their own entrances.
+
+Forest rolls 25 platforms per match, Cave rolls 20 and Vibrant Jungle varies 12 orchid platforms with their nectar. The match seed keeps the layout identical across online players, Training resets and replay seeks.
+
+The **3, 2, 1** countdown advances swinging platforms while the fight timer and fighters wait. Controls unlock on simulation tick 180. **GO!** stays on screen for 40 playable frames. Training starts immediately. Replays start at the first playable frame and reconstruct the platform motion from the countdown.
+
+Moving platforms, hazards and warnings follow the stage clock, including freezes, Training frame steps and replay seeks. The Ambient Effects setting controls decorative motion. Warnings for active hazards remain visible with ambient effects off.
 
 - On Dock and Titan Dock outside Flock Run, stand beside the lever and press Attack or Special. The cannon tracks an opponent for 72 ticks before firing. On Prison, either lever releases four prisoners from that side.
 - Land on a vine grip, steer left or right to pump the swing and press Jump to release. With a Vine Grapple pickup, press Special in midair beneath a platform to create a temporary swing.

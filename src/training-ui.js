@@ -1,4 +1,5 @@
 import {birds,stages} from './catalog.js';
+import {randomSeed} from './battles.js';
 import {owns} from './unlocks.js';
 import {imageFor,look} from './rewards.js';
 import {TrainingMatch,behaviors} from './training.js';
@@ -34,7 +35,8 @@ export function setupTraining(book,storage,hooks){
     try{
       const {player,dummy,stage,preset}=choice;
       const skins=[skin(player,0)?.key,skin(dummy,1)?.key];
-      const game=new TrainingMatch({player,dummy,stage,preset,skins,lesson:choice.id?choice:null,guided});
+      const seed=randomSeed();
+      const game=new TrainingMatch({player,dummy,stage,preset,skins,lesson:choice.id?choice:null,guided,seed});
       const images=await hooks.load(game);
       if(fromSetup?!(dialog.open&&btn.isConnected):!hooks.playing(active))return;
       if(fromSetup)dialog.close();

@@ -1,4 +1,5 @@
 import {setupReleases} from './releases.js';
+import {advanceIntro,introLabel} from './intro.js';
 import {continuePrice} from './classic.js';
 import {setupFront} from './front.js';
 import {setupClaws} from './claws-ui.js';
@@ -125,9 +126,9 @@ function frame(now) {
   while(accumulator>=1) {
     accumulator-=1;
     if(countdown>0) {
-      countdown--;
-      if(countdown===120||countdown===(game.introFrames?60:76))effects.cue('playMatchIntroCountSfx');
-      if(countdown===(game.introFrames?0:32))sound('start');
+      const phase=introLabel(game,countdown);
+      countdown=advanceIntro(game,countdown);
+      if(introLabel(game,countdown)!==phase)effects.cue('playMatchIntroCountSfx');
       if(countdown===0)taps=[0,0,0,0];
       continue;
     }
@@ -138,6 +139,7 @@ function frame(now) {
       masks=online.next(()=>read(0));
       if(!masks){accumulator=Math.min(accumulator+1,4);break;}
     }else masks=bindings.map((_,i)=>frozen?0:read(i));
+    if(game.introFrames&&!game.ticks&&!frozen)sound('start');
     game.step(...masks);
     historyUI.frame(game,masks);
     if(game.solo&&game.checkpoint!==checkpoint)solo.checkpoint(game);
@@ -203,7 +205,8 @@ function beginMatch(){
   $('battle').hidden=false; $('home').hidden=true; $('overlay').hidden=true;
   $('tools').hidden=false; $('touch').hidden=touchPlayer<0;
   renderer.resize();renderer.reset();
-  countdown=game.online||game.training?0:game.introFrames||(game.solo?110:164);
+  countdown=game.introFrames;
+  game.arena.stage.simTick=0;
   if(music.hasAttribute('src'))music.currentTime=0;
   game.startCoins=book.data.coins;
   effects.stop();
@@ -642,7 +645,7 @@ const online=setupOnline(book,lab,{
   play({next,images}){
     generation++;advanced=false;game=next;
     renderer=new Renderer($('arena'),images);
-    beginMatch();sound('start');
+    beginMatch();
   },
   result(host,done){
     panel('over');

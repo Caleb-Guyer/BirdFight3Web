@@ -188,7 +188,7 @@ test('Redline Bolts survive a loss and retry without duplicate payment, then wea
   j.decideContinue(r,true);j.resolve(r,{...win(),run:{...r}});assert.equal(r.bonus,15);
   const king=fight('roadrunner',7,{bolts:127});king.foes[0].stocks=1;king.step();
   const stage=king.arena.stage;
-  assert.equal(stage.classicRoadrunnerBoltCount(),7);assert.equal(stage.nextFall,1+300+24*7);
+  assert.equal(stage.classicRoadrunnerBoltCount(),7);assert.equal(stage.nextFall,king.simTick+300+24*7);
   assert.equal(redlineRank(42*60),'S');assert.equal(redlineRank(25*60),'A');assert.equal(redlineRank(1499),'B');
   const course=fight('roadrunner',6);
   for(let i=0;i<900&&course.winner===null;i++)course.step(RIGHT);
