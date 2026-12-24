@@ -41,10 +41,6 @@ export function useMove(g,b,o,way,ultimate){
     else if(b.key==='heisenbird')kit.useHeisenbird(a,ultimate);
     else kit.use(a,ultimate);
   });
-  if(!b.id&&g.lesson){
-    if(a.ravenDecoy)g.mark('routePlaced');
-    if(a.opiumNeutralFueled&&way==='neutral')g.mark('cloud');
-  }
   g.emit(b.ice?'ice':'swing',b);
   refreshViews(g);
   return true;
@@ -139,7 +135,6 @@ export function tickSpecial(g,b){
       b.vx=clamp(a.x+a.horizontalInputDirection()*speed,p.x+10,p.x+p.w-a.bodyWidth()-10)-a.x;
       return;
     }
-    const charging=a.phoenixCharging,storm=a.razorbillStormTimer&&!a.razorbillStormReleased;
     S.PigeonSpecials.handleState(a);
     S.PhoenixSpecials.handleState(a);
     S.RaptorSpecials.handleState(a,held);
@@ -159,10 +154,6 @@ export function tickSpecial(g,b){
     S.GooseSpecials.handleState(a,held);
     S.KiwiSpecials.handleState(a);
     S.RazorbillSpecials.handleState(a);
-    if(!b.id&&g.lesson){
-      if(charging&&!a.phoenixCharging)g.mark('halo');
-      if(storm&&a.razorbillStormReleased)g.mark('storm');
-    }
   });
 }
 export function postMove(g,b,oldX,from){

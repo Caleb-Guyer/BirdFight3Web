@@ -9,7 +9,10 @@ const $=id=>document.getElementById(id);
 const pick=$('pick'), cards=$('cards'), tabs=$('tabs');
 const categories=[...new Set(stages.map(s=>s.category))];
 const shortNames=['Main','Story','Boss Rush','Classic'];
+const mystery={key:'',name:'Random',role:'Unlocked fighters and outfits',moves:Array(5).fill('Revealed at match start')};
+const randomStage=category=>({key:'',name:'Random',category:category||categories[0],pool:category||'',song:'music-menu.mp3'});
 export const tips={
+  '':'Your fighter and outfit are drawn from your collection when the fight starts.',
   pigeon:'Hold Long Peck to extend its reach.',
   eagle:'Charge eggs or Talon Rush by holding Special. Steer Sky Sovereign and release to dive.',
   falcon:'Hold Special to scatter more eggs or charge a longer rush.',
@@ -39,7 +42,7 @@ export const selection={
   stage:stages.find(s=>s.key==='main-forest')
 };
 
-const unlocked=item=>owns(selection.profile.vault,item.key);
+const unlocked=item=>item.key===''||owns(selection.profile.vault,item.key);
 export function playable(pair,stage){return pair.every(unlocked)&&unlocked(stage);}
 
 export function quickLook(b,i){
@@ -57,6 +60,8 @@ export function updateMenu(){
     const seat=$('player'+(i+1));
     seat.querySelector('.name span').textContent=b.name;
     seat.style.setProperty('--fit',Math.min(1,9/(b.name.length+.5)));
+    portraits[i].parentElement.classList.toggle('mystery',!b.key);
+    if(!b.key)continue;
     const hero='assets/'+imageFor(quickLook(b,i),b.key,'heroes');
     if(portraits[i].getAttribute('src')!==hero)portraits[i].src=hero;
   }
@@ -66,7 +71,8 @@ export function updateMenu(){
   $('battleModes').title=rules.name+' • '+summary(rules);
   $('versusGuide').textContent=rules.name+' • '+summary(rules)+'. '+(rules.hp?'Lose a stock at zero HP or on a ring-out.':'The more damage your bird takes, the farther it flies.')+' Choose Modes & rules for additional fighters, teams and match options.';
   $('stage').querySelector('strong').textContent=stage.name;
-  $('stage').querySelector('img').src='assets/thumbs/'+stage.key+'.png';
+  $('stage').classList.toggle('mystery',!stage.key);
+  if(stage.key)$('stage').querySelector('img').src='assets/thumbs/'+stage.key+'.png';
 }
 
 export function updateGuide(pair,goal=''){
@@ -86,12 +92,13 @@ function button(text,action){
   return btn;
 }
 export function setupPicker(onChange,click,wardrobe,claws){
-  let fighter,slot,draft,category,random;
+  let fighter,slot,draft,category;
   const secret=new RockSelector();
   const player=i=>i?$('rival').textContent:'P1';
   function mark(){
     if(fighter){
       const bird=shown(draft[slot],slot);
+      $('pickSkin').disabled=!bird.key;
       $('fighterTitle').textContent=bird.name;
       const worn=quickLook(bird,slot);
       $('role').textContent=worn?.name||bird.role;
@@ -109,14 +116,14 @@ export function setupPicker(onChange,click,wardrobe,claws){
     }
     for(const card of cards.children){
       const key=card.dataset.choice;
-      card.setAttribute('aria-pressed',key===(fighter?draft[slot]:selection.stage).key);
+      card.setAttribute('aria-pressed',key===((fighter?draft[slot]:selection.stage).key||'random'));
       if(fighter){
         const img=card.querySelector('img');
         if(img){
           const src='assets/'+imageFor(quickLook(draft[slot].key===key?draft[slot]:{key},slot),key,'icons');
           if(img.getAttribute('src')!==src)img.src=src;
         }
-        const ids=draft.flatMap((b,i)=>b.key===key?[player(i)]:[]);
+        const ids=draft.flatMap((b,i)=>(b.key||'random')===key?[player(i)]:[]);
         card.dataset.badge=ids.join(' + ');
       }
     }
@@ -124,7 +131,7 @@ export function setupPicker(onChange,click,wardrobe,claws){
   function commit(stage=selection.stage){
     if(!playable(draft,stage))return;
     const changed=selection.stage!==stage||selection.pair.some((b,i)=>b!==draft[i]);
-    selection.pair=draft;selection.stage=stage;selection.random=random;
+    selection.pair=draft;selection.stage=stage;
     pick.close();click(fighter?'ready':'click');
     if(changed){updateMenu();onChange();}
   }
@@ -134,9 +141,8 @@ export function setupPicker(onChange,click,wardrobe,claws){
     cards.replaceChildren();
     for(const item of [...list,null]){
       const card=button('',()=>{
-        const value=item||available[Math.floor(Math.random()*available.length)];
-        if(fighter){secret.progress.delete(slot);random[slot]=!item;draft[slot]=value;mark();click();}
-        else commit(value);
+        if(fighter){secret.progress.delete(slot);draft[slot]=item||mystery;mark();click();}
+        else commit(item||randomStage(category));
       });
       card.dataset.choice=item?.key||'random';
       if(item){
@@ -160,7 +166,7 @@ export function setupPicker(onChange,click,wardrobe,claws){
   }
   function open(index){
     click();
-    secret.reset();random=[...(selection.random||[false,false])];
+    secret.reset();
     fighter=index!==null;slot=index;draft=[...selection.pair];category=selection.stage.category;
     pick.classList.toggle('roster',fighter);
     $('pickTitle').textContent=fighter?'Choose fighters':'Choose stage';
@@ -186,16 +192,13 @@ export function setupPicker(onChange,click,wardrobe,claws){
   }
   $('openClaws').onclick=()=>{
     const {profile}=selection,rules=rulesFor(profile.versus);
-    const slots=draft.map((b,i)=>({...fighterSlot(b.key,i?Number($('level').value):0,i,quickLook(b,i)?.key),rolled:random[i]}));
+    const slots=draft.map((b,i)=>fighterSlot(b.key,i?Number($('level').value):0,i,quickLook(b,i)?.key));
     claws.open({slots,stage:selection.stage.key},rules,(lineup,stage)=>{
-      const pool=birds.filter(unlocked),maps=eligible(profile.vault,rules);
-      const choose=list=>list[Math.floor(Math.random()*list.length)];
       draft=lineup.map(s=>{
-        const b=s.key?birds.find(b=>b.key===s.key):choose(pool);
+        const b=s.key?birds.find(b=>b.key===s.key):mystery;
         return isRock(s.key,s.skin)?rockBird(b):b;
       });
-      random=lineup.map(s=>s.rolled||!s.key);
-      commit(stage?stages.find(m=>m.key===stage):choose(maps));
+      commit(stage?stages.find(m=>m.key===stage):randomStage());
     },{quick:true,stage:!fighter,active:slot});
   };
   $('player1').onclick=()=>open(0);
@@ -222,8 +225,8 @@ export function setupPicker(onChange,click,wardrobe,claws){
   updateMenu();
   return (i,dir)=>{
     const pair=pick.open?draft:selection.pair;
-    const b=pair[i],rolled=(pick.open?random:selection.random)?.[i];
-    const enabled=(!pick.open||fighter)&&b&&!rolled&&canSelectRock(selection.profile.vault,b.key)&&
+    const b=pair[i];
+    const enabled=(!pick.open||fighter)&&b?.key&&canSelectRock(selection.profile.vault,b.key)&&
       quickLook(b,i)?.key!==rockSkin;
     return secret.direction(i,dir,enabled,()=>{
       pair[i]=rockBird(b);click('ready');

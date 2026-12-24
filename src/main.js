@@ -1,4 +1,5 @@
 import {setupReleases} from './releases.js';
+import {MatchStats,diagnostics} from './diagnostics.js';
 import {advanceIntro,introLabel} from './intro.js';
 import {continuePrice} from './classic.js';
 import {setupFront} from './front.js';
@@ -14,7 +15,7 @@ import { setupProfiles } from './profiles-ui.js';
 import { VersusMatch } from './versus-match.js';
 import { setupBattles } from './battle-ui.js';
 import { setupOnline } from './online-ui.js';
-import { fighterSlot, rulesFor, checkpointed, standings, seriesScore } from './battles.js';
+import { fighterSlot, rulesFor, checkpointed, standings, seriesScore, prepareRun } from './battles.js';
 import { HZ,LEFT,RIGHT,UP,DOWN,ATTACK,SPECIAL,GRAB } from './match.js';
 import { Preferences, keyMaps, physicalKey, promptNames, movePrompts } from './settings.js';
 import { Controllers } from './controllers.js';
@@ -117,6 +118,8 @@ function read(player) {
 }
 function frame(now) {
   if(state!=='play')return;
+  const stats=$('diagnostics').hidden?null:diagnostics.get(game);
+  const startUpdate=stats&&performance.now();
   const elapsed=Math.max(0,Math.min(6,(now-then)*HZ/1000));
   then=now;
   const speed=game.slow?.35:1;
@@ -167,7 +170,9 @@ function frame(now) {
     }
     if(game.winner!==null)break;
   }
-  renderer.present(now,game,delta,countdown,game.winner!==null||game.frozen&&delta>0);
+  const startDraw=stats&&performance.now();
+  const drew=renderer.present(now,game,delta,countdown,game.winner!==null||game.frozen&&delta>0);
+  if(stats)stats.frame($('diagnostics'),game,renderer,now,drew,startDraw-startUpdate,performance.now()-startDraw);
   if(game.training)training.update(game);
   if(game.winner!==null) {if(!game.online)panel('over');return;}
   frameHandle=requestAnimationFrame(frame);
@@ -179,8 +184,29 @@ function start() {
   if(rules.wins>1&&book.data.versus.runs.battle){lab.open('battle');return;}
   const slots=selection.pair.map((b,i)=>fighterSlot(b.key,i?cpuLevel:0,i,quickLook(b,i)?.key));
   advanced=false;
-  game=new VersusMatch(book.createBattle({mode:'battle',teams:false,stage:selection.stage.key,slots,rules}));
-  beginMatch();
+  startBattle({mode:'battle',teams:false,stage:selection.stage.key,stageCategory:selection.stage.pool,slots,rules});
+}
+async function startBattle(config){
+  const button=state==='home'?$('fight'):$('resume');
+  if(button.disabled)return;
+  const ticket=++generation,origin=state;
+  button.disabled=true;
+  try{
+    const run=prepareRun(config,book.data.vault);
+    const next=new VersusMatch(run);
+    if(run.randomSlots.some(Boolean)){
+      const images=await matchImages(next);
+      if(ticket!==generation||state!==origin||activeDialog()||front.visible)return;
+      renderer=new Renderer($('arena'),images);
+    }
+    book.registerBattle(run);
+    game=next;
+    beginMatch();
+  }catch(error){
+    message(error.message||'Could not prepare the match. Try again.');
+  }finally{
+    if(ticket===generation)button.disabled=false;
+  }
 }
 function clearVictory(){
   victory?.stop();victory=null;resultSong=null;
@@ -199,6 +225,8 @@ function retryEscape(){
   beginMatch();
 }
 function beginMatch(){
+  new MatchStats(game);
+  $('diagnostics').hidden=true;
   if(front.visible){returnToFront=true;front.hide();}
   clearVictory();
   if($('studio').open)$('studio').close();
@@ -236,11 +264,14 @@ function play() {
   frameHandle=requestAnimationFrame(frame);
 }
 function panel(next) {
+  $('diagnostics').hidden=true;
   cancelAnimationFrame(frameHandle);
   if(next==='pause')effects.stop();
   state=next;clearInput();audioState();
   $('overlay').hidden=false; $('tools').hidden=true; $('touch').hidden=true;
   const over=next==='over';
+  $('pauseMoves').hidden=over||!!game.escape;
+  $('pauseControls').hidden=over;
   $('telemetry').hidden=$('mission').hidden=true;
   if(over&&game.flockRun){
     solo.resolve(game);
@@ -391,8 +422,9 @@ $('resume').onclick=()=>{
   if(game.escape){retryEscape();return;}
   if(game.solo){leaveMatch();solo.present();return;}
   if(checkpointed(game.run)){back(true);return;}
-  game=new VersusMatch(book.createBattle({...game.run,stage:game.arena.key}));
-  beginMatch();
+  const {run}=game;
+  const slots=run.slots.map((s,i)=>run.randomSlots?.[i]?{...s,key:'',skin:''}:s);
+  startBattle({...run,slots});
 };
 $('retry').onclick=()=>{
   if(game.escape){retryEscape();return;}
@@ -470,6 +502,15 @@ window.addEventListener('keydown',event=>{
   if(!root.isConnected||releases.active||$('clawSelect').open||$('cinema')?.open||$('vaultHub').open||$('profiles').open||$('flockPrompt').open||$('dailyPreview').open)return;
   if($('settings').open||$('practice').open||$('records').open||$('studio').open||$('net').open||$('confirmExit').open||$('battleLab').open||guide.open||$('pick').open||$('vault').open||$('unlockInfo').open||event.altKey||event.metaKey||event.ctrlKey)return;
   const code=event.code;
+  if(code==='F3'&&state==='play'){
+    event.preventDefault();
+    if(!event.repeat){
+      const panel=$('diagnostics'),stats=diagnostics.get(game);
+      panel.hidden=!panel.hidden;
+      stats.next=0;stats.last=0;
+    }
+    return;
+  }
   if(code==='F11'&&document.fullscreenEnabled){
     event.preventDefault();if(!event.repeat)fullscreen();return;
   }
@@ -544,7 +585,7 @@ async function load(){
   const fight=$('fight'),title=fight.querySelector('span');
   fight.disabled=true;title.textContent='Loading…';renderer=null;
   try{
-    const images=await versusImages(pair.map(b=>b.key),outfits);
+    const images=await versusImages(pair.map(b=>b.key||'pigeon'),outfits);
     if(ticket!==generation)return;
     renderer=new Renderer($('arena'),images);
     title.textContent='Fight!';fight.onclick=start;
@@ -729,6 +770,7 @@ function applySettings(key){
   if(!key){clearInput();training.refreshInputs();}
 }
 const options=setupOptions(prefs,pads,{
+  paused:()=>state==='pause'?game:null,
   updates:()=>releases.show(),
   device:()=>inputKind,home:()=>state==='home',clear:clearInput,apply:applySettings,
   developer:()=>book.data.vault.developer,

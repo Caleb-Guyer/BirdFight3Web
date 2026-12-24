@@ -8,7 +8,12 @@
 #guide table:first-of-type th:first-child{width:29%}
 #editBindings{font-size:.85em;margin:.6em 0}
 .pauseTools{display:flex;gap:.5em;grid-column:1/-1}
-.pauseTools .secondary{flex:1;min-width:0}
+.pauseTools .secondary{flex:1;min-width:0;padding-inline:.3em}
+.fightTabs{display:flex;gap:.5em;margin-bottom:.8em}
+.fightTabs button{flex:1;min-width:0}
+.fightBindings{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+.fightBindings div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.35em;padding:.65em .85em;border-radius:.55em;background:#152940}
+.fightBindings strong{color:#82f4d9;overflow-wrap:anywhere}
 .usingPad button:focus,.usingPad select:focus,.usingPad input:focus{outline:3px solid white!important;outline-offset:2px;box-shadow:0 0 0 6px #0c1d3a}
 #settings{width:min(96vw,1130px);font-size:clamp(14px,min(1.4vw,2.22dvh),22px)}
 #settings .labHead{flex:none}
@@ -100,7 +105,7 @@
 }
 @media(max-width:600px){
   .settingsGrid{grid-template-columns:1fr 1fr;gap:.62em}
-  .helpGrid,.displayGrid,.moveList{grid-template-columns:1fr}
+  .helpGrid,.displayGrid,.moveList,.fightBindings{grid-template-columns:1fr}
   .optionTile{padding:.88em}
   .optionTile svg{width:2em;height:2em}
   #settings .labHead{gap:.5em}
@@ -124,6 +129,6 @@
   .optionTile{font-size:.86em;padding:.68em}
   .optionTile svg{margin:0;height:1.8em}
   #settings .optionFoot{padding:.46em .9em}
-  .pauseTools{grid-column:auto}
+  .pauseTools{grid-column:1/-1}
   #settings h2{font-size:2em}
 }

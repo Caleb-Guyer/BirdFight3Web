@@ -290,7 +290,12 @@ try {
   await capture(mobile,'landscape-stages');
   await mobile.tap('[data-choice="random"]');
   await mobile.waitForSelector('#fight:enabled');
-  assert.equal(await mobile.textContent('#stage strong'),'Heartbloom Sanctuary');
+  assert.equal(await mobile.textContent('#stage strong'),'Random');
+  assert.equal(await mobile.textContent('#player1 .name span'),'Random');
+  await mobile.tap('#fight');await mobile.waitForSelector('#arena:visible');
+  await mobile.tap('#pauseButton');
+  assert.equal(await mobile.textContent('#outcome'),'Heartbloom Sanctuary');
+  assert.doesNotMatch(await mobile.textContent('#stats'),/Random/);
   await mobile.close();
 
   // Campaign checks run in a separate browser context with a fresh origin store.
@@ -570,6 +575,8 @@ try {
   await store.evaluate(async()=>{
     const {Journal}=await import('./src/progress.js');
     const j=new Journal(localStorage);
+    const {awards}=await import('./src/rewards.js');
+    for(const a of awards.slice(0,5))j.data.vault.counts[a.id]=a.goal;
     for(let i=0;i<4;i++){
       const r=j.startRoute('pigeon',i);
       j.setPart(r,'fight');j.resolve(r,{winner:0});
@@ -584,6 +591,12 @@ try {
   await store.click('[data-award="25"] button');
   assert.ok((await disk(store)).vault.owned.includes('STORM_PIGEON'));
   await store.click('#vaultTabs [data-page=awards]');await store.click('#claimAll');
+  assert.equal(await store.locator('.prizes .prize').count(),3);
+  const claimed=await disk(store);
+  await store.getByRole('button',{name:'Next ›',exact:true}).click();
+  assert.match(await store.textContent('.receiptNav [role=status]'),/^2 \//);
+  await store.getByRole('button',{name:'‹ Prev',exact:true}).click();
+  assert.deepEqual(await disk(store),claimed);
   await store.click('#vaultTabs [data-page=shop]');
   const before=(await disk(store)).coins;
   await vaultShot(store,'shop');

@@ -30,6 +30,10 @@ nav{gap:clamp(6px,1vw,18px)}
 .portrait.right{left:76%;transform:translate(-47%,-50%) scaleX(-1) rotate(-8deg);filter:drop-shadow(0 1.7vh 0 #03245f66)}
 .portrait img{width:100%;height:100%;animation:float 3.5s ease-in-out infinite;filter:drop-shadow(3px 0 0 white) drop-shadow(-3px 0 0 white) drop-shadow(0 3px 0 white) drop-shadow(0 -3px 0 white)}
 .portrait.right img{animation-delay:-1.4s;scale:1.02}
+.portrait.mystery img,.stage.mystery img{display:none}
+.portrait.mystery::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font-size:min(30vw,54dvh);color:var(--gold);-webkit-text-stroke:.02em white;text-shadow:0 .05em 0 var(--ink)}
+.portrait.mystery.right::after{transform:scaleX(-1)}
+.stage.mystery::before{content:"?";display:grid;place-items:center;background:#192c50;color:var(--gold);font-size:2.6em;width:2.6em;aspect-ratio:1.6;border-radius:.18em}
 @keyframes float{0%,100%{transform:translateY(-1%)}50%{transform:translateY(1.2%) rotate(1.5deg)}}
 .seat{position:absolute;inset:0 50% 0 0;padding:0}
 .seat.blue{inset:0 0 0 50%}
@@ -73,6 +77,10 @@ kbd{font:inherit;color:#f5f7ff;background:#2b3a59;border:1px solid #526482;borde
 #tools{position:absolute;right:max(1.3vw,env(safe-area-inset-right));top:max(1.4vh,env(safe-area-inset-top));gap:.45em}
 #tools .tool{font-size:clamp(12px,calc(1.12 * var(--scale)),21px);background:#0b192cbb;border-color:#ffffff44}
 #tools .tool:hover{background:var(--ink)}
+#diagnostics{position:absolute;z-index:3;top:1.5%;left:1.5%;margin:0;padding:.9em 1em;pointer-events:none;
+  background:#030e1ee8;border:1px solid #66eadb;color:#dbf9ff;border-radius:.7em;text-align:left;
+  font:600 clamp(8px,min(2.2vw,1.87dvh),17px)/1.48 Consolas,monospace;white-space:pre;max-width:97%;max-height:96%;overflow:hidden}
+#diagnostics::first-line{color:#70ffdd;font-weight:900}
 .veil,dialog::backdrop{background:#050f24a8;backdrop-filter:blur(5px)}
 .veil{position:absolute;inset:0;display:grid;place-items:center}
 .modal,dialog{background:linear-gradient(150deg,#1c3153,#0e1831);padding:clamp(18px,3.3vh,48px);width:min(94vw,36rem);max-height:94dvh;overflow:auto;color:white;border:2px solid #536785;border-radius:22px;box-shadow:0 8px 0 #080e21aa}

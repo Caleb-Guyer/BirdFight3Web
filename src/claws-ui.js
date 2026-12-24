@@ -69,7 +69,6 @@ export function setupClaws(book,settings,pads,sound){
       if(card){stage=card.item.key;inspect(card.item);}
     }else{
       const slot=slots[i],key=card?card.item.key:null;
-      if(quick)slot.rolled=false;
       if(slot.key!==key){
         slot.key=key;
         slot.skin=key?look(book.data,key,i%2)?.key||'':'';
@@ -248,7 +247,7 @@ export function setupClaws(book,settings,pads,sound){
   function direction(i,key){
     const slot=slots[i];
     if(arena||board.owner(i))return;
-    secret.direction(i,key[0].toUpperCase(),!slot.rolled&&slot.skin!==rockSkin&&canSelectRock(book.data.vault,slot.key),()=>{
+    secret.direction(i,key[0].toUpperCase(),slot.skin!==rockSkin&&canSelectRock(book.data.vault,slot.key),()=>{
       slot.skin=rockSkin;status();sound('ready');
     });
   }

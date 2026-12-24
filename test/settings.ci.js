@@ -115,6 +115,9 @@ try{
   console.log('Verified six sections, key swapping, gamepad remapping, menus, move guide and reload');
   await click('openTraining');assert.match(await page.textContent('#trainingMoves'),/W \+ X/);
   await click('startPractice');await page.waitForSelector('#telemetry:visible');
+  await key('F3');await page.waitForSelector('#diagnostics:visible');
+  assert.match(await page.textContent('#diagnostics'),/DPS\s+Specials/);
+  await key('F3');assert.ok(await page.isHidden('#diagnostics'));
   await key('F9');await key('Space');await key('F10');
   assert.ok(await page.isHidden('#frameBar'));
   await key('z');await key('F10');await page.waitForSelector('#frameBar');
@@ -122,6 +125,15 @@ try{
   await key('F5');await pad([],[0,-.9]);await key('F10');
   await page.waitForFunction(()=>document.getElementById('moveLine').textContent.startsWith('Up'));
   await pad();await tap(9);await page.waitForSelector('#pauseSettings');
+  await click('pauseMoves');
+  assert.equal(await page.locator('.movePanel').count(),5);
+  assert.match(await page.textContent('.moveHead'),/P1/);
+  await click('fightNext');assert.match(await page.textContent('.moveHead'),/P2 · Dummy/);
+  await click('fightNext');assert.match(await page.textContent('.moveHead'),/P1/);
+  await page.locator('.fightTabs button').nth(1).click();
+  assert.match(await page.textContent('#fightBindings'),/AttackZ/);
+  await page.locator('.fightTabs button').last().click();
+  await page.waitForSelector('#option-controls');await click('closeSettings');
   await click('pauseSettings');await option('controls');await shot('paused');
   await click('bind-4-0');await key('v');await click('closeSettings');
   assert.match(await page.textContent('#trainingOptions .trainingMoves'),/W \+ V/);

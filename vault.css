@@ -91,6 +91,9 @@
 .loot.has:after{content:'✓';color:var(--gold);position:absolute;top:.25em;right:.25em}
 .loot b,.skinSlot b{padding:0 .35em;line-height:1.07}
 .vCenter{justify-content:center;margin-top:1.3em}
+.receiptNav{flex-wrap:wrap}
+.receiptNav .vBtn{padding-inline:1em}
+.receiptNav .vaultLabel{min-width:4.5em;text-align:center}
 .prizes{display:flex;flex-wrap:wrap;justify-content:center;gap:1em}
 .prize{padding:1.1em 1.1em 1.3em;text-align:center;width:min(17em,100%);justify-content:center}
 .prize .skinArt,.skinView .skinArt,.challengeTile .skinArt{aspect-ratio:1.22;border-radius:12px}

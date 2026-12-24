@@ -4,7 +4,7 @@ import {tips} from './selection.js';
 import {moveNotes} from './guide-text.js';
 import {presets,rulesFor} from './battles.js';
 import {controlsPage,refreshGuide} from './control-panel.js';
-import {fpsCaps,movePrompts} from './settings.js';
+import {fpsCaps,movePrompts,promptNames,actions,padActions} from './settings.js';
 import {navigate} from './menu-input.js';
 
 const pages={
@@ -30,6 +30,9 @@ function card(title,desc,icon,color,fn){
 export function setupOptions(prefs,pads,hooks){
   const data=prefs.data,dialog=$('settings'),body=$('optionsBody');
   let page='',fighter=0,player=0,device=hooks.device();
+  let seat=0;
+  const fightGuide=()=>page==='fightMoves'||page==='fightControls';
+  const inputSeat=()=>hooks.paused()?.solo?0:seat;
   const controls=controlsPage(prefs,pads,{changed(){apply();prompts();}});
   function saved(){
     const ok=page==='code'?hooks.profileSaved():prefs.saved&&(page!=='gameplay'||hooks.profileSaved());
@@ -45,7 +48,7 @@ export function setupOptions(prefs,pads,hooks){
   }
   function back(){
     if(controls.cancel())return;
-    if(!page){close();return;}
+    if(!page||fightGuide()){close();return;}
     const previous=page;
     show(page==='moves'?'roster':['roster','webNotes','english','code'].includes(page)?'help':'');
     $('option-'+previous)?.focus();
@@ -53,7 +56,8 @@ export function setupOptions(prefs,pads,hooks){
   function prompts(){
     const padHints=['A Select   ·   B Back   ·   LB / RB Cycle','1 or 2 Select   ·   − Back','A or C Select   ·   B or Z Back'];
     note('controlHint',device==='pad'?padHints[data.pads[player].layout]:device==='touch'?'Tap a setting to change it':'Arrows   ·   Enter to select   ·   Esc to go back');
-    const names=movePrompts(data,player,device);
+    const names=movePrompts(data,fightGuide()?inputSeat():player,device);
+    if(page==='fightControls')bindings();
     for(const el of body.querySelectorAll('[data-move]'))el.textContent=names[el.dataset.move];
     if($('guide').open)refreshGuide(data,device,player);
   }
@@ -147,7 +151,7 @@ export function setupOptions(prefs,pads,hooks){
       ['english','Language','English · Active','globe','#ccadff'],
       ['news','What’s new','Desktop updates and trailers','feather','#ffcf66'],
       ['code','Enter Code',hooks.developer()?'Developer profile active':'Apply a code to this save','keyboard','#ffaada'],
-      ['webNotes','Web notes','Combat and Daily Challenge changes','monitorIcon','#9ce8ff']
+      ['webNotes','Web notes','Version 1.0.0 and save compatibility','monitorIcon','#9ce8ff']
     ]){
       const btn=card(title,desc,icon,color,key==='news'?hooks.updates:()=>show(key));btn.id='option-'+key;grid.append(btn);
     }
@@ -209,23 +213,77 @@ export function setupOptions(prefs,pads,hooks){
     const who=element('div');
     who.append(element('span','labSub',b.role),element('h3','',b.name));
     head.append(button('‹ Prev',()=>change(-1)),image('icons/'+b.key+'.png'),who,button('Next ›',()=>change(1)));
+    body.append(head);
+    moveList(b,false);
+  }
+  function moveList(b,rock){
     const grid=element('div','moveList');
+    const notes=rock?['Call a flock to hunt your opponents.','Line up a target for the eye beam.',
+      'Rise with the help of Vulture henchmen.','Send a volley of spears down on your target.',
+      'Release a larger flock at full meter.']:moveNotes[b.key];
     b.moves.forEach((name,i)=>{
       const tile=element('article','movePanel');
       const input=element('strong');input.dataset.move=i;
       tile.append(element('span','labSub',['Neutral','Side','Up · Recovery','Down','Ultimate'][i]),element('b','',name),input,
-        element('p','labNote',moveNotes[b.key][i]));
+        element('p','labNote',notes[i]));
       grid.append(tile);
     });
-    body.append(head,grid,element('p','labNote',tips[b.key]));
+    body.append(grid,element('p','labNote',rock?'The Null Rock grows stronger as its shell breaks.':tips[b.key]));
+  }
+  function bindings(){
+    const list=$('fightBindings'),names=promptNames(data,inputSeat(),device);
+    list.replaceChildren();
+    (device==='pad'?padActions:actions).forEach((action,i)=>{
+      const row=element('div');
+      row.append(element('span','',action),element('strong','',names[i]||'Unbound'));
+      list.append(row);
+    });
+  }
+  function fightPanel(match){
+    const lineup=match.solo?match.birds.filter(b=>!b.id||b.stocks&&b.respawn!==Infinity):match.birds;
+    const bird=lineup[seat],b=bird.profile;
+    const head=element('div','labTitle moveHead'),who=element('div');
+    const cpu=seat&&match.training?'Dummy':match.slots?.[seat]?.cpu?'CPU':'';
+    const label=match.solo&&seat?bird.title+' · Base moves · P1 controls':'P'+(seat+1)+(cpu?' · '+cpu:'');
+    who.append(element('span','labSub',label),element('h3','',b.name));
+    function step(delta){
+      const el=button(delta<0?'‹ Prev':'Next ›',()=>{
+        seat=(seat+delta+lineup.length)%lineup.length;
+        show(page);$(el.id).focus({preventScroll:true});
+      });
+      el.id=delta<0?'fightPrev':'fightNext';
+      return el;
+    }
+    if(lineup.length>1)head.append(step(-1));
+    head.append(image('icons/'+bird.key+'.png'),who);
+    if(lineup.length>1)head.append(step(1));
+    body.append(head);
+    if(page==='fightMoves')moveList(b,bird.nullRock);
+    else{
+      const list=element('div','fightBindings');list.id='fightBindings';
+      body.append(list,element('p','labNote','Double-tap a direction to dash. Hold a direction with Attack to charge. Block and move to roll.'),
+        button('Remap controls',()=>{player=inputSeat();show('controls');}));
+    }
+  }
+  function fightTabs(){
+    const tabs=element('div','fightTabs');
+    for(const [key,title] of [['fightMoves','Moves'],['fightControls','Controls'],['','Options']]){
+      const tab=button(title,()=>show(key),page===key);
+      tab.setAttribute('aria-pressed',String(page===key));
+      tabs.append(tab);
+    }
+    body.append(tabs);
   }
   function show(next=''){
     if(page==='audio')hooks.stopPreview();
     page=next;controls.cancel();body.replaceChildren();
     const title=pages[page]?.[0]||{roster:'Fighter move guide',moves:'Fighter move guide',english:'Language',webNotes:'Web notes',code:'Enter Code'}[page]||'Settings';
-    $('optionTitle').textContent=title;
-    $('optionBack').hidden=!page;
+    const match=hooks.paused();
+    $('optionTitle').textContent=fightGuide()?'Paused':title;
+    $('optionBack').hidden=!page||fightGuide();
+    if(match&&(!page||fightGuide()))fightTabs();
     switch(page){
+      case 'fightMoves':case 'fightControls':fightPanel(match);break;
       case 'controls':controls.render({device,player});break;
       case 'gameplay':gameplay();break;
       case 'audio':audio();break;
@@ -236,12 +294,20 @@ export function setupOptions(prefs,pads,hooks){
       case 'roster':roster();break;
       case 'moves':moves();break;
       case 'english':body.append(element('h3','','English · Active'),element('p','labNote','Bird Fight 3 currently ships in English.'));break;
-      case 'webNotes':body.append(element('h3','','Specials and Ultimates'),element('p','labNote','All 23 birds now use their desktop specials. Try holding Special for a charged attack, or press it without a direction at full meter for your Ultimate. Open the fighter move guide for timing, traps and follow-ups.'),element('h3','','Movement and CPU levels'),element('p','labNote','Pick CPU levels 1–9 on the Versus screen. Each bird has its own approach, special moves and recovery strategy. Tap Jump to hop or hold it to take off. Pigeon can jump again in the air. Earlier replays need the game version they were recorded with.'),element('h3','','Combat update'),element('p','labNote','Every bird has 15 normal attacks. Dodge, roll and tech landings with Shield. Full meter now powers neutral Special only. Check Controls for inputs and Training for timing.'),element('h3','','Daily Challenge'),element('p','labNote','Choose Daily for five rounds with three lives. Each bird gets a new route at local midnight. Your first clear of the day earns 180 extra Bird Coins. Claim Daily Dynasty in Achievements to get Mint Penguin or 300 coins if you own it.'));break;
+      case 'webNotes':
+        for(const [heading,detail] of [
+          ['Bird Fight 3 Web 1.0.0','Random reveals a fighter and an unlocked outfit when the match starts. Pause a local fight to look up moves, check your bindings or change options. Press F3 during play for match statistics.'],
+          ['Training and Academy','Try all 23 bird drills. F5 resets positions and lesson steps. F6 clears stun and restores both fighters in place. Both fill your Ultimate meter.'],
+          ['Specials and Ultimates','Hold Special to charge certain moves. At full meter, press Special without a direction to unleash your Ultimate. Use a direction to keep using other specials.'],
+          ['Daily Challenge','Tackle five rounds with three lives. Each bird gets a new route at local midnight. Your first clear of the day earns 180 extra Bird Coins.'],
+          ['Keep your progress','Your web profiles, coins and unlocks carry over in this browser. Use Profiles → Save Tools to export your progress. Replays stay on this device. The web game plays replay revisions 6 through 12.']
+        ])body.append(element('h3','',heading),element('p','labNote',detail));
+        break;
       default:dashboard();
     }
     prompts();saved();body.scrollTop=0;
     if(!dialog.open)dialog.showModal();
-    const selected=body.querySelector('.bindingHead button[aria-pressed=true]');
+    const selected=body.querySelector('.bindingHead button[aria-pressed=true],.fightTabs button[aria-pressed=true]');
     (selected||body.querySelector('input,button:enabled')||$('optionBack')).focus({preventScroll:true});
   }
   dialog.oncancel=e=>{e.preventDefault();back();};
@@ -253,6 +319,13 @@ export function setupOptions(prefs,pads,hooks){
   };
   $('optionBack').onclick=back;$('closeSettings').onclick=close;
   for(const btn of document.querySelectorAll('.settingsButton'))btn.onclick=()=>show();
+  for(const [id,target] of [['pauseMoves','fightMoves'],['pauseControls','fightControls'],['pauseSettings','']]){
+    $(id).onclick=()=>{
+      const match=hooks.paused();
+      seat=match&&!match.solo&&!match.training&&match.birds[player]?player:0;
+      show(match?target:'');
+    };
+  }
   $('editBindings').onclick=()=>show('controls');
   return {active,controller:events=>dialog.open&&controls.controller(events),
     live(){if(dialog.open&&page==='controls')controls.live();},

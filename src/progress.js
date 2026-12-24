@@ -346,7 +346,9 @@ export class Journal{
     if(this.collect(match))this.save();
   }
   createBattle(config,seed){
-    const run=prepareRun(config,this.data.vault,seed);
+    return this.registerBattle(prepareRun(config,this.data.vault,seed));
+  }
+  registerBattle(run){
     if(checkpointed(run)){this.data.versus.runs[run.mode]=run;this.save();}
     return run;
   }

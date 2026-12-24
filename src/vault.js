@@ -54,6 +54,15 @@ export function setupVault(book,api){
   const wallet=()=>data.vault;
   const blocked=()=>book.status!=='saved';
   let page='shop',slot=0,bird='all',owned='all',category='All',focusBird=null,dirty=false,toastTimer,cupHero='eagle';
+  const notices=[],knownSkins=new Set(wallet().owned);
+  function nextNotice(){
+    const toast=$('toast');
+    if(!notices.length){toast.hidden=true;toastTimer=null;return;}
+    const [src,label,name]=notices.shift();
+    toast.replaceChildren(pic(src),block('',small(label),node('strong','',name)));
+    toast.hidden=false;
+    toastTimer=setTimeout(nextNotice,notices.length?2200:3400);
+  }
   function update(newAwards=[],added=[]){
     const balance=balanceText(data);
     $('wallet').textContent=wallet().developer?'∞':balance;
@@ -63,13 +72,18 @@ export function setupVault(book,api){
     $('pending').hidden=!pending;$('pending').textContent=String(pending);
     $('achievements').setAttribute('aria-label','Achievements'+(pending?', '+pending+' rewards ready':''));
     $('vaultAlert').hidden=!blocked();$('vaultAlert').textContent=warnings[book.status]||'';
-    if(!dialog.open&&(added.length||newAwards.length)){
-      const a=newAwards[0],toast=$('toast');
-      const src=added.length?cardArt(added[0]):'vault/awards/'+a.id+'.png';
-      const names=added.map(key=>content(key).name).concat(newAwards.map(a=>a.name));
-      toast.replaceChildren(pic(src),block('',small(added.length?'New unlocks':'Achievement unlocked'),
-        node('strong','',names.join('  •  '))));
-      toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,4500);
+    const outfits=wallet().owned.filter(k=>!knownSkins.has(k));
+    for(const key of outfits)knownSkins.add(key);
+    if(!dialog.open){
+      for(const key of added)notices.push([cardArt(key),isBird(key)?'Fighter unlocked':'Stage unlocked',content(key).name]);
+      if(!wallet().developer)for(const key of outfits){
+        const skin=byKey.get(key);
+        notices.push([art(skin),'Skin unlocked',skin.name]);
+      }
+      for(const a of newAwards)notices.push(['vault/awards/'+a.id+'.png','Achievement unlocked',a.name]);
+    }
+    if(!toastTimer&&notices.length){
+      nextNotice();
       api.sound('win');
     }
   }
@@ -136,15 +150,17 @@ export function setupVault(book,api){
   }
   function reveal(title,rewards,done){
     api.sound('win');
-    const row=block('prizes');
-    let coins=0;
+    const cards=[],row=block('prizes');
     for(const r of rewards){
-      if(r.coins){coins+=r.coins;continue;}
+      if(r.coins){
+        cards.push(block('prize coinPrize',small('Currency'),coin(),node('h3','','+'+fmt(r.coins)+' Bird Coins')));
+        continue;
+      }
       if(r.bird||r.stage){
         const key=r.bird||r.stage;
         const card=block('prize',small(r.bird?'Fighter unlocked':'Stage unlocked'),preview(key,true),
           node('h3','',content(key).name),note(key==='main-dock'?'Includes Titan Dock':r.bird?'Also joins Main Adventure':'Available in Versus'));
-        card.dataset.reward=key;row.append(card);continue;
+        card.dataset.reward=key;cards.push(card);continue;
       }
       const s=byKey.get(r.skin);
       const equipNow=button('vBtn gold',()=>{
@@ -152,10 +168,29 @@ export function setupVault(book,api){
         equipNow.textContent='Equipped • P1';equipNow.disabled=true;api.sound('click');
       },'Equip for P1');
       const card=block('prize',small(s.tier+'  /  '+birdName(s.bird)),portrait(s,true),node('h3','',s.name),equipNow);
-      row.append(card);
+      card.dataset.reward=s.key;cards.push(card);
     }
-    if(coins)row.append(block('prize coinPrize',small('Currency'),coin(),node('h3','','+'+fmt(coins)+' Bird Coins')));
-    render(top(title,'Added to your collection'),row,block('vCenter',button('vBtn gold',done,'Done')));
+    // Transactions have already been saved. Paging only moves the original
+    // cards, so going back also preserves any Equip buttons just used.
+    let index=0;
+    const pages=Math.ceil(cards.length/3);
+    const prev=button('vBtn',()=>showPage(index-1),'‹ Prev');
+    const next=button('vBtn',()=>showPage(index+1),'Next ›');
+    const counter=small('');counter.setAttribute('role','status');
+    const nav=block('vCenter receiptNav');
+    if(pages>1)nav.append(prev,counter,next);
+    const finish=button('vBtn gold',done,'Done');nav.append(finish);
+    function showPage(n){
+      const previousFocus=document.activeElement;
+      index=n;prev.disabled=!n;next.disabled=n===pages-1;
+      counter.textContent=(n+1)+' / '+pages;
+      row.replaceChildren(...cards.slice(n*3,n*3+3));
+      if(previousFocus===prev&&prev.disabled||previousFocus===next&&next.disabled)
+        (next.disabled?finish:next).focus({preventScroll:true});
+      body.scrollTop=0;
+    }
+    render(top(title,'Added to your collection'),row,nav);
+    showPage(0);
   }
   function wardrobe(){
     const player=filter('Equip for',[['0','Player 1'],['1','P2 / CPU']],String(slot),v=>{slot=Number(v);wardrobe();});

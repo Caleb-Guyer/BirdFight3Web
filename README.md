@@ -1,6 +1,6 @@
 # Bird Fight 3 Web
 
-[Play Bird Fight 3](https://caleb-guyer.github.io/BirdFight3Web/)
+[Play Bird Fight 3](https://caleb-guyer.github.io/BirdFight3Web/) · [Web v1.0.0 release notes](RELEASE_NOTES.md)
 
 A browser port of [Bird Fight 3](https://github.com/Caleb-Guyer/BirdFight3) for solo, local and online matches. Unlock **23 fighters** and **47 stage layouts**.
 
@@ -161,7 +161,9 @@ Lifetime totals begin with version 0.22 and stay with the active profile, includ
 
 Choose **Shop** beside the coin in the top bar. The trophy shows how many rewards are waiting. Win a two-player Versus match for 60 Bird Coins. Solo combat rounds, campaign milestones, challenges and claimed achievements also pay coins.
 
-### Match rewards in version 0.42
+New fighters, stages, outfits and achievements appear one at a time. **Claim all** saves every reward together. Page through the receipt three cards at a time or press **Done**. Paging and closing the receipt leave the payout unchanged.
+
+### Match rewards
 
 - A win pays 40 Bird Coins plus 10 per fighter slot. Classic, Boss Rush and Ashfall Trial add 60, Adventure adds 40 and bird episodes add 30. Classic counts bonus targets, reuses slots across waves and reserves at least two slots. Boss Rush through EX pays 950 across its seven wins plus 440 for the clear.
 - **The Still Sky** pays 50 per first clear and 500 more for completing the campaign. Story battles count combat achievements, but are excluded from map wins and Clutch God.
@@ -216,6 +218,8 @@ These follow the current Jump, Left, Block, Right, Attack and Special bindings. 
 
 Both quick pickers also offer **Claws** for simultaneous selection.
 
+**Random** stays hidden until the match starts. Bird Battle draws from unlocked fighters and their available outfits, including the default appearance. The Null Rock requires manual selection. A rematch rerolls the Random slots. Replays use the resolved lineup. New Squad Strike runs use the desktop seed for random fighters, stages and simulated CPU winners. Saved runs keep their original draws.
+
 1. Click or tap either portrait. Switch between the two player tabs to change both fighters and select **Done**. Mirror matches and random picks are supported. Escape or the close button cancels the draft.
 2. Select **Change stage** to browse 21 main arenas, 2 Story arenas, 7 Boss Rush arenas, and 17 Classic layouts. Selecting an unlocked thumbnail applies it. Random uses unlocked stages in the current category and selected ruleset.
 3. Select CPU Easy, Normal or Hard, or cycle to Player 2. Press **Fight!** or Enter. **Controls** lists the selected birds’ moves and tips.
@@ -249,8 +253,6 @@ At time, the most stocks wins. Teams add their surviving stocks. Stamina then co
 Only surviving fighters tied for the lead return on nests. Items and summons clear. Each contender gets **one stock at 300%** in Smash or **one stock with 1 HP** in Stamina. The clock stays off. Crows attack from both sides, joined by giants and ravens after 24 seconds and void ravens after 52 seconds. The Dock adds piranhas. In a simultaneous final knockout, placement uses damage percentage or remaining HP, then damage dealt and fewest falls.
 
 Untimed overtime in fights such as Boss Rush and Daily Challenges keeps the current fighters and health as the swarm arrives. Timed objectives, Flock Run and Classic stamina bosses retain their own timeout conditions.
-
-Version 0.21 updates online play and the replay simulation. All peers should reload the game. Earlier recordings remain in the library and require their original game version for playback.
 
 ### Match types
 
@@ -288,8 +290,8 @@ Select **Training** from the Versus screen. Pick any unlocked fighter, dummy and
 | Key | Practice tool |
 | --- | --- |
 | F4 | Cycle dummy behavior outside Academy |
-| F5 | Reset positions, objects and combo while keeping session totals |
-| F6 | Restore health, shields, cooldowns and ultimate meters |
+| F5 | Reset positions, objects, combo and current lesson steps. Fill both Ultimate meters and keep session totals and earned badges. |
+| F6 | Clear stun, motion and respawn nests. Restore health, shields, cooldowns and Ultimate meters in place. Keep lesson steps. |
 | F7 | Show combat boxes, projectiles, grab links, launch and recovery lines |
 | F8 | Toggle 35% speed |
 | F9 | Freeze or resume |
@@ -321,7 +323,9 @@ Drag the timeline to seek. Red markers indicate knockouts. Clip export starts wi
 
 ## Settings and controllers
 
-Open the gear on the main menu or choose **Settings** while paused. Changes save automatically in this browser. Keyboard and controller preferences apply to every profile.
+Open the gear on the main menu or choose **Options** while paused. Changes save automatically in this browser. Keyboard and controller preferences apply to every profile.
+
+Pause a local fight and open **Moves** or **Controls**. Cycle through fighters to see special inputs, Ultimate requirements and the current key or controller bindings. In solo missions, opponents show their base fighter’s moves with P1 prompts. **Remap controls** opens the binding editor. Close the guide to return to the pause menu.
 
 - **Gameplay** switches between Power-Up Chaos and Competitive. Turning either mode off returns to Standard Smash. The existing Modes & rules menu handles custom presets.
 - **Controls** lets you select P1–P4 and remap all nine actions. Pick a binding, then press a key or move a controller input. Esc cancels. An occupied keyboard key swaps with the previous binding, including across players. Escape, system shortcuts and training function keys stay available. Reset Controls restores all four players after confirmation.
@@ -400,7 +404,7 @@ Health restores up to 40 HP in solo HP fights, normally capped at 100 even when 
 
 Look for Neon in the City, Thermal at Skycliffs and a single Vine Grapple in the Vibrant Jungle. **Crow Surge** sends two or three pairs of neutral crows from opposite edges every 361 ticks. They seek nearby fighters. Strike them before they make contact.
 
-Version 0.42 records replay revision 12 and uses online protocol BF3W-14. Everyone in a lobby should refresh to the same build. Revisions 6 through 11 still play with their original layouts, timing, combat, stocks, items, taunts and KO credit. Earlier files stay stored and require the version that recorded them.
+Web v1.0.0 records replay revision 12 and uses online protocol BF3W-14. Everyone in a lobby should refresh to the same build. Revisions 6 through 11 still play with their original layouts, timing, combat, stocks, items, taunts and KO credit. Earlier files stay stored and require the version that recorded them.
 
 The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield after unlocking it through Story Keeper or a pack.
 
@@ -414,6 +418,8 @@ The default matchup is Eagle versus Penguin on Big Forest. Select Battlefield af
 Hold Special to charge Eagle’s eggs or rush and Penguin’s slide. Up + Special can save a fall. Try Iceberg next to a Snow Fort. When the gold meter fills, Special activates Sky Sovereign or Absolute Zero Fortress.
 
 ## Match feed and victory sequence
+
+Story fights and Classic objective stages show a minimap with the camera bounds, platforms, fighters and visible targets. The seven Classic stamina bosses have a separate, three-section HP bar with the current phase. Press **F3** during a fight to toggle the live frame rate, frame timings, fighter statistics and the seven highest-damage moves. These readings stay in memory and have no effect on combat.
 
 The six newest match messages appear at the edge of the arena. Older entries dim as attacks, parries, throws, items, stage hazards and stock losses come in. On a small screen, the feed shows as many entries as fit above the touch controls.
 
@@ -430,6 +436,13 @@ Across the 47 stages, listen for the prison gates and runners, the Dock cannon, 
 Use **Settings > Audio > Test sound** to check the effect level independently of music. Browsers may require a click, tap or keypress to start audio. Replay Studio plays effects during playback. Seeking, stepping through a replay and exporting a silent AVI do not play effects.
 
 ## Scope
+
+### Web and desktop differences
+
+- Web profiles and recordings use browser storage. Web saves can move between browsers through **Save Tools**. Desktop save files, replays, custom sprites and custom stats use separate formats. The web player supports web replay revisions 6–12. Older recordings remain listed. The Last Flight counts as part of the finale, so escape retries leave no extra losses in the history.
+- Online rooms use WebRTC for web players. The desktop TCP client and Companion spectator feed are separate. Browser controllers use the Gamepad API. Wii layouts need a compatible adapter that exposes gamepad inputs. Native Wii motion input is unavailable.
+- Daily Challenge remains playable here. Squad Strike Elimination carries stocks and damage as described by the desktop menu. Classic uses a bounded remaining-health score so losing a stock cannot increase that bonus.
+- Unlock notices advance automatically during play. The pause guide adapts to touch and gamepad input. F3 reports browser timings and combat statistics. Desktop-only engine counters are omitted.
 
 This standalone JavaScript and Canvas edition uses the desktop fighter stats, artwork, platform geometry, stage music and default keyboard layout. The web renderer draws the desktop vector bodies and attack effects with Canvas. It loads the original Premium Pigeon sheet and the Eagle and Turkey photographs only when their skins are equipped. The poses follow the simulation clock through hitstop, frame stepping and replay seeks. Particle randomness is separate from combat. Browser shadows and compositing approximate JavaFX glow and color filters.
 

@@ -1,6 +1,6 @@
 import {isRock} from './null-selector.js';
 import {birds,stages} from './catalog.js';
-import {byKey} from './rewards.js';
+import {byKey,skins} from './rewards.js';
 import {JavaRandom} from './java-random.js';
 
 export const modes={battle:'Bird Battle',squad:'Squad Strike',bracket:'Roost Bracket'};
@@ -71,17 +71,49 @@ function checkLineup(run,vault,resolved){
   }
   return '';
 }
+// Desktop roster order places Heisenbird next to Opium Bird. The default
+// costume participates in every roll, and secret boss codes stay manual.
+const roster=birds.map(b=>b.key).filter(k=>k!=='heisenbird');
+roster.splice(roster.indexOf('opiumbird')+1,0,'heisenbird');
+const costumeOrder={
+  pigeon:['PREMIUM_PIGEON','CITY_PIGEON','NOIR_PIGEON','FREEMAN_PIGEON','BEACON_PIGEON','STORM_PIGEON'],
+  eagle:['STOCK_PHOTO_EAGLE','SKY_KING_EAGLE'],
+  bat:['CLASSIC_SKIN_BAT','UMBRA_BAT','RESONANCE_BAT'],
+  titmouse:['CLASSIC_SKIN_TITMOUSE','OLD_SPARROW','CIRCUIT_TITMOUSE']
+};
+function rollFighters(slots,vault,matchSeed){
+  const stream=new JavaRandom(BigInt(matchSeed)^0x5eedb17d5e7bn);
+  const pool=roster.filter(k=>vault.birds.includes(k));
+  for(const slot of slots)if(!slot.key){
+    const key=pool[stream.nextInt(pool.length)];
+    const choices=costumeOrder[key]||skins.filter(s=>s.bird===key&&s.key!=='NULL_ROCK_VULTURE').map(s=>s.key);
+    const available=['',...choices.filter(k=>vault.owned.includes(k))];
+    slot.key=key;slot.skin=available[stream.nextInt(available.length)];
+  }
+}
 export function prepareRun(config,vault,seed=randomSeed()){
   const run=structuredClone(config);
   if(run.mode!=='battle')run.rules.wins=1;
   const error=checkLineup(run,vault,false);
   if(error)throw Error(error);
-  const rng=random(seed),pool=vault.birds.filter(key=>!run.slots.some(s=>s.key===key));
-  for(const s of run.slots)if(!s.key){
-    s.key=run.mode==='squad'?pool.splice(Math.floor(rng()*pool.length),1)[0]:vault.birds[Math.floor(rng()*vault.birds.length)];
+  if(run.mode==='battle'){
+    run.randomSlots=run.slots.map(s=>!s.key);
+    rollFighters(run.slots,vault,(seed^0x9e3779b9)>>>0);
+  }
+  // Existing saves and tapes without this flag retain the old stage draw.
+  if(run.mode==='squad'){
+    run.desktopDraws=true;
+    const stream=new JavaRandom(seed);
+    const pool=roster.filter(k=>vault.birds.includes(k)&&!run.slots.some(s=>s.key===k));
+    for(const s of run.slots)if(!s.key)s.key=pool.splice(stream.nextInt(pool.length),1)[0];
+  }
+  if(run.mode==='bracket'){
+    const rng=random(seed);
+    for(const s of run.slots)if(!s.key)s.key=vault.birds[Math.floor(rng()*vault.birds.length)];
   }
   run.seed=seed;run.history=[];
-  run.maps=run.stage?[run.stage]:eligible(vault,run.rules).map(s=>s.key);
+  run.maps=run.stage?[run.stage]:eligible(vault,run.rules)
+    .filter(s=>!run.stageCategory||s.category===run.stageCategory).map(s=>s.key);
   if(!run.maps.length)throw Error('No eligible random stages. Choose a fixed stage or adjust the stage pool.');
   return run;
 }
@@ -122,9 +154,10 @@ export function standings(run,legacyOpening=false){
   const index=history.length;
   const seed=(run.seed^Math.imul(index+1,0x9e3779b9))>>>0;
   // The standard random stage draw has its own stream, independent of the
-  // selected stage's terrain. Brackets and squads keep their series draw.
+  // selected stage's terrain. Squad Strike mixes in completed bouts.
   const count=run.maps.length;
-  const pick=count===1?0:mode==='battle'&&!legacyOpening?
+  const pick=count===1?0:mode==='squad'&&run.desktopDraws?
+    new JavaRandom(BigInt(run.seed)^BigInt(index)*0x9e3779b97f4a7c15n).nextInt(count):mode==='battle'&&!legacyOpening?
     new JavaRandom(BigInt(seed)^0x6d1f92abc0de73a5n).nextInt(count):Math.floor(random(seed)()*count);
   const stage=run.maps[pick];
   const title=mode==='bracket'?roundName(rounds.at(-1).length):mode==='squad'?'Bout '+(index+1):
@@ -160,7 +193,9 @@ export function recordBout(data,run,match,developerPick){
   }else if(simulated){
     if(run.mode==='battle'||b.slots.some(s=>!s.cpu))return false;
     const [a,c]=b.slots.map(s=>s.cpu);
-    winner=random(b.seed^0x85ebca6b)()*(a+c)<a?0:1;
+    const draw=run.mode==='squad'&&run.desktopDraws?
+      new JavaRandom(BigInt(run.seed)^BigInt(b.index)*0x94d049bb133111ebn).nextDouble():random(b.seed^0x85ebca6b)();
+    winner=draw*(a+c)<a?0:1;
   }else{
     if(match.boutIndex!==b.index||match.winner===null||match.run!==run)return false;
     winner=match.winner;match.recorded=true;

@@ -169,9 +169,19 @@ class World extends S.Summons {
   recordLoungeHealing(a,amount){
     if(amount>0&&healthArena(this.match,a.web))this.match.record(a.web,5,Math.max(1,Math.round(10*amount)));
   }
-  recordTrainingVultureCrowHit(a){if(a?.playerIndex===0)this.match.mark?.('crow');}
-  recordTrainingHeisenBrittleApplied(a){if(!a.playerIndex)this.match.mark?.('crystal');}
-  recordTrainingHeisenBrittleShatter(a){if(a.playerIndex===0)this.match.mark?.('shatter');}
+  recordTrainingVultureCrowHit(a,target){
+    const g=this.match;
+    if(!g.lesson||a.playerIndex!==0||target.playerIndex!==1||a.type!=='VULTURE')return;
+    g.mark('summon');
+    if(a.vultureBait)g.mark('bone');
+    if(g.goals.has('bone'))g.mark('followup');
+  }
+  recordTrainingHeisenBrittleApplied(a,target){
+    if(!a.playerIndex&&target.playerIndex===1&&this.match.goals?.has('refuel'))this.match.mark('crystal');
+  }
+  recordTrainingHeisenBrittleShatter(a,target){
+    if(!a.playerIndex&&target.playerIndex===1&&this.match.goals?.has('crystal'))this.match.mark('shatter');
+  }
   recordTrainingTitmouseStashDetonation(a,hit){if(hit&&!a.playerIndex)this.match.mark?.('seeds');}
   recordPelicanPlungeAchievement(a){this.match.record(a.web,18);}
   recordTelemetryMoveImpact(){} // Web match history is updated by Match.hit.
@@ -222,20 +232,7 @@ class World extends S.Summons {
     const kind=source.kind||source.summon||(a.raptorEggImpactActive?'egg':b.move?.type||'special');
     const g=this.match;
     g.hit(b,o,raw,1,0,kind,source);
-    if(!b.id&&g.lesson&&source.dealt>0){
-      const m=b.move;
-      if(a.gooseHonkReleased&&a.gooseNest&&a.gooseHonkHoldFrames>=S.GooseSpecials.honkMaxHoldFrames(a)&&
-        Math.hypot(a.bodyCenterX()-a.gooseNest.x,a.bodyBottomY()-a.gooseNest.y)<145)g.mark('honk');
-      if(a.titmouseScoldTimer)g.mark('note');
-      if(a.batWingcutAmbush||a.batMoonriseAmbush||a.batSilentAmbush)g.mark('ambush');
-      if(a.type==='BAT'&&m?.way==='neutral')g.mark('echo');
-      if(a.ravenQuills.length)g.mark('quill');
-      if(a.ravenSideEmpowered||a.ravenLiftSnapped)g.mark('warp');
-      if(a.phoenixFireballTimer)g.mark('fire');
-      if(a.hummingNeedleHitTimer&&a.hummingNeedleComboCount===2)g.mark('finisher');
-      if(a.opiumNeutralFueled||a.opiumSideFueled||a.opiumUpFueled)g.mark('fueled');
-      if(a.pelicanBilgeFxTimer)g.mark('downHit');
-    }
+    if(!b.id&&g.lesson&&source.dealt>0&&o.id===1)g.drillHit(a,target);
     return source.dealt;
   }
   // Java moves write their own velocity *after* applyDamageTo returns.

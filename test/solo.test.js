@@ -8,6 +8,7 @@ import {Journal,SAVE_KEY,missions,encounter,pages,levels,rankFor} from '../src/p
 import {claim} from '../src/rewards.js';
 import {journeys} from '../src/adventure.js';
 import {SoloMatch,fightPlan} from '../src/solo-match.js';
+import {soloHud} from '../src/solo-art.js';
 import {world} from '../src/specials/world.js';
 import {ATTACK,UP,RIGHT,LEFT,SPECIAL,DOWN,AIM_DOWN,GRAB} from '../src/match.js';
 const memory=()=>{
@@ -19,6 +20,34 @@ const win={winner:0,ticks:3000,remaining:80,time:2400,count:4};
 const loss={...win,winner:1};
 const tick=(m,n,mask=0)=>{for(let i=0;i<n&&m.winner===null;i++)m.step(mask);};
 const asset=file=>assert.ok(statSync('assets/'+file).size>1000,file);
+test('Story and Classic objectives show the camera map and all seven stamina bosses show their own phase and HP',()=>{
+  const labels=[];
+  const c=new Proxy({},{
+    get:(o,k)=>o[k]??((...args)=>{
+      for(const v of args)if(typeof v==='number')assert.ok(Number.isFinite(v),k);
+      if(k==='fillText')labels.push(args[0]);
+    })
+  });
+  let bosses=0,maps=0;
+  function check(g){
+    const boss=g.foes[0]?.staminaBoss&&g.foes[0];
+    if(boss){boss.percent=25;bosses++;}
+    if(g.job)maps++;
+    for(const [w,h] of [[1440,900],[844,390],[390,844]]){
+      labels.length=0;
+      const top=soloHud(c,w,h,g,w<1000,{x:0,y:-265,scale:.3});
+      assert.equal(top>0,!!(g.story||g.job));
+      if(boss){
+        assert.ok(labels.includes(Math.ceil(boss.hp-25)+' / '+Math.round(boss.hp)+' HP'));
+        assert.ok(labels.some(s=>/^(Forecast|Account|Chime|Prophecy|Division|Movement) 1 \/ 3$/.test(s)));
+      }
+    }
+  }
+  for(const b of birds)for(let i=0;i<8;i++)check(new SoloMatch(spec('classic',i,b.key),31));
+  assert.equal(bosses,7);assert.equal(maps,23);
+  for(const [i,m] of missions.entries())for(const phase of m.phases.keys())
+    check(new SoloMatch(spec('story',i,m.choices[0],phase),31));
+});
 test('all authored missions, routes, bosses, dialogue frames and books are present',()=>{
   assert.equal(story.length,12);assert.equal(new Set(missions.map(m=>m.id)).size,40);
   assert.equal(Object.keys(scenes).length,81);

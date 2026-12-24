@@ -2,9 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {birds,stages} from '../src/catalog.js';
 import {Journal} from '../src/progress.js';
-import {buy,packs,available,claim} from '../src/rewards.js';
+import {buy,packs,available,claim,skins} from '../src/rewards.js';
 import {presets,rulesFor,validRules,eligible,fighterSlot,prepareRun,bout,standings,seedOrder,mutators,seriesScore,championName} from '../src/battles.js';
 import {VersusMatch} from '../src/versus-match.js';
+import {MatchStats} from '../src/diagnostics.js';
 import {world} from '../src/specials/world.js';
 import {HZ,LEFT,RIGHT,UP,SPECIAL,meter} from '../src/match.js';
 
@@ -61,6 +62,48 @@ test('random stage filtering, direct picks, locks and invalid outfits',()=>{
   c.stage='main-forest';c.slots[0].key='phoenix';assert.throws(()=>j.createBattle(c),/unlocked fighters/);
   c.slots[0]=fighterSlot('eagle',1,0,'unknown');assert.throws(()=>j.createBattle(c),/owned skin/);
 });
+test('Random resolves the desktop roster and costume stream once per launch, respecting locks',()=>{
+  const all={...everyone,owned:skins.map(s=>s.key)};
+  const c={...config('battle',4),slots:[0,1,2,3].map(()=>fighterSlot()),stage:''};
+  const rolled=prepareRun(c,all,7919);
+  assert.deepEqual(rolled.slots.map(s=>[s.key,s.skin]),[
+    ['raven','CLASSIC_SKIN_RAVEN'],['penguin','CLASSIC_SKIN_PENGUIN'],
+    ['mockingbird','CLASSIC_SKIN_MOCKINGBIRD'],['phoenix','']
+  ]);
+  assert.ok(prepareRun(c,all,47514).slots.some(s=>s.skin==='UMBRA_BAT'));
+  assert.deepEqual(rolled.randomSlots,[true,true,true,true]);
+  assert.ok(c.slots.every(s=>!s.key));
+  const restricted={...everyone,birds:['vulture'],owned:['NULL_ROCK_VULTURE']};
+  const stage=stages.find(s=>s.key==='variant-heartbloom-sanctuary');
+  restricted.stages=[stage.key,'main-forest'];c.stageCategory=stage.category;
+  const r=prepareRun(c,restricted,7919);
+  assert.deepEqual(r.maps,[stage.key]);
+  assert.ok(r.slots.every(s=>s.key==='vulture'&&!s.skin));
+  assert.deepEqual(bout(r).slots,r.slots);
+});
+
+test('F3 tracks successful casts, multi-hit damage and accuracy without modifying replay state',()=>{
+  const g=play(config()),ref=play(config());
+  const stats=new MatchStats(g);
+  for(const game of [g,ref]){
+    const [b,o]=game.birds;
+    assert.ok(game.special(b,o,'neutral'));
+    for(let i=0;i<2;i++){
+      const before=o.percent;
+      game.hit(b,o,10,1,0,'special',{native:true,use:b.cast});
+      assert.ok(o.percent>before);
+      if(game===g)assert.equal(stats.moves.get('P1 Egg Volley').damage,o.percent);
+    }
+    for(let i=0;i<90;i++)game.step(0,0);
+  }
+  const row=stats.moves.get('P1 Egg Volley');
+  assert.equal(row.casts,1);assert.equal(row.hits,1);
+  assert.match(stats.lines(g,0),/P1 Egg Volley/);
+  assert.deepEqual(g.stats,ref.stats);
+  assert.deepEqual(g.birds,ref.birds);
+  assert.deepEqual(Object.keys(g),Object.keys(ref));
+});
+
 test('four local controls, teams, friendly fire and the ultimate switch',()=>{
   const c=config('battle',4,{...presets[0],ultimates:false});
   c.teams=true;
@@ -240,6 +283,26 @@ test('Elimination carries stocks and damage through a reload, Relay refreshes th
     assert.equal(new Journal(d).data.versus.runs.squad,undefined);
   }
 });
+test('Squad Strike uses independent desktop draws and preserves legacy saved series',()=>{
+  const d=disk(),j=new Journal(d),c=config('squad',6,presets[0],5);
+  c.format='relay';c.stage='';
+  const draft=prepareRun({...c,slots:c.slots.map(s=>({...s,key:''}))},everyone,7919);
+  assert.deepEqual(draft.slots.map(s=>s.key),['hummingbird','kiwi','razorbill','turkey','mockingbird','rooster']);
+  const r=j.createBattle(c,7919);
+  assert.equal(r.desktopDraws,true);
+  const legacy=structuredClone(r);delete legacy.desktopDraws;
+  j.data.versus.runs.squad=legacy;j.save();
+  assert.deepEqual(bout(new Journal(d).data.versus.runs.squad),bout(legacy));
+  j.data.versus.runs.squad=r;
+  r.maps=everyone.stages.slice();
+  for(const [map,side] of [[32,0],[21,1],[23,0]]){
+    const b=bout(r);
+    assert.equal(b.stage,stages[map].key);
+    assert.ok(j.simulate(r));
+    assert.equal(r.history.at(-1).winner,b.ids[side]);
+  }
+});
+
 test('Best of rotates both sides and ends at a majority, CPU duels support watching and simulation',()=>{
   const d=disk(),j=new Journal(d);
   const c=config('squad',6,presets[1],5);c.format='best';

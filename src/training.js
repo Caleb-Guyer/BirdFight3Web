@@ -1,12 +1,14 @@
 import {VersusMatch} from './versus-match.js';
 import {guidedFormation} from './formation.js';
+import {world} from './specials/world.js';
+import {Bird} from './specials/desktop.js';
+import {drillFrame,drillHit} from './drills.js';
 import {fighterSlot,presets} from './battles.js';
 import {LEFT,RIGHT,UP,DOWN,ATTACK,SPECIAL,HZ} from './match.js';
 
 export const behaviors=['Idle','Jump','Block After Hit','Mash Attack','Survival DI','Auto Tech','Recover To Stage'];
 const travel=dx=>dx<0?LEFT:RIGHT;
-const offDeck=(b,p)=>b.x<p.left||b.x>p.right;
-const charging=m=>m?.type==='charge'||m?.type==='focus';
+const offDeck=(b,p)=>b.x<p.left-40||b.x>p.right+40||!b.floor&&b.y>p.y+30;
 
 export class TrainingMatch extends VersusMatch{
   constructor(options={}){
@@ -23,11 +25,17 @@ export class TrainingMatch extends VersusMatch{
     this.goals=new Set();this.complete=false;this.offTicks=0;this.retry=false;
     const [p,d]=this.birds;
     this.names=[p.profile.name,d.profile.name];
-    if(lesson?.id==='OPIUM_DRILL'||lesson?.id==='HEISEN_DRILL')p.resource=0;
+    this.previousResource=null;this.lessonHits=0;
+    this.prepareResources();
     d.tag='CPU';
-    if(lesson){
-      if(lesson.id==='ULTIMATE_FINISH')p.ult=100;
-      guidedFormation(this);
+    if(lesson)guidedFormation(this);
+  }
+  prepareResources(){
+    const p=this.birds[0];
+    switch(this.lesson?.id){
+      case 'ULTIMATE_FINISH':p.ult=100;break;
+      case 'GOOSE_DRILL':p.resource=Bird.GOOSE_TERRITORY_MAX-8;break;
+      case 'OPIUM_DRILL':case 'HEISEN_DRILL':p.resource=0;break;
     }
   }
   get dps(){return this.damage*HZ/Math.max(1,this.session);}
@@ -39,15 +47,24 @@ export class TrainingMatch extends VersusMatch{
   }
   finish(){}
   reset(restart=false){
-    const {damage,session,preset,slow,frozen,boxes,goals,complete}=this;
+    const {damage,session,preset,slow,frozen,boxes}=this;
     Object.assign(this,new TrainingMatch(this.options),{preset,slow,frozen,boxes});
-    if(!restart)Object.assign(this,{damage,session,goals,complete});
+    if(!restart)Object.assign(this,{damage,session});
+    for(const b of this.birds)b.ult=100;
   }
   refill(){
-    for(const b of this.birds)Object.assign(b,{percent:0,ult:100,shield:60,regen:0,cooldown:{},
-      canRise:true,double:true,slow:0,mark:0,brittle:0,airDodge:true,dodgeWait:0,
-      shieldWait:0,dodgeDecay:0,dodgeStale:0,stale:[]});
-    this.combo=this.comboDamage=this.block=this.steps=0;
+    // Rebuild the combat state in place, retaining the fighters' positions
+    // and the lesson's progress. The new cooldown objects reset both kits.
+    for(const b of this.birds){
+      const {id,x,y,facing,floor,tag}=b,fresh=this.spawn(id,1);
+      for(const k of Object.keys(b))if(!Object.hasOwn(fresh,k))delete b[k];
+      Object.assign(b,fresh,{x,y,facing,floor,tag,ult:100});
+    }
+    this.prepareResources();
+    world(this).sync();
+    this.shots=[];this.objects=[];this.forts=[null,null];
+    this.combo=this.comboDamage=this.block=this.steps=this.freeze=0;
+    this.contact='';this.launch=null;
   }
   command(key){
     const feedback=this.applyCommand(key);
@@ -110,47 +127,31 @@ export class TrainingMatch extends VersusMatch{
     if(this.lesson?.goals.includes(id))this.goals.add(id);
   }
   special(b,o,way){
-    const ult=b.ult>=100&&way==='neutral'&&!b.noUlt,ambush=!!b.hang,warp=!!b.anchor&&!!o.mark,copy=!!b.copy;
-    const fuel=b.resource>=25;
+    const ultimate=b.ult>=100&&way==='neutral'&&!b.noUlt,copy=b.copy;
     if(!super.special(b,o,way))return false;
     if(b.id||!this.lesson)return true;
-    if(ult){if(way==='neutral')this.mark('ultimate');return true;}
-    this.mark(way);
-    if(b.move)Object.assign(b.move,{specialWay:way,ambush,warp,fuel});
+    if(ultimate){this.mark('ultimate');return true;}
+    if(b.key!=='rooster'||way==='neutral')this.mark(way);
     if(way==='neutral'){
       if(b.key==='vulture')this.mark('summon');
+      if(b.key==='bat')this.mark('echo');
       if(copy)this.mark('mimic');
-      if(fuel)this.mark('cloud');
     }
-    if(b.move?.type==='counter')this.mark('counter');
-    if(this.forts[0])this.mark('fort');
-    if(this.shots.some(s=>s.kind==='ball'))this.mark('ball');
     return true;
   }
-  advance(b,o,mask,pressed){
-    const m=b.move;
-    super.advance(b,o,mask,pressed);
-    if(!b.id&&this.lesson&&b.move&&b.move!==m){
-      b.move.specialWay=m.specialWay;
-      if(charging(m)){
-        b.move.heldCharge=m.t/m.duration;
-        if(m.way==='neutral')this.mark(b.key==='phoenix'?'halo':'storm');
-      }
-    }
-  }
+  drillHit(a,target){drillHit(this,a,target);}
   motion(b){
-    const old=b.floor,m=b.move;
+    const old=b.floor;
     if(b.id&&this.preset===5&&!old&&(b.stun||b.tumble))b.tech=10;
     super.motion(b);
     if(!old&&b.floor){
       if(b.id&&this.preset===5&&b.stun){
         b.vx=b.stun=0;b.invuln=14;this.emit('call',b,'TECH');
       }
-      if(m?.specialWay&&b.move&&b.move!==m)b.move.specialWay=m.specialWay;
     }
   }
   hit(b,o,damage,force,angle,type,source){
-    const m=source?.m||b.move,marked=o.mark,brittle=o.brittle,old=o.percent,index=this.events.length;
+    const m=source?.m||b.move,old=o.percent,index=this.events.length;
     super.hit(b,o,damage,force,angle,type,source);
     const defense=this.events.slice(index).find(e=>e.kind==='block'||e.kind==='parry');
     if(defense){
@@ -167,26 +168,9 @@ export class TrainingMatch extends VersusMatch{
     this.launch={x:o.x,y:o.y-44,vx:o.vx,vy:o.vy,tick:this.session};
     if(!this.lesson)return;
     if(this.goals.has('block'))this.mark('punish');
-    if(type==='attack')this.mark(m?.charge>=.25?'charged':!m?.charge?'quick':'');
+    this.lessonHits++;
+    if(this.lessonHits>=2)this.mark('twoHits');
     if(type==='throw')this.mark(m?.type==='carry'?'toss':'throw');
-    if(['egg','note','seeds','crystal','echo','quill'].includes(type))this.mark(type);
-    if(type==='rock')this.mark('downHit');
-    if(type==='fire')this.mark(m?.specialWay==='down'?'downHit':'fire');
-    if(type==='crow'&&this.goals.has('bone'))this.mark('crow');
-    if((type==='mist'&&this.goals.has('cloud'))||(type==='drive'&&m?.fuel))this.mark('fueled');
-    if(type==='drive'&&brittle)this.mark('shatter');
-    if(m?.specialWay&&type===m.type){
-      this.mark(m.specialWay+'Hit');
-      if(m.heldCharge>=.25&&m.specialWay==='neutral')this.mark('peck');
-      if(m.honk&&m.heldCharge===1&&b.anchor?.kind==='nest'&&Math.hypot(b.x-b.anchor.x,b.y-b.anchor.y)<145)this.mark('honk');
-      if(m.ambush)this.mark('ambush');
-      if(m.warp&&m.specialWay!=='down')this.mark('warp');
-      if(m.pulses&&m.lastWave===m.pulses-1)this.mark('finisher');
-      if(['side','up'].includes(m.specialWay)){
-        if(marked)this.mark('route');
-        if(this.goals.has('mimic'))this.mark('routeHit');
-      }
-    }
   }
   ko(b){
     if(this.lesson?.id==='RING_OUT'&&b.id&&b.lastHit?.id===0)this.mark('launch');
@@ -198,7 +182,7 @@ export class TrainingMatch extends VersusMatch{
   step(mask=0){
     if(this.retry)this.reset();
     this.frames++;
-    const [p,d]=this.birds,resource=p.resource;
+    const [p,d]=this.birds;
     if(this.freeze){super.step();return;}
     this.session++;
     if(this.session-this.lastTick>90)this.combo=this.comboDamage=0;
@@ -208,20 +192,18 @@ export class TrainingMatch extends VersusMatch{
     if(!this.lesson||this.complete)return;
     if(mask&LEFT)this.mark('left');
     if(mask&RIGHT)this.mark('right');
+    if((mask&UP)||!p.floor)this.mark('jump');
+    if(Math.abs(p.vx)>=Math.max(7,p.profile.speed*1.8))this.mark('dash');
     for(const e of this.events)if(!e.id){
-      if(e.kind==='jump'||e.kind==='dash')this.mark(e.kind);
+      if(e.kind==='dash')this.mark('dash');
       if(e.kind==='grab')this.mark(p.move?.type==='carry'?'snatch':'grab');
+      if(e.kind==='swing'&&typeof e.detail==='number')this.mark(e.detail>0?'charged':'quick');
     }
-    const platform=this.arena.starts[0].floor;
-    if(p.floor===platform&&p.x>=platform.left+16)this.mark('recover');
-    this.offTicks=offDeck(d,platform)&&d.lastHit?this.offTicks+1:0;
+    const platform=this.arena.starts[0].floor||this.arena.main;
+    if(p.floor&&p.x>=platform.left&&p.x<=platform.right)this.mark('recover');
+    this.offTicks=offDeck(d,platform)?this.offTicks+1:0;
     if(this.offTicks>=12)this.mark('launch');
-    if(p.anchor)this.mark(p.anchor.kind==='route'?'routePlaced':p.anchor.kind);
-    if(p.resource>resource)this.mark('refuel');
-    if(p.hang)this.mark('hang');
-    if(p.copy)this.mark('copy');
-    if(p.cargo)this.mark('cargo');
-    if(p.momentum>=35)this.mark('momentum');
+    if(this.lesson.id.endsWith('_DRILL'))drillFrame(this,...world(this).players);
     this.complete=this.goals.size===this.lesson.goals.length;
   }
 }

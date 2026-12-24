@@ -65,6 +65,53 @@ export function soloWorld(c,m){
   c.restore();
 }
 
+// The world uses the stage's spawn height as its local vertical origin.
+// Keep the camera, platforms and objective in that same coordinate system.
+function minimap(c,w,h,m,cam,compact,top){
+  const width=Math.min(190,Math.max(80,w*.155)),height=width*.63;
+  const x=Math.max(7,w*.018),y=top,pad=5;
+  const span=Math.max(3000,...m.arena.bounds.map(Math.abs));
+  const X=v=>x+pad+(width-pad*2)*Math.max(0,Math.min(1,(v+span)/(2*span)));
+  const Y=v=>y+pad+(height-pad*2)*Math.max(0,Math.min(1,(v+m.arena.origin)/3000));
+  box(c,x-1,y-1,width+2,height+2,'#89c3deaa');
+  box(c,x,y,width,height,'#061525ed');
+  for(const f of m.arena.floors)box(c,X(f.left),Y(f.y),X(f.right)-X(f.left),1.6,'#6593ab');
+  const mid=h*(w<h?.42:compact?.515:.475);
+  const l=X(cam.x-w*.5/cam.scale),r=X(cam.x+w*.5/cam.scale);
+  const t=Y(cam.y-mid/cam.scale),bottom=Y(cam.y+(h-mid)/cam.scale);
+  for(const edge of [t,bottom])box(c,l,edge,r-l,1,'#fff59d');
+  for(const edge of [l,r])box(c,edge,t,1,bottom-t,'#fff59d');
+  const p=m.targetPoint;
+  if(p&&(m.job?.[2]!=='memory'||m.route?.classicTitmouseMemoryRevealFrames))
+    oval(c,X(p.x),Y(p.y-65),5,5,gold,2);
+  for(let i=m.birds.length-1;i>=0;i--){
+    const b=m.birds[i];
+    if(!b.stocks||b.respawn)continue;
+    const radius=i?2.6:3.6;
+    oval(c,X(b.x),Y(b.y-40),radius,radius,i?b.side?red:ice:mint);
+  }
+  return y+height+7;
+}
+const phases={
+  'seamreaver-boss':['Division','#00e5ff','#ea80fc'],
+  'bellkeeper-boss':['Chime','#ffd166','#ff8f00'],
+  'debt-engine-boss':['Account','#6be7ff','#ff9f43'],
+  'opium-still-king-boss':['Prophecy','#ce93d8','#ffd166'],
+  'heisen-blue-sky-engine-boss':['Forecast','#69e6ff','#f7e46b']
+};
+function staminaHud(c,x,y,width,size,m,boss){
+  const [unit,first,second]=phases[m.e.style]||['Movement','#ffe082','#ffb74d'];
+  const phase=m.route.classicStaminaBossMovement(),color=[first,second,'#ff5252'][phase-1];
+  const hp=Math.max(0,boss.hp-boss.percent),bar=size*.62;
+  box(c,x,y,width,size*2.16,'#090915f5');
+  text(c,boss.title.toUpperCase(),x+6,y+size*.61,size*.93,'white',width*.42,'left');
+  text(c,unit+' '+phase+' / 3',x+width*.57,y+size*.61,size*.84,color,width*.26);
+  text(c,Math.ceil(hp)+' / '+Math.round(boss.hp)+' HP',x+width-6,y+size*.61,size*.85,'white',width*.265,'right');
+  y+=size*1.22;x+=6;width-=12;
+  box(c,x,y,width,bar,'#542432');
+  box(c,x,y,width*hp/boss.hp,bar,color);
+  for(const p of [1/3,2/3])box(c,x+width*p-1,y,2,bar,ink);
+}
 export function soloHud(c,w,h,m,touch,cam){
   const player=m.birds[0],target=m.target(player),spectator=(m.story||m.journey||m.daily||m.classic||m.rush)&&!player.stocks;
   const compact=touch||w<690||h<520,portrait=w<h;
@@ -94,9 +141,13 @@ export function soloHud(c,w,h,m,touch,cam){
       if(b.ult>=100)text(c,'ULT READY',x+width*.69,y+bar*.56,11,ink,width*.55);
     }
   }
-  if(!spectator)health(player,true);health(target,false);
+  const boss=m.classic&&m.foes.find(b=>b.staminaBoss&&b.stocks&&!b.respawn&&b.percent<b.hp);
+  if(!spectator)health(player,true);
+  if(target!==boss)health(target,false);
   const mw=Math.min(w*(portrait?.93:compact?.4:.59),760),mh=size*2.9;
   const cy=head+size*.33;
+  const feedTop=m.campaign||m.classic&&m.job?
+    minimap(c,w,h,m,cam,touch,portrait?cy+mh/2+7:compact?y+size*1.45:12):0;
   box(c,(w-mw)/2,cy-mh/2,mw,mh,'#07132bec');
   const time=m.overtime?'Sudden death':m.time===Infinity?'Untimed':clock(m.time);
   let detail=m.targetPoint&&m.total?'Target '+(m.count+1)+' / '+m.total:
@@ -133,7 +184,7 @@ export function soloHud(c,w,h,m,touch,cam){
     if(m.contested)detail='Contested • '+detail;
   }
   text(c,objective,w*.5,cy-size*.55,size,'white',mw-15);
-  if(info)detail=info;
+  if(info&&!boss)detail=info;
   const lives=m.rush||m.daily||m.run.mode==='trial'?3-m.run.deaths:player.stocks;
   const allies=m.friends.filter(b=>b.stocks&&!b.respawn).length;
   const suffix=m.trial?'   •   Lives '+lives+'/3':m.rush?'   •   Repairs '+lives+'/3':m.journey&&info?'':spectator?'   •   '+allies+' left':m.job?'':m.story?
@@ -141,6 +192,7 @@ export function soloHud(c,w,h,m,touch,cam){
   const timer=m.campaign&&!m.overtime?'Mission '+time:time;
   const urgent=m.time<600||m.timed&&m.phaseLimit-m.phaseTime<600;
   text(c,timer+'   •   '+detail+suffix,w*.5,cy+size*.56,size*.93,urgent?red:gold,mw-16);
+  if(boss)staminaHud(c,(w-mw)/2,cy+mh/2,mw,size,m,boss);
   if(m.bossRush){
     // Health thresholds belong to the whole enemy team, not the current target.
     const x=(w-mw)/2,base=cy+mh/2,bar=compact?5:7,ratio=m.bossRush.ratio;
@@ -175,4 +227,5 @@ export function soloHud(c,w,h,m,touch,cam){
     }
   }
   c.restore();
+  return feedTop;
 }

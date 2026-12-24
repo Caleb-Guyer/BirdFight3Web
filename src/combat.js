@@ -1,4 +1,5 @@
 import {projectLaunch} from './finishers.js';
+import {diagnostics} from './diagnostics.js';
 import {world} from './specials/world.js';
 import {influenceMask,presets} from './cpu.js';
 import {attackDrift} from './movement.js';
@@ -35,6 +36,7 @@ export function normal(g,b,variant,frames=0){
   const m=start(b,'attack',startup+active+recovery-1,{data,variant,charge,way,startup,active,
     air:variant.endsWith('_AIR'),targets:[],use:useMoveName(g,b,data.name)});
   if(b.ambush&&m.air){m.ambush=1.22;b.ambush=0;}
+  diagnostics.get(g)?.cast(b,m.use,false);
   const rapid=b.buffs?.Overcharge||g.mutator==='Overcharge Brawl';
   b.cooldown.attack=(rapid?Math.max(10,Math.round(data.cooldown*.62)):data.cooldown)+Math.round(18*charge);
   b.vx=variant==='DASH_ATTACK'?b.facing*Math.max(10,b.profile.speed*1.55):b.vx*(m.air?.96:.72);

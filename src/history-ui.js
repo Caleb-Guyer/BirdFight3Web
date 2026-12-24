@@ -128,7 +128,7 @@ export function setupHistory(hooks){
       return {history:(profiles.managed?profiles.active.history:library.history).length,replays:library.replays.length};
     },
     start(game){
-      recording=game.training||game.flockRun?null:new Recording(game);
+      recording=game.training||game.flockRun||game.escape?null:new Recording(game);
       $('watch').hidden=true;$('watch').dataset.id='';
     },
     frame(game,masks){recording?.capture(game,masks);},

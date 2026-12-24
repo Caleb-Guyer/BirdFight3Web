@@ -1,4 +1,5 @@
 import {stockLoss} from './finishers.js';
+import {diagnostics} from './diagnostics.js';
 import {applyDamage,healthArena,healthBounds} from './health.js';
 import {shellDamage,voidReturn} from './null-rock.js';
 import {decideMatch} from './sudden-death.js';
@@ -286,6 +287,7 @@ export class Match {
     const prev=b.cast;
     b.cast=useMoveName(this,b,b.profile.moves[index]);
     if(!this.performSpecial(b,o,way,ultimate)){b.cast=prev;return false;}
+    diagnostics.get(this)?.cast(b,b.cast,true);
     return true;
   }
   performSpecial(b,o,way,ultimate) {
@@ -368,6 +370,7 @@ export class Match {
     o.flash=6;
     const speed=type==='pummel'||source?.native?0:launch(this,b,o,hit,force,angle,type,source,dir);
     const before=o.percent,dealt=applyDamage(this,o,hit,b.id);
+    diagnostics.get(this)?.hit(b,use,dealt,source?.native);
     if(this.stats)this.stats[b.id].damage+=Math.round(this.legacyCombat?o.percent-before:dealt);
     if(!source?.summon){
       meter(b,dealt*(source?.native ? .35 : .83));

@@ -132,6 +132,7 @@
   <section id="battle" hidden aria-label="Big Forest match">
     <canvas id="arena" aria-label="Knock the other fighter off the stage to win. Each fighter has three stocks."></canvas>
     <div id="netBadge" hidden role="status"></div>
+    <pre id="diagnostics" hidden></pre>
     <aside id="telemetry" hidden>
       <strong id="comboLine"></strong><span id="sessionLine"></span>
       <span id="stateLine"></span>
@@ -183,8 +184,9 @@
         <button class="primary" id="resume">Resume</button>
         <button id="watch" class="secondary" hidden>Watch replay</button>
         <div class="pauseTools">
-          <button class="secondary controls">Controls</button>
-          <button id="pauseSettings" class="secondary settingsButton" aria-haspopup="dialog">Settings</button>
+          <button id="pauseMoves" class="secondary" aria-haspopup="dialog">Moves</button>
+          <button id="pauseControls" class="secondary" aria-haspopup="dialog">Controls</button>
+          <button id="pauseSettings" class="secondary settingsButton" aria-haspopup="dialog">Options</button>
         </div>
         <button class="secondary" id="retry">Restart fight</button>
         <button class="secondary" id="menu">Main menu</button>

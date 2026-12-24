@@ -131,7 +131,7 @@ export function setupTraining(book,storage,hooks){
   function command(code){
     if(code==='F5')book.flush(active);
     const response=active.command(code);
-    if(code==='F5')hooks.reset();
+    if(code==='F5'){finishAt=0;hooks.reset();}
     if(response)hooks.message(touch?response.replace('F10 to step','Tap Step'):response);
     if(hooks.playing(active))update(active);
     else pause(active);

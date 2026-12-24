@@ -226,7 +226,7 @@ function powers(c,game,t){
 
 // The desktop companion feed keeps six wrapped entries, newest first.
 // Use the free edge of the main playfield and clear the touch HUD.
-export function matchFeed(c,w,h,game,small){
+export function matchFeed(c,w,h,game,small,feedTop=0){
   const portrait=w<h,compact=small||w<690||h<520;
   const size=Math.max(10,Math.min(21,w/72,h/46)),line=Math.ceil(size*1.2);
   const beside=game.training&&portrait;
@@ -234,6 +234,7 @@ export function matchFeed(c,w,h,game,small){
   let y=portrait?game.solo?Math.max(190,h*.117+103):112+Math.ceil(game.birds.length/2)*Math.min(105,w*.18):
     compact?small?Math.min(157,74+h*.16):86:Math.max(62,h*.09);
   if(portrait&&(game.campaign||game.journey||game.rush||game.flockRun))y=h*.56;
+  y=Math.max(y,feedTop);
   if(game.training&&!beside){
     // Leave the live telemetry and practice controls unobscured.
     const hud=c.canvas.ownerDocument?.getElementById('telemetry');
@@ -410,6 +411,7 @@ export class Renderer {
   present(now,game,delta,countdown=0,force=false){
     const elapsed=this.clock.take(now,delta,display.fps,force);
     if(elapsed!==null)this.draw(game,elapsed,countdown);
+    return elapsed!==null;
   }
   celebrate(game,winner,ms,delta){
     // Tick only presentation. No further simulation, inputs or rewards.
@@ -522,10 +524,11 @@ export class Renderer {
     }
     if(this.flash&&(this.flash.life-=delta)<=0)this.flash=null;
     if(finish)return;
+    let feedTop=0;
     if(game.escape)escapeHud(c,w,h,game,this.escapeButtons);
-    else if(game.solo)soloHud(c,w,h,game,small,cam);
+    else if(game.solo)feedTop=soloHud(c,w,h,game,small,cam);
     else hud(c,w,h,game,images,small);
-    if(countdown<=0&&game.killFeed?.length)matchFeed(c,w,h,game,small);
+    if(countdown<=0&&game.killFeed?.length)matchFeed(c,w,h,game,small,feedTop);
     const txt=introLabel(game,countdown);
     if(txt){
       const pulse=1+.15*Math.pow((countdown%60)/60,4);

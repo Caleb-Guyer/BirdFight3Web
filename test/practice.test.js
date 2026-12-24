@@ -16,11 +16,20 @@ import {lessons} from '../src/academy.js';
 import {LEFT,RIGHT,UP,DOWN,ATTACK,SPECIAL,GRAB} from '../src/match.js';
 import {Recording,Playback} from '../src/replay.js';
 import {Archive} from '../src/archive.js';
+import {guidedFormation} from '../src/formation.js';
+import {world} from '../src/specials/world.js';
 const drill=i=>new TrainingMatch({...lessons[i],lesson:lessons[i]});
 function steps(g,mask,n=1){for(let i=0;i<n;i++)g.step(mask);}
 function use(g,mask=0,duration=1,wait=48){steps(g,mask|SPECIAL,duration);steps(g,0,wait);}
+function reposition(g){
+ // Keep the lesson running. Place both fighters back in range between attempts.
+ g.command('F6');
+ for(const b of g.birds)Object.assign(b,g.arena.starts[b.id],{vx:0,vy:0,facing:b.id?-1:1,percent:0,ult:0});
+ guidedFormation(g);
+ steps(g,0,50);
+}
 function approach(g){
- g.reset();
+ reposition(g);
  const [p,d]=g.birds;
  if(!g.lesson.id.endsWith('_DRILL')||p.key==='bat')return;
  for(let t=0;t<50&&d.x-p.x>82;t++)g.step(RIGHT);
@@ -28,7 +37,7 @@ function approach(g){
 }
 function train(g,i){
  for(let dir of [DOWN,0,RIGHT,UP]){
-   approach(g);use(g,dir,52);
+   approach(g);if(i===8&&dir===DOWN)steps(g,UP,8);use(g,dir,52,dir===RIGHT&&[8,22,27].includes(i)?6:48);
  }
  approach(g);
  if(i===10){use(g,DOWN);use(g,0,50);}
@@ -38,8 +47,8 @@ function train(g,i){
  }
  if(i===12){use(g,DOWN);use(g);}
  if(i===13){use(g,DOWN);use(g);use(g,RIGHT);}
- if(i===14){use(g,UP,1,30);use(g,DOWN);g.reset();steps(g,0,40);use(g);}
- if(i===15){use(g,0,1,23);use(g,RIGHT);}
+ if(i===14){use(g,UP,52,38);steps(g,RIGHT,38);use(g,DOWN,10,60);}
+ if(i===15){use(g,0,1,23);use(g,RIGHT);reposition(g);use(g,DOWN);}
  if(i===21){use(g,DOWN,1,71);use(g,DOWN);}
  if(i===22){for(let j=0;j<3;j++){steps(g,SPECIAL);steps(g,RIGHT,15);}}
  if(i===24){use(g,DOWN);use(g,RIGHT);}
@@ -76,6 +85,39 @@ test('23 unique drills are playable, with persistent badges and fixed presets',(
   assert.deepEqual(new Badges(storage).done,badges.done);
 });
 
+test('F5 starts fresh lesson steps with full meters and F6 clears motion, stuns and nests in place',()=>{
+ const g=drill(10);
+ assert.equal(g.birds[0].resource,132);
+ use(g,DOWN);assert.equal(g.birds[0].resource,140);assert.ok(g.goals.has('territory'));
+ g.command('F5');
+ assert.deepEqual([...g.goals],[]);assert.equal(g.birds[0].resource,132);
+ assert.ok(g.birds.every(b=>b.ult===100));
+ const [p,d]=g.birds;
+ g.ko(d);assert.ok(d.nest);
+ const x=d.x,y=d.y;
+ Object.assign(p,{vx:24,vy:-23,stun:18,ult:0});
+ g.command('F6');
+ assert.equal(d.x,x);assert.equal(d.y,y);
+ for(const b of g.birds){
+   assert.equal(b.ult,100);
+   assert.ok(!b.nest&&!b.invuln&&!b.respawn&&!b.vx&&!b.vy&&!b.stun&&!b.move);
+ }
+ const f=new TrainingMatch();f.command('F5');assert.ok(f.birds.every(b=>b.ult===100));
+});
+test('Academy checks hit, charge, airborne and setup conditions at the moment of impact',()=>{
+ const p=drill(8);approach(p);use(p);
+ assert.ok(p.goals.has('burst'));
+ approach(p);use(p,DOWN);assert.ok(!p.goals.has('downHit'));
+ const goose=drill(10);approach(goose);use(goose,0,52);
+ assert.ok(!goose.goals.has('honk'));
+ const bat=drill(14);bat.birds[1].x+=950;use(bat);
+ assert.ok(bat.goals.has('echo'));assert.equal(bat.damage,0);
+ const v=drill(16),w=world(v),[a,d]=w.players;
+ w.recordTrainingVultureCrowHit(a,d);assert.ok(!v.goals.has('followup'));
+ v.mark('bone');a.vultureGlideTimer=1;v.drillHit(a,d);assert.ok(v.goals.has('followup'));
+ const r=drill(27);r.birds[1].x+=950;use(r,0,48);
+ assert.equal(r.damage,0);assert.ok(!r.goals.has('storm'));
+});
 test('unlimited practice, dummy presets, refill, frame tools and no competitive feats',()=>{
   const g=new TrainingMatch({stage:'main-battlefield'});
   assert.equal(behaviors.length,7);
